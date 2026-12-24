@@ -82,13 +82,13 @@ Duration of the clock, shovel and helmet: O.
 Details (all O):
 - The first hit on a flashing tank creates the bonus, even if the tank survives, and the tank stops flashing. A flashing tank destroyed by a grenade leaves no bonus.
 - The kind of bonus is random, all six are equally likely. It appears at a random half-tile position where a tank fits and which a player can reach. The same seed gives the same bonuses.
-- A bonus never lies on brick, only the way to it may lead through brick. A bonus created while another one is on the field replaces it.
-- There is at most one bonus on the field. It stays until it is picked up or the next flashing tank appears.
+- A bonus never appears on brick, only the way to it may lead through brick. A bonus created while another one is on the field replaces it.
+- There is at most one bonus on the field. It stays until it is picked up or the next flashing tank appears. A bonus created in the same tick as that tank arrives stays.
 - Only players pick up bonuses, by touching them with their tank. Enemies drive over them.
 - Star: a tank with 3 stars gets only the points.
 - Grenade: enemies destroyed by it give no points.
 - Clock: enemies neither move nor shoot, including those that arrive meanwhile. Bullets in flight keep going.
-- Shovel: the wall around the base becomes intact steel. When the time is up, it becomes intact brick. Places taken by a tank at that moment are skipped. The wall blinks shortly before the end.
+- Shovel: the wall around the base becomes intact steel. When the time is up, it becomes intact brick. Places taken by a tank at that moment are skipped, places under a bonus are not: a whole wall matters more, and the bonus can still be reached from its open half or by shooting the brick away. The wall blinks shortly before the end.
 - Helmet: the same protection as after respawning, only longer.
 - Picking up the same bonus again starts its time anew. Times do not add up.
 

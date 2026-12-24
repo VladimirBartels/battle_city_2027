@@ -75,6 +75,7 @@ func tick(commands: Dictionary[int, TankCommand]) -> void:
 	events = []
 	if state != State.PLAYING:
 		return
+	var old_bonus: Bonus = bonus
 	var active: Array[Tank] = tanks.filter(func(tank: Tank) -> bool: return not is_frozen(tank))
 	for tank: Tank in active:
 		var direction: int = commands[tank.id].direction if commands.has(tank.id) else Direction.NONE
@@ -88,7 +89,7 @@ func tick(commands: Dictionary[int, TankCommand]) -> void:
 	_count_down()
 	_take_bonus()
 	_respawn_players()
-	_bring_enemy()
+	_bring_enemy(old_bonus)
 	_check_outcome()
 
 
@@ -275,7 +276,8 @@ func _respawn_players() -> void:
 
 
 # At most one enemy per tick. An occupied point is skipped in favor of the next free one.
-func _bring_enemy() -> void:
+# A flashing enemy removes `old_bonus`, but not a bonus created in this tick.
+func _bring_enemy(old_bonus: Bonus) -> void:
 	_arrival_left = maxi(0, _arrival_left - 1)
 	if _arrival_left > 0 or _arrived_enemies == _stage.enemies.length() or _count_enemies() >= _balance.enemy_limit:
 		return
@@ -288,7 +290,8 @@ func _bring_enemy() -> void:
 			_arrived_enemies += 1
 			if _balance.flashing_enemies.has(_arrived_enemies):
 				enemy.is_flashing = true
-				bonus = null
+				if bonus == old_bonus:
+					bonus = null
 			_arrival_left = _balance.enemy_interval
 			_next_enemy_spawn = (index + 1) % count
 			return
