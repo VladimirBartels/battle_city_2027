@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Balance" format=3]
+
+[ext_resource type="Script" path="res://game/core/balance.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+player_speed = 12
+slide_distance = 256
+bullet_speed = PackedInt32Array(32, 64, 64, 64)
+bullet_limit = PackedInt32Array(1, 1, 2, 2)
+brick_depth = PackedInt32Array(1, 1, 1, 2)
+pierces_steel = Array[bool]([false, false, false, true])

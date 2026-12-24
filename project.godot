@@ -17,6 +17,7 @@ config/features=PackedStringArray("4.8", "Mobile")
 [debug]
 
 gdscript/warnings/untyped_declaration=2
+gdscript/warnings/integer_division=0
 gdscript/warnings/unsafe_property_access=1
 gdscript/warnings/unsafe_method_access=1
 gdscript/warnings/unsafe_cast=1
@@ -26,6 +27,8 @@ gdscript/warnings/unsafe_call_argument=1
 
 window/size/viewport_width=1280
 window/size/viewport_height=800
+window/size/window_width_override=1440
+window/size/window_height_override=900
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=4
@@ -33,6 +36,7 @@ window/handheld/orientation=4
 [physics]
 
 common/physics_ticks_per_second=60
+common/physics_interpolation=true
 
 [rendering]
 

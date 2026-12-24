@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="mat_0"]
+albedo_color = Color(0.498, 0.682, 0.302, 1)
+roughness = 0.85
+
+[sub_resource type="CapsuleMesh" id="mesh_0"]
+material = SubResource("mat_0")
+radius = 0.16
+height = 0.8
+radial_segments = 12
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="mat_1"]
+albedo_color = Color(0.42, 0.616, 0.271, 1)
+roughness = 0.85
+
+[sub_resource type="CapsuleMesh" id="mesh_1"]
+material = SubResource("mat_1")
+radius = 0.13
+height = 0.62
+radial_segments = 12
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="mat_2"]
+albedo_color = Color(0.576, 0.741, 0.345, 1)
+roughness = 0.85
+
+[sub_resource type="CapsuleMesh" id="mesh_2"]
+material = SubResource("mat_2")
+radius = 0.1
+height = 0.5
+radial_segments = 12
+rings = 4
+
+[node name="Forest" type="Node3D"]
+
+[node name="Tree" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 0.4, -0.1)
+mesh = SubResource("mesh_0")
+
+[node name="Bush" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.13, 0.31, 0.1)
+mesh = SubResource("mesh_1")
+
+[node name="Low" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.13, 0.25, 0.15)
+mesh = SubResource("mesh_2")

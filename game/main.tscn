@@ -2,6 +2,10 @@
 
 [ext_resource type="Script" path="res://game/main.gd" id="main_script"]
 [ext_resource type="Script" path="res://game/view/field_camera.gd" id="camera_script"]
+[ext_resource type="Script" path="res://game/view/game_view.gd" id="view_script"]
+[ext_resource type="Resource" path="res://game/assets/themes/placeholder/placeholder.tres" id="theme"]
+[ext_resource type="Resource" path="res://game/data/balance.tres" id="balance"]
+[ext_resource type="PackedScene" path="res://game/ui/game_over.tscn" id="game_over"]
 
 [sub_resource type="Environment" id="environment"]
 background_mode = 1
@@ -33,6 +37,8 @@ size = Vector2(13, 13)
 
 [node name="Main" type="Node3D"]
 script = ExtResource("main_script")
+stage_path = "res://game/data/stages/stage_01.tres"
+balance = ExtResource("balance")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("environment")
@@ -60,3 +66,9 @@ mesh = SubResource("stand_mesh")
 [node name="Field" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 0, 6.5)
 mesh = SubResource("field_mesh")
+
+[node name="View" type="Node3D" parent="."]
+script = ExtResource("view_script")
+theme = ExtResource("theme")
+
+[node name="GameOver" parent="." instance=ExtResource("game_over")]

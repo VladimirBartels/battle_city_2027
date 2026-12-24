@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="mat_0"]
+albedo_color = Color(0.247, 0.702, 0.839, 1)
+roughness = 0.85
+
+[sub_resource type="BoxMesh" id="mesh_0"]
+material = SubResource("mat_0")
+size = Vector3(0.5, 0.02, 0.5)
+
+[node name="Water" type="Node3D"]
+
+[node name="Surface" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
+mesh = SubResource("mesh_0")

@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[sub_resource type="LabelSettings" id="title"]
+font_size = 72
+font_color = Color(1, 0.96, 0.88, 1)
+outline_size = 16
+outline_color = Color(0.29, 0.18, 0.12, 1)
+
+[sub_resource type="LabelSettings" id="hint"]
+font_size = 32
+font_color = Color(1, 0.96, 0.88, 1)
+outline_size = 10
+outline_color = Color(0.29, 0.18, 0.12, 1)
+
+[node name="GameOver" type="CanvasLayer"]
+visible = false
+
+[node name="Lines" type="VBoxContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="Title" type="Label" parent="Lines"]
+layout_mode = 2
+text = "База уничтожена"
+label_settings = SubResource("title")
+horizontal_alignment = 1
+
+[node name="Hint" type="Label" parent="Lines"]
+layout_mode = 2
+text = "R: начать заново"
+label_settings = SubResource("hint")
+horizontal_alignment = 1
