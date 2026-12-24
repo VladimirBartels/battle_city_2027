@@ -1,19 +1,19 @@
-# План
+# Roadmap
 
-- [x] **0. Подготовка**: агенты, правила, архитектура, примеры стилей
-- [x] **1. Каркас**: Godot 4.8, пустой проект, запускатель тестов. Готово, когда проект открывается, пример теста проходит, а намеренно сломанный даёт ошибку
-- [x] **2. Играбельный прототип** на простых формах: карта, движение, стрельба, разрушение, база
-- [ ] **3. Полный цикл**: 4 типа врагов, волны, бонусы, жизни, счёт, победа и поражение
-- [ ] **4. Графика** в стиле A (диорама)
-- [ ] **5. Звук и музыка**
-- [ ] **6. Доводка**: меню, баланс, сборка для macOS (нужны шаблоны экспорта, 1,35 ГБ)
-- [ ] **Позже**: второй игрок (человек или компьютер), новые карты, оформление D (реализм), iOS
+- [x] **0. Preparation**: agents, rules, architecture, style samples
+- [x] **1. Skeleton**: Godot 4.8, empty project, test runner. Done when the project opens, a sample test passes and a deliberately broken one fails
+- [x] **2. Playable prototype** with simple shapes: map, movement, shooting, destruction, base
+- [ ] **3. Full loop**: 4 enemy types, waves, bonuses, lives, score, victory and defeat
+- [ ] **4. Graphics** in style A (diorama)
+- [ ] **5. Sound and music**
+- [ ] **6. Polish**: menu, balance, macOS build (needs export templates, 1.35 GB)
+- [ ] **Later**: second player (human or computer), new maps, visual theme D (realistic), iOS
 
-Создание ресурсов для этапов 4 и 5 может идти параллельно с этапом 3. Подключение к игре делает разработчик отдельной задачей после этапа 3.
+Assets for stages 4 and 5 can be created in parallel with stage 3. The developer connects them to the game as a separate task after stage 3.
 
-## Открытые вопросы
-1. Размер окна на экранах Retina: проверить на масштабе 2.
-2. Характер звука: предложение в `docs/AUDIO_DIRECTION.md`.
-3. Публичное название: Battle City чужая торговая марка. Для выпуска, особенно в App Store, нужно своё, до этого остаётся рабочее.
-4. Лицензия репозитория: пока её нет, то есть все права сохраняются за автором.
-5. До бонусов: нужна ли пауза между двумя выстрелами при 2 звёздах. Сейчас при удержании пробела они вылетают почти слитно.
+## Open questions
+1. Window size on Retina displays: check at scale 2.
+2. Character of the sound: see the proposal in `docs/AUDIO_DIRECTION.md`.
+3. Public name: Battle City is someone else's trademark. A release, especially on the App Store, needs a name of its own; until then this is a working title.
+4. Repository license: there is none yet, so all rights stay with the author.
+5. Before bonuses: should there be a pause between the two shots at 2 stars? Right now, holding Space fires them almost as one.

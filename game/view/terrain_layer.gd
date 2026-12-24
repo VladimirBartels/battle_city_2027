@@ -1,15 +1,15 @@
 class_name TerrainLayer
 extends Node3D
-## Все элементы одного вида местности. Каждый меш исходной сцены рисуется одним MultiMesh.
+## All items of one terrain kind. Each mesh of the source scene is drawn by one MultiMesh.
 
 var _multimeshes: Array[MultiMesh] = []
-# Номер экземпляра по месту на поле, только для видимых элементов.
+# Instance index by place on the field, visible items only.
 var _indices: Dictionary[Vector2i, int] = {}
 
 
-## `places`: координаты элементов в шагах `step` метров. Пустой `colors`: без оттенков.
+## `places`: item coordinates in steps of `step` meters. Empty `colors`: no tints.
 func _init(scene: PackedScene, places: Array[Vector2i], step: float, colors: PackedColorArray = []) -> void:
-	# Местность неподвижна, сглаживание движения ей не нужно.
+	# Terrain does not move, so it needs no motion smoothing.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	for index: int in places.size():
 		_indices[places[index]] = index
@@ -18,12 +18,12 @@ func _init(scene: PackedScene, places: Array[Vector2i], step: float, colors: Pac
 	source.free()
 
 
-## Виден ли элемент на этом месте.
+## Whether the item at this place is visible.
 func has(place: Vector2i) -> bool:
 	return _indices.has(place)
 
 
-## Скрывает элемент, если он есть на этом месте.
+## Hides the item at this place, if there is one.
 func remove(place: Vector2i) -> void:
 	if _indices.has(place):
 		for multimesh: MultiMesh in _multimeshes:

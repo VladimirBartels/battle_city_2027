@@ -1,15 +1,15 @@
 extends "res://tests/support/base_test.gd"
-## Проверяет коды выхода запускателя: отдельный процесс Godot на временных тестовых файлах.
+## Checks the runner's exit codes: a separate Godot process on temporary test files.
 
 const HEADER: String = "extends \"res://tests/support/base_test.gd\"\n"
 
 
 func test_passing_test_exits_with_zero() -> void:
-	_check_exit("func test_a() -> void:\n\tawait tree.process_frame\n\tcheck(true, \"\")\n", 0, "Тестов: 1, ошибок: 0")
+	_check_exit("func test_a() -> void:\n\tawait tree.process_frame\n\tcheck(true, \"\")\n", 0, "Tests: 1, failures: 0")
 
 
 func test_failed_check_is_reported() -> void:
-	_check_exit("func test_a() -> void:\n\tcheck_eq(1, 2, \"сумма\")\n", 1, "сумма: получено 1, ожидалось 2")
+	_check_exit("func test_a() -> void:\n\tcheck_eq(1, 2, \"sum\")\n", 1, "sum: got 1, expected 2")
 
 
 func test_syntax_error_is_reported() -> void:
@@ -21,23 +21,23 @@ func test_runtime_error_is_reported() -> void:
 
 
 func test_hanging_await_is_reported() -> void:
-	_check_exit("signal never\nfunc test_a() -> void:\n\tawait never\n", 1, "не завершился")
+	_check_exit("signal never\nfunc test_a() -> void:\n\tawait never\n", 1, "did not finish")
 
 
 func test_quit_inside_test_is_reported() -> void:
-	_check_exit("func test_a() -> void:\n\ttree.quit(0)\n\tawait tree.create_timer(1.0).timeout\n", 1, "прерван")
+	_check_exit("func test_a() -> void:\n\ttree.quit(0)\n\tawait tree.create_timer(1.0).timeout\n", 1, "aborted")
 
 
 func test_error_in_deferred_call_is_reported() -> void:
-	_check_exit("func test_a() -> void:\n\t_fail.call_deferred()\nfunc _fail() -> void:\n\tpush_error(\"отложенная\")\n", 1, "      отложенная")
+	_check_exit("func test_a() -> void:\n\t_fail.call_deferred()\nfunc _fail() -> void:\n\tpush_error(\"deferred\")\n", 1, "      deferred")
 
 
 func test_file_without_test_methods_is_reported() -> void:
-	_check_exit("func helper() -> void:\n\tpass\n", 1, "в файле нет методов test_*")
+	_check_exit("func helper() -> void:\n\tpass\n", 1, "file has no test_* methods")
 
 
 func test_no_tests_is_reported() -> void:
-	_check_files({}, 1, "Тесты не найдены")
+	_check_files({}, 1, "No tests found")
 
 
 func test_broken_game_script_is_reported() -> void:
@@ -47,7 +47,7 @@ func test_broken_game_script_is_reported() -> void:
 	}, 1, "game/core/broken.gd")
 
 
-# Autoload берётся только из project.godot, поэтому нужен отдельный проект с копией запускателя.
+# Autoloads come only from project.godot, so a separate project with a copy of the runner is needed.
 func test_broken_autoload_is_reported() -> void:
 	var files: Dictionary[String, String] = {
 		"project.godot": FileAccess.get_file_as_string("res://project.godot")
@@ -61,15 +61,15 @@ func test_broken_autoload_is_reported() -> void:
 
 
 func test_file_without_base_is_reported() -> void:
-	_check_exit("func test_a() -> void:\n\tpass\n", 1, "не наследует", "extends RefCounted\n")
+	_check_exit("func test_a() -> void:\n\tpass\n", 1, "does not extend", "extends RefCounted\n")
 
 
 func _check_exit(body: String, expected_code: int, expected_text: String, header: String = HEADER) -> void:
-	# Вложенный каталог заодно проверяет рекурсивный поиск.
+	# The nested directory also checks the recursive search.
 	_check_files({"tests/nested/test_sample.gd": header + body}, expected_code, expected_text)
 
 
-## Файлы создаются во временном каталоге. Если среди них есть project.godot, каталог запускается как отдельный проект.
+## Files are created in a temporary directory. If project.godot is among them, the directory runs as a separate project.
 func _check_files(files: Dictionary[String, String], expected_code: int, expected_text: String) -> void:
 	var directory: DirAccess = DirAccess.create_temp("battle_city_tests")
 	var root: String = directory.get_current_dir()
@@ -88,5 +88,5 @@ func _check_files(files: Dictionary[String, String], expected_code: int, expecte
 		"--source-dir=" + prefix + "game", "--timeout=1",
 	], output, true)
 	var text: String = "".join(output)
-	check_eq(code, expected_code, "код выхода")
-	check(text.contains(expected_text), "в выводе нет «%s»:\n%s" % [expected_text, text])
+	check_eq(code, expected_code, "exit code")
+	check(text.contains(expected_text), "output does not contain '%s':\n%s" % [expected_text, text])

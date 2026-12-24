@@ -1,6 +1,6 @@
 class_name Stage
 extends Resource
-## Карта. Формат описан в docs/ARCHITECTURE.md, точки появления в полуклетках (столбец, строка).
+## Stage. The format is described in docs/ARCHITECTURE.md, spawn points are in half tiles (column, row).
 
 const SIZE: int = 26
 const SYMBOLS: String = ".BSWFIE"
@@ -11,25 +11,25 @@ const BLOCKING_SYMBOLS: String = "BSWE"
 @export var player_spawns: Array[Vector2i]
 
 
-## Ошибки карты. Пустой список означает, что карта годится для игры.
+## Problems found in the stage. An empty list means the stage is playable.
 func find_problems() -> PackedStringArray:
 	var problems: PackedStringArray = []
 	if rows.size() != SIZE:
-		problems.append("строк %d вместо %d" % [rows.size(), SIZE])
+		problems.append("%d rows instead of %d" % [rows.size(), SIZE])
 	for row: int in rows.size():
 		if rows[row].length() != SIZE:
-			problems.append("в строке %d символов %d вместо %d" % [row, rows[row].length(), SIZE])
+			problems.append("row %d has %d symbols instead of %d" % [row, rows[row].length(), SIZE])
 		for symbol: String in rows[row]:
 			if not SYMBOLS.contains(symbol):
-				problems.append("неизвестный символ «%s» в строке %d" % [symbol, row])
-	# Остальные проверки обращаются к клеткам по координатам.
+				problems.append("unknown symbol '%s' in row %d" % [symbol, row])
+	# The remaining checks access tiles by coordinates.
 	if problems.is_empty():
 		_check_base(problems)
 		_check_spawns(problems)
 	return problems
 
 
-## Левый верхний угол базы в полуклетках.
+## Top left corner of the base in half tiles.
 func find_base() -> Vector2i:
 	for row: int in SIZE:
 		var column: int = rows[row].find("E")
@@ -41,32 +41,32 @@ func find_base() -> Vector2i:
 func _check_base(problems: PackedStringArray) -> void:
 	var count: int = "".join(rows).count("E")
 	if count == 0:
-		problems.append("нет базы")
+		problems.append("no base")
 	elif count != 4 or _symbols_under(find_base()) != "EEEE":
-		problems.append("база должна быть одним блоком 2 × 2")
+		problems.append("base must be a single 2 × 2 block")
 
 
 func _check_spawns(problems: PackedStringArray) -> void:
 	if enemy_spawns.is_empty():
-		problems.append("нет точек появления врагов")
+		problems.append("no enemy spawn points")
 	if player_spawns.is_empty():
-		problems.append("нет точек появления игроков")
+		problems.append("no player spawn points")
 	var checked: Array[Vector2i] = []
 	for spawn: Vector2i in enemy_spawns + player_spawns:
 		if not Rect2i(0, 0, SIZE - 1, SIZE - 1).has_point(spawn):
-			problems.append("точка появления %s вне поля" % spawn)
+			problems.append("spawn point %s is outside the field" % spawn)
 			continue
 		for symbol: String in _symbols_under(spawn):
 			if BLOCKING_SYMBOLS.contains(symbol):
-				problems.append("точка появления %s занята" % spawn)
+				problems.append("spawn point %s is occupied" % spawn)
 				break
 		for other: Vector2i in checked:
 			if absi(other.x - spawn.x) < 2 and absi(other.y - spawn.y) < 2:
-				problems.append("точки появления %s и %s пересекаются" % [other, spawn])
+				problems.append("spawn points %s and %s overlap" % [other, spawn])
 		checked.append(spawn)
 
 
-# Четыре символа блока 2 × 2. За краем поля символов нет.
+# The four symbols of a 2 × 2 block. There are no symbols beyond the field border.
 func _symbols_under(corner: Vector2i) -> String:
 	var result: String = ""
 	for row: int in range(corner.y, mini(corner.y + 2, SIZE)):

@@ -1,14 +1,14 @@
 class_name Balance
 extends Resource
-## Числа баланса. Расстояния в долях клетки (клетка = 256), скорости в долях клетки за тик (1/60 с).
+## Balance numbers. Distances are in tile units (tile = 256), speeds in tile units per tick (1/60 s).
 
 @export var player_speed: int
-## Сколько танк проезжает по льду после отпускания направления.
+## How far a tank slides on ice after the direction is released.
 @export var slide_distance: int
 
-@export_group("По числу звёзд, от 0 до 3")
+@export_group("By star level, 0 to 3")
 @export var bullet_speed: PackedInt32Array
 @export var bullet_limit: PackedInt32Array
-## Глубина снимаемой полосы кирпича в ячейках.
+## Depth of the removed brick strip, in cells.
 @export var brick_depth: PackedInt32Array
 @export var pierces_steel: Array[bool]

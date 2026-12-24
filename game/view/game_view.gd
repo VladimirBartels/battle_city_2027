@@ -1,7 +1,7 @@
 class_name GameView
 extends Node3D
-## Показывает состояние симуляции. Обновляется раз в тик, между тиками положение сглаживает
-## встроенная интерполяция Godot (physics/common/physics_interpolation).
+## Shows the simulation state. Updated once per tick, positions between ticks are smoothed by
+## Godot's built-in interpolation (physics/common/physics_interpolation).
 
 const BULLET_HEIGHT: float = 0.4
 
@@ -13,12 +13,12 @@ var _bullets: Dictionary[int, Node3D] = {}
 var _bricks: TerrainLayer
 var _steel: TerrainLayer
 var _base: Node3D
-# Местность, которая сейчас на экране.
+# Terrain currently on screen.
 var _shown_cells: PackedByteArray = []
 var _shown_base_alive: bool
 
 
-## Начинает показ с нуля: для новой игры и для перезапуска.
+## Starts showing from scratch: for a new game and for a restart.
 func show_simulation(simulation: Simulation) -> void:
 	for child: Node in get_children():
 		child.free()
@@ -37,7 +37,7 @@ func show_simulation(simulation: Simulation) -> void:
 	refresh()
 
 
-## Вызывается после каждого тика симуляции.
+## Called after every simulation tick.
 func refresh() -> void:
 	if _shown_cells != _simulation.field.cells:
 		_remove_destroyed_cells()
@@ -82,7 +82,7 @@ func _add_layer(scene: PackedScene, terrain: Field.Terrain) -> TerrainLayer:
 	return layer
 
 
-# Места местности с шагом `cells_per_step` ячеек.
+# Terrain places with a step of `cells_per_step` cells.
 func _find_places(terrain: Field.Terrain, cells_per_step: int) -> Array[Vector2i]:
 	var places: Array[Vector2i] = []
 	for row: int in range(0, Field.GRID, cells_per_step):

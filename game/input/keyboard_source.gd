@@ -1,6 +1,6 @@
 class_name KeyboardSource
 extends CommandSource
-## Клавиатура: стрелки или WASD, пробел. Клавиши берутся по месту, поэтому раскладка не важна.
+## Keyboard: arrows or WASD, space. Keys are read by physical position, so the layout does not matter.
 
 const DIRECTION_KEYS: Dictionary[Key, int] = {
 	KEY_UP: Direction.UP, KEY_W: Direction.UP,
@@ -10,10 +10,10 @@ const DIRECTION_KEYS: Dictionary[Key, int] = {
 }
 const FIRE_KEY: Key = KEY_SPACE
 
-# Зажатые клавиши направлений в порядке нажатия.
+# Held direction keys in the order they were pressed.
 var _held: Array[Key] = []
 var _fire_held: bool = false
-# Нажатие короче тика тоже должно дать выстрел.
+# A press shorter than a tick must still fire a shot.
 var _fire_tapped: bool = false
 
 
@@ -31,7 +31,7 @@ func handle_event(event: InputEvent) -> void:
 			_held.append(key)
 
 
-## Нужен при потере фокуса окном: отпускание клавиш тогда не приходит.
+## Needed when the window loses focus: key releases do not arrive then.
 func release_all() -> void:
 	_held.clear()
 	_fire_held = false

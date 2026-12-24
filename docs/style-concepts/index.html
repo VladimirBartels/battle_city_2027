@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Battle City 2027: примеры стилей</title>
+<title>Battle City 2027: style concepts</title>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#222;font:15px system-ui,sans-serif}
 canvas{display:block}
@@ -16,8 +16,8 @@ button:focus-visible{outline:2px solid #fff}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
-<nav aria-label="Стиль">
-<button data-s="A">A. Диорама</button><button data-s="C">C. Воксели</button><button data-s="D">D. Реализм</button>
+<nav aria-label="Style">
+<button data-s="A">A. Diorama</button><button data-s="C">C. Voxels</button><button data-s="D">D. Realistic</button>
 </nav>
 <script type="module">
 import * as THREE from 'three';
@@ -25,7 +25,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
-// Собственная карта для демонстрации. B кирпич, S сталь, W вода, F лес, I лёд, E база
+// Original demo map. B brick, S steel, W water, F forest, I ice, E base
 const MAP=["...F.....F...",".BB.F.S.F.BB.",".BB...B...BB.","....BB.BB....","SB.WWW.WWW.BS","...W..B..W...",".BB..FFF..BB.",".B..FFFFF..B.","...S..B..S...","BB...III...BB",".BB.IIIII.BB.",".....BBB.....",".BB..BEB..BB."];
 const TANKS=[{c:4,r:12,a:0,k:'player'},{c:0,r:0,a:Math.PI,k:'basic'},{c:6,r:0,a:Math.PI/2,k:'fast'},{c:12,r:3,a:Math.PI/2,k:'armor'},{c:2,r:5,a:-Math.PI/2,k:'basic'}];
 const cells=t=>MAP.flatMap((row,r)=>[...row].flatMap((ch,c)=>ch===t?[[c-6,r-6]]:[]));
@@ -69,7 +69,7 @@ function bricks(s,m,colors,geoR,gap){
     } else list.push({p:[x-.25+i*.5,h/2+y*h,z-.375+j*.25],c:pick(colors)})}
   inst(geoR?rbox(.5-gap,h-gap,.25-gap,geoR):box(.5-gap,h-gap,.25-gap),m,list,s)}
 
-// ---------- A: диорама ----------
+// ---------- A: diorama ----------
 function styleA(){
   const s=new THREE.Scene();
   light(s,{sun:0xffe2b8,sunI:3.2,pos:[-8,14,7],sky:0xcfe8ff,ground:0xc09a70,hemi:.9,bg:0xe9d9c3,exp:.95,envI:.35});
@@ -108,7 +108,7 @@ function styleA(){
   mesh(new THREE.SphereGeometry(.07,12,10),M(0xfff1b0,{emissive:0xffb52e,emissiveIntensity:2}),-2,.44,3.9,s);
   return s}
 
-// ---------- C: воксели ----------
+// ---------- C: voxels ----------
 function styleC(){
   const s=new THREE.Scene();
   light(s,{sun:0xffffff,sunI:3,pos:[-7,14,8],sky:0xbfd8ff,ground:0x404858,hemi:1,bg:0x20242e,exp:.95,envI:.25});
@@ -138,7 +138,7 @@ function styleC(){
   mesh(box(.14,.14,.2),M(0xffffff,{emissive:0xffd060,emissiveIntensity:1.6}),-2,.44,3.9,s);
   return s}
 
-// ---------- D: реализм ----------
+// ---------- D: realistic ----------
 function tex(n,draw,rep=1,srgb=true){const c=document.createElement('canvas');c.width=c.height=n;draw(c.getContext('2d'),n);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t}
 function speck(x,n,count,cols,a,b){for(let i=0;i<count;i++){x.globalAlpha=rr(.05,.35);x.fillStyle=pick(cols);x.beginPath();x.ellipse(rnd()*n,rnd()*n,rr(a,b),rr(a,b),rnd()*3,0,7);x.fill()}x.globalAlpha=1}
 function styleD(){
@@ -201,12 +201,12 @@ function styleD(){
   mesh(new THREE.SphereGeometry(.04,12,10),M(0xffffff,{emissive:0xff9a3c,emissiveIntensity:5}),-2,.42,3.9,s);
   return s}
 
-const make={A:styleA,C:styleC,D:styleD},names={A:'диорама',C:'воксели',D:'реализм'};let scene,cur;
+const make={A:styleA,C:styleC,D:styleD},names={A:'diorama',C:'voxels',D:'realistic'};let scene,cur;
 function free(s){s.traverse(o=>{o.dispose?.();o.geometry?.dispose();if(o.material){o.material.map?.dispose();o.material.bumpMap?.dispose();o.material.dispose()}})}
 function show(k){if(k===cur)return;if(scene)free(scene);cur=k;seed=7;scene=make[k]();
   scene.traverse(o=>{if(o.material)o.material.envMapIntensity=scene.userData.envI});
   document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===k));
-  renderer.domElement.setAttribute('aria-label','Поле боя, стиль: '+names[k]);history.replaceState(null,'','#'+k)}
+  renderer.domElement.setAttribute('aria-label','Battlefield, style: '+names[k]);history.replaceState(null,'','#'+k)}
 function view(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
   const d=Math.max(1,1.35/camera.aspect);camera.position.set(0,21*d,17*d);controls.target.set(0,0,.3)}
 document.querySelectorAll('button').forEach(b=>b.onclick=()=>show(b.dataset.s));

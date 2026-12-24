@@ -1,22 +1,22 @@
 class_name Field
 extends RefCounted
-## Поле с шагом в четверть клетки. Координаты целые: клетка = 256 долей, ячейка = 64.
+## Field with a quarter-tile grid. Coordinates are integers: tile = 256 units, cell = 64.
 ##
-## Путь танка и снаряда проверяется слоями: слой это ряд ячеек поперёк направления движения.
+## Tank and bullet paths are checked by layers: a layer is a row of cells across the movement direction.
 
 enum Terrain { EMPTY, BRICK, STEEL, WATER, FOREST, ICE, BASE }
 
 const TILE: int = 256
 const HALF_TILE: int = 128
 const CELL: int = 64
-## Ячеек по стороне поля.
+## Cells per side of the field.
 const GRID: int = Stage.SIZE * 2
 const SIZE: int = GRID * CELL
 
-## `Terrain` каждой ячейки, строка за строкой.
+## `Terrain` of every cell, row by row.
 var cells: PackedByteArray = []
 var base_alive: bool = true
-## Левый верхний угол базы.
+## Top left corner of the base.
 var base_position: Vector2i
 
 
@@ -24,7 +24,7 @@ func _init(stage: Stage) -> void:
 	cells.resize(GRID * GRID)
 	for row: int in GRID:
 		for column: int in GRID:
-			# Порядок символов в Stage.SYMBOLS совпадает с Terrain.
+			# The symbol order in Stage.SYMBOLS matches Terrain.
 			cells[row * GRID + column] = Stage.SYMBOLS.find(stage.rows[row >> 1][column >> 1])
 	base_position = stage.find_base() * HALF_TILE
 
@@ -33,7 +33,7 @@ func terrain_at(column: int, row: int) -> Terrain:
 	return cells[row * GRID + column] as Terrain
 
 
-## Свободно ли место танка с левым верхним углом в `position`. Другие танки не учитываются.
+## Whether a tank with its top left corner at `position` fits there. Other tanks are ignored.
 func is_free(position: Vector2i) -> bool:
 	if position.x < 0 or position.y < 0 or position.x > SIZE - TILE or position.y > SIZE - TILE:
 		return false
@@ -44,7 +44,7 @@ func is_free(position: Vector2i) -> bool:
 	return true
 
 
-## Граница льда считается льдом: центр выровненного танка всегда лежит на стыке полуклеток.
+## The edge of ice counts as ice: the center of a snapped tank always lies where half tiles meet.
 func is_ice(point: Vector2i) -> bool:
 	for row: int in [(point.y - 1) / CELL, point.y / CELL]:
 		for column: int in [(point.x - 1) / CELL, point.x / CELL]:
@@ -53,7 +53,7 @@ func is_ice(point: Vector2i) -> bool:
 	return false
 
 
-## Сколько из `distance` может проехать танк, если мешает только местность и край поля.
+## How much of `distance` a tank can drive if only terrain and the field border block it.
 func free_distance(position: Vector2i, direction: int, distance: int) -> int:
 	var horizontal: bool = Direction.is_horizontal(direction)
 	var side: int = position.y if horizontal else position.x
@@ -71,12 +71,12 @@ func free_distance(position: Vector2i, direction: int, distance: int) -> int:
 	return distance
 
 
-## Слой, в который войдёт кромка `edge` при движении в направлении `direction`.
+## Layer that the edge `edge` enters when moving in `direction`.
 static func first_layer(edge: int, direction: int) -> int:
 	return edge / CELL if Direction.is_forward(direction) else (edge + CELL - 1) / CELL - 1
 
 
-## Расстояние от кромки до ближней границы слоя, 0 если кромка уже внутри.
+## Distance from the edge to the near side of the layer, 0 if the edge is already inside.
 static func layer_distance(edge: int, layer: int, direction: int) -> int:
 	return maxi(0, layer * CELL - edge if Direction.is_forward(direction) else edge - (layer + 1) * CELL)
 
@@ -85,7 +85,7 @@ static func has_layer(layer: int) -> bool:
 	return layer >= 0 and layer < GRID
 
 
-## Индекс в `cells` по номеру слоя и месту ячейки в нём.
+## Index in `cells` by layer number and the cell's place in the layer.
 static func layer_cell(layer: int, lane: int, direction: int) -> int:
 	return lane * GRID + layer if Direction.is_horizontal(direction) else layer * GRID + lane
 
@@ -95,7 +95,7 @@ func remove_brick(cell: int) -> void:
 		cells[cell] = Terrain.EMPTY
 
 
-## Сталь убирается целой полуклеткой.
+## Steel is removed by whole half tiles.
 func remove_steel(cell: int) -> void:
 	var column: int = cell % GRID & ~1
 	var row: int = cell / GRID & ~1

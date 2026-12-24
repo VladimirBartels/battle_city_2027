@@ -1,6 +1,6 @@
 extends Camera3D
-## Неподвижная камера, которая держит поле в кадре при любых пропорциях окна.
-## `fov` в сцене задаёт вертикальный угол. В окне уже 4:3 сохраняется ширина кадра 4:3.
+## Fixed camera that keeps the field in frame at any window aspect ratio.
+## `fov` in the scene sets the vertical angle. In a window narrower than 4:3 the 4:3 frame width is kept.
 
 const MIN_ASPECT: float = 4.0 / 3.0
 

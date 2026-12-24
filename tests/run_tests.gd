@@ -1,8 +1,8 @@
 extends SceneTree
-## Запуск тестов: tools/test.sh. Параметры после `--`:
-## --dir=<каталог> (по умолчанию res://tests), --source-dir=<каталог> (по умолчанию res://game):
-## скрипты, которые должны загружаться без ошибок, --timeout=<секунд на тест> (по умолчанию 10),
-## --done-file=<путь>: создать этот файл, если прогон дошёл до конца.
+## Runs the tests: tools/test.sh. Options after `--`:
+## --dir=<directory> (default res://tests), --source-dir=<directory> (default res://game):
+## scripts that must load without errors, --timeout=<seconds per test> (default 10),
+## --done-file=<path>: create this file if the run got to the end.
 
 var _completed: bool = false
 
@@ -11,10 +11,10 @@ func _initialize() -> void:
 	_run()
 
 
-# Тест мог сам вызвать quit(): без этого прерванный запуск выглядел бы успешным.
+# A test could call quit() itself: without this an aborted run would look successful.
 func _finalize() -> void:
 	if not _completed:
-		print("Запуск тестов прерван")
+		print("Test run aborted")
 		quit(1)
 
 
@@ -33,15 +33,15 @@ func _run() -> void:
 		elif argument.begins_with("--done-file="):
 			done_file = argument.trim_prefix("--done-file=")
 		else:
-			print("Неизвестный параметр: ", argument)
+			print("Unknown option: ", argument)
 			quit(1)
 			return
-	# Не preload: при ошибке в suite.gd этот скрипт не загрузился бы, а Godot вышел бы с кодом 0.
+	# Not preload: with an error in suite.gd this script would not load, and Godot would exit with code 0.
 	var suite_script: GDScript = load("res://tests/support/suite.gd") as GDScript
 	if suite_script == null or not suite_script.can_instantiate():
 		quit(1)
 		return
-	# Первый кадр: дерево сцены готово к работе тестов.
+	# First frame: the scene tree is ready for the tests.
 	await process_frame
 	var suite: RefCounted = suite_script.new(self, timeout_seconds)
 	var passed: bool = await suite.call("run", directory, source_directory)

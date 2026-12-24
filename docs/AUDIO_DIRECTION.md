@@ -1,13 +1,13 @@
-# Звук
+# Audio direction
 
-**Статус: предложение, ждёт согласования.**
+**Status: proposal, awaiting approval.**
 
-Современное звучание с намёком на 8 бит: простые синтезаторные волны поверх объёмных ударов. Все мелодии свои.
+A modern sound with a hint of 8-bit: simple synth waves on top of full-bodied impacts. All melodies are original.
 
-## Список для первой версии
-- Музыка: короткое вступление уровня, победа, поражение, тема меню. В бою музыки нет, слышны двигатели.
-- Танк: двигатель на месте и в движении, скольжение по льду.
-- Бой: выстрел, попадание в кирпич, сталь и броню, взрыв танка, взрыв базы.
-- События: появление врага, появление и подбор бонуса, дополнительная жизнь, пауза.
+## List for the first version
+- Music: short stage intro, victory, defeat, menu theme. No music during battle, so the engines can be heard.
+- Tank: engine idling and moving, sliding on ice.
+- Battle: shot, hits on brick, steel and armor, tank explosion, base explosion.
+- Events: enemy appears, bonus appears and is picked up, extra life, pause.
 
-Шины: `Master`, `Music`, `SFX`, `UI`.
+Buses: `Master`, `Music`, `SFX`, `UI`.
