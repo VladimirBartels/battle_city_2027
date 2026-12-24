@@ -202,7 +202,7 @@ function styleD(){
   return s}
 
 const make={A:styleA,C:styleC,D:styleD},names={A:'диорама',C:'воксели',D:'реализм'};let scene,cur;
-function free(s){s.traverse(o=>{o.geometry?.dispose();if(o.material){o.material.map?.dispose();o.material.bumpMap?.dispose();o.material.dispose()}})}
+function free(s){s.traverse(o=>{o.dispose?.();o.geometry?.dispose();if(o.material){o.material.map?.dispose();o.material.bumpMap?.dispose();o.material.dispose()}})}
 function show(k){if(k===cur)return;if(scene)free(scene);cur=k;seed=7;scene=make[k]();
   scene.traverse(o=>{if(o.material)o.material.envMapIntensity=scene.userData.envI});
   document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===k));
