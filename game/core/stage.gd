@@ -5,10 +5,15 @@ extends Resource
 const SIZE: int = 26
 const SYMBOLS: String = ".BSWFIE"
 const BLOCKING_SYMBOLS: String = "BSWE"
+## Basic, fast, rapid-fire, armored: the order matches Tank.EnemyType.
+const ENEMY_SYMBOLS: String = "BFRA"
+const ENEMY_COUNT: int = 20
 
 @export var rows: PackedStringArray
 @export var enemy_spawns: Array[Vector2i]
 @export var player_spawns: Array[Vector2i]
+## Enemies in order of appearance, one of ENEMY_SYMBOLS each.
+@export var enemies: String
 
 
 ## Problems found in the stage. An empty list means the stage is playable.
@@ -22,6 +27,11 @@ func find_problems() -> PackedStringArray:
 		for symbol: String in rows[row]:
 			if not SYMBOLS.contains(symbol):
 				problems.append("unknown symbol '%s' in row %d" % [symbol, row])
+	if enemies.length() != ENEMY_COUNT:
+		problems.append("%d enemies instead of %d" % [enemies.length(), ENEMY_COUNT])
+	for symbol: String in enemies:
+		if not ENEMY_SYMBOLS.contains(symbol):
+			problems.append("unknown enemy '%s'" % symbol)
 	# The remaining checks access tiles by coordinates.
 	if problems.is_empty():
 		_check_base(problems)

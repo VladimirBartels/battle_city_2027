@@ -10,6 +10,16 @@
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/ice.tscn" id="ice"]
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/base_intact.tscn" id="base_intact"]
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/base_destroyed.tscn" id="base_destroyed"]
+[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/enemy_basic.tscn" id="enemy_basic"]
+[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/enemy_fast.tscn" id="enemy_fast"]
+[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/enemy_rapid_fire.tscn" id="enemy_rapid_fire"]
+[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/enemy_armored_1.tscn" id="enemy_armored_1"]
+[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/enemy_armored_2.tscn" id="enemy_armored_2"]
+[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/enemy_armored_3.tscn" id="enemy_armored_3"]
+[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/enemy_armored_4.tscn" id="enemy_armored_4"]
+[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/spawn_effect.tscn" id="spawn_effect"]
+[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/protection.tscn" id="protection"]
+[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/explosion.tscn" id="explosion"]
 
 [resource]
 script = ExtResource("theme")
@@ -23,3 +33,12 @@ ice = ExtResource("ice")
 base_intact = ExtResource("base_intact")
 base_destroyed = ExtResource("base_destroyed")
 brick_colors = PackedColorArray(0.851, 0.416, 0.271, 1, 0.812, 0.373, 0.239, 1, 0.878, 0.478, 0.322, 1, 0.788, 0.333, 0.22, 1)
+enemy_basic = ExtResource("enemy_basic")
+enemy_fast = ExtResource("enemy_fast")
+enemy_rapid_fire = ExtResource("enemy_rapid_fire")
+enemy_armored = Array[PackedScene]([ExtResource("enemy_armored_1"), ExtResource("enemy_armored_2"), ExtResource("enemy_armored_3"), ExtResource("enemy_armored_4")])
+spawn_effect = ExtResource("spawn_effect")
+protection = ExtResource("protection")
+explosion = ExtResource("explosion")
+spawn_effect_seconds = 0.8
+explosion_seconds = 0.5

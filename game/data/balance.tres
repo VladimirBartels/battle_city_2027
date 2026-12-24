@@ -1,11 +1,64 @@
 [gd_resource type="Resource" script_class="Balance" format=3]
 
 [ext_resource type="Script" path="res://game/core/balance.gd" id="1"]
+[ext_resource type="Script" path="res://game/core/enemy_stats.gd" id="2"]
+[ext_resource type="Script" path="res://game/core/enemy_behavior.gd" id="3"]
+
+[sub_resource type="Resource" id="basic"]
+script = ExtResource("2")
+speed = 8
+bullet_speed = 32
+bullet_limit = 1
+brick_depth = 1
+hits = 1
+
+[sub_resource type="Resource" id="fast"]
+script = ExtResource("2")
+speed = 16
+bullet_speed = 32
+bullet_limit = 1
+brick_depth = 1
+hits = 1
+
+[sub_resource type="Resource" id="rapid_fire"]
+script = ExtResource("2")
+speed = 8
+bullet_speed = 64
+bullet_limit = 1
+brick_depth = 1
+hits = 1
+
+[sub_resource type="Resource" id="armored"]
+script = ExtResource("2")
+speed = 8
+bullet_speed = 32
+bullet_limit = 1
+brick_depth = 1
+hits = 4
+
+[sub_resource type="Resource" id="behavior"]
+script = ExtResource("3")
+turn_chance = 15
+min_shot_interval = 45
+max_shot_interval = 165
+min_hold_time = 60
+max_hold_time = 180
+toward_base_weight = 4
+other_weight = 3
+back_weight = 1
+breakable_weight = 2
 
 [resource]
 script = ExtResource("1")
 player_speed = 12
 slide_distance = 256
+start_lives = 3
+respawn_delay = 90
+protection_time = 180
+enemies = Array[ExtResource("2")]([SubResource("basic"), SubResource("fast"), SubResource("rapid_fire"), SubResource("armored")])
+enemy_limit = 4
+enemy_interval = 180
+enemy_behavior = SubResource("behavior")
 bullet_speed = PackedInt32Array(32, 64, 64, 64)
 bullet_limit = PackedInt32Array(1, 1, 2, 2)
 brick_depth = PackedInt32Array(1, 1, 1, 2)

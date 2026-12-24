@@ -1,6 +1,6 @@
 # Battle City 2027
 
-A 3D game based on the mechanics of classic tank arcades. Godot 4, GDScript. The first prototype is ready: one map, a tank, shooting and destruction. There are no enemies yet.
+A 3D game based on the mechanics of classic tank arcades. Godot 4, GDScript. A complete battle on one map is playable, with placeholder graphics and without sound, bonuses and score.
 
 ## Running the game
 You need Godot 4.8. From the project root:
@@ -8,6 +8,13 @@ You need Godot 4.8. From the project root:
 tools/godot.sh --path .
 ```
 When you open the project for the first time, run `tools/test.sh` first: it imports the assets and runs the tests.
+
+Destroy all 20 enemy tanks to win. You lose if the base is destroyed, even by your own bullet, or if you run out of your 3 lives. Up to 4 enemies are on the field at once:
+
+- gray: basic
+- green: fast
+- blue: fires fast bullets
+- purple: armored, takes 4 hits and gets paler with each one
 
 Controls: arrow keys or WASD to move, Space to shoot, `R` to restart.
 

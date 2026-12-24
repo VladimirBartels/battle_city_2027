@@ -185,7 +185,7 @@ func test_opposing_bullets_destroy_each_other() -> void:
 	for enemy_stars: int in 2:
 		for gap: int in SLOW + FAST + 1:
 			start(Vector2i(0, 1280), Direction.RIGHT)
-			add_enemy(Vector2i(TILE * 5 + gap, 1280), Direction.LEFT, enemy_stars)
+			add_enemy(Vector2i(TILE * 5 + gap, 1280), Direction.LEFT, Tank.EnemyType.RAPID_FIRE if enemy_stars == 1 else Tank.EnemyType.BASIC)
 			shoot([0, 1])
 			check_eq(
 				surfaces(wait_for_hits()), [GameEvent.Surface.BULLET, GameEvent.Surface.BULLET],
@@ -196,7 +196,7 @@ func test_opposing_bullets_destroy_each_other() -> void:
 func test_opposing_point_blank_bullets_destroy_each_other() -> void:
 	for gap: int in 5:
 		start(Vector2i(0, 1280), Direction.RIGHT, 1)
-		add_enemy(Vector2i(TILE + gap, 1280), Direction.LEFT, 1)
+		add_enemy(Vector2i(TILE + gap, 1280), Direction.LEFT, Tank.EnemyType.RAPID_FIRE)
 		shoot([0, 1])
 		var hits: Array = surfaces(events_of(GameEvent.Type.BULLET_HIT))
 		check_eq(hits, [GameEvent.Surface.BULLET, GameEvent.Surface.BULLET], "gap %d" % gap)
@@ -206,9 +206,9 @@ func test_cancelled_bullet_does_not_reach_base() -> void:
 	# Without the opposing bullet the first one would reach the base in this tick: it is 56 units away out of 64.
 	for with_enemy: bool in [false, true]:
 		start(Vector2i(0, 0), Direction.UP)
-		_add_bullet(Tank.Team.PLAYER, Vector2i(1480, 3200), Direction.RIGHT)
+		add_bullet(Tank.Team.PLAYER, Vector2i(1480, 3200), Direction.RIGHT)
 		if with_enemy:
-			_add_bullet(Tank.Team.ENEMY, Vector2i(1456, 3126), Direction.DOWN)
+			add_bullet(Tank.Team.ENEMY, Vector2i(1456, 3126), Direction.DOWN)
 		simulation.tick({})
 		var hits: Array = surfaces(events_of(GameEvent.Type.BULLET_HIT))
 		if with_enemy:
@@ -316,19 +316,6 @@ func test_next_shot_is_possible_on_tick_after_hit() -> void:
 			hit_ticks.append(tick)
 	check_eq(hit_ticks, [2, 5] as Array[int], "hit ticks")
 	check_eq(shots, [0, 3] as Array[int], "shot in the tick right after the hit, not earlier")
-
-
-## A fast bullet whose tank is no longer on the field.
-func _add_bullet(team: Tank.Team, position: Vector2i, direction: int) -> void:
-	var bullet: Bullet = Bullet.new()
-	bullet.id = simulation.bullets.size()
-	bullet.owner_id = -1
-	bullet.team = team
-	bullet.position = position
-	bullet.direction = direction
-	bullet.speed = FAST
-	bullet.brick_depth = 1
-	simulation.bullets.append(bullet)
 
 
 ## Removed brick cells in a square that was completely filled.

@@ -1,0 +1,59 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="mat_t"]
+albedo_color = Color(0.29, 0.322, 0.345, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="mat_h"]
+albedo_color = Color(0.608, 0.659, 0.694, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="mat_u"]
+albedo_color = Color(0.788, 0.824, 0.847, 1)
+roughness = 0.85
+
+[sub_resource type="BoxMesh" id="mesh_0"]
+material = SubResource("mat_t")
+size = Vector3(0.18, 0.24, 0.86)
+
+[sub_resource type="BoxMesh" id="mesh_1"]
+material = SubResource("mat_t")
+size = Vector3(0.18, 0.24, 0.86)
+
+[sub_resource type="BoxMesh" id="mesh_2"]
+material = SubResource("mat_h")
+size = Vector3(0.5, 0.24, 0.76)
+
+[sub_resource type="BoxMesh" id="mesh_3"]
+material = SubResource("mat_u")
+size = Vector3(0.36, 0.2, 0.36)
+
+[sub_resource type="CylinderMesh" id="mesh_4"]
+material = SubResource("mat_u")
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.34
+radial_segments = 16
+rings = 1
+
+[node name="EnemyBasic" type="Node3D"]
+
+[node name="TrackLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.35, 0.12, 0)
+mesh = SubResource("mesh_0")
+
+[node name="TrackRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, 0.12, 0)
+mesh = SubResource("mesh_1")
+
+[node name="Hull" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0.02)
+mesh = SubResource("mesh_2")
+
+[node name="Turret" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44, 0.08)
+mesh = SubResource("mesh_3")
+
+[node name="Barrel" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.44, -0.26)
+mesh = SubResource("mesh_4")

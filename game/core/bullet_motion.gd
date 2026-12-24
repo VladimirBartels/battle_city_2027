@@ -19,7 +19,7 @@ static func find_contacts(bullets: Array[Bullet], field: Field, tanks: Array[Tan
 	return contacts
 
 
-## Changes the field. A bullet removes brick in a strip, everything else is hit only in the first layer.
+## Changes the field, damage to tanks is up to the simulation. A bullet removes brick in a strip, everything else is hit only in the first layer.
 static func apply(contact: BulletContact, field: Field) -> void:
 	var bullet: Bullet = contact.bullet
 	if contact.touches_base:
@@ -81,11 +81,9 @@ static func _touch_tank(contact: BulletContact, tank: Tank) -> void:
 	if distance >= bullet.speed or distance > contact.distance:
 		return
 	if distance < contact.distance:
-		# The tank is closer than the terrain, so the bullet will not reach the terrain.
-		contact.distance = distance
-		contact.touches_brick = false
-		contact.touches_base = false
-		contact.steel_cells.clear()
+		# The tank is closer than everything found so far, so the bullet will not reach the rest.
+		contact.shorten(distance)
+	contact.tanks.append(tank)
 	contact.add_surface(GameEvent.Surface.TANK)
 
 
@@ -126,11 +124,8 @@ static func _is_flying(contact: BulletContact, step: int, steps: int) -> bool:
 
 
 static func _cancel(contact: BulletContact, distance: int) -> void:
-	contact.distance = distance
-	contact.surface = GameEvent.Surface.BULLET
-	contact.touches_brick = false
-	contact.touches_base = false
-	contact.steel_cells.clear()
+	contact.shorten(distance)
+	contact.add_surface(GameEvent.Surface.BULLET)
 
 
 # Indices of the layer cells touched by a bullet with this half width.

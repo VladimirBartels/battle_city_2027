@@ -9,6 +9,8 @@ func test_shipped_stage_is_valid() -> void:
 		check_eq(loaded.find_base(), Vector2i(12, 24), "base position")
 		check_eq(loaded.rows[23].substr(11, 4), "BBBB", "wall above the base")
 		check_eq(loaded.rows[25].substr(11, 4), "BEEB", "wall on the sides")
+		for symbol: String in Stage.ENEMY_SYMBOLS:
+			check(loaded.enemies.contains(symbol), "enemy type %s takes part" % symbol)
 
 
 func test_loader_rejects_missing_and_foreign_files() -> void:
@@ -72,6 +74,16 @@ func test_spawn_problems() -> void:
 	stage = make_stage()
 	stage.enemy_spawns.clear()
 	_check_rejected("no enemy spawn points")
+
+
+func test_enemy_list_problems() -> void:
+	for count: int in [0, 19, 21]:
+		stage = make_stage()
+		stage.enemies = "B".repeat(count)
+		_check_rejected("%d enemies instead of 20" % count)
+	stage = make_stage()
+	stage.enemies = "BFRA".repeat(4) + "BFRx"
+	_check_rejected("unknown enemy 'x'")
 
 
 func _check_rejected(expected: String) -> void:

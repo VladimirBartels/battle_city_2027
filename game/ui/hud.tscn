@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/ui/hud.gd" id="script"]
+
+[sub_resource type="LabelSettings" id="text"]
+font_size = 32
+font_color = Color(1, 0.96, 0.88, 1)
+outline_size = 10
+outline_color = Color(0.29, 0.18, 0.12, 1)
+
+[node name="Hud" type="CanvasLayer"]
+script = ExtResource("script")
+
+[node name="Lives" type="Label" parent="."]
+offset_left = 24.0
+offset_top = 16.0
+text = "Lives: 0"
+label_settings = SubResource("text")
+
+[node name="Enemies" type="Label" parent="."]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -24.0
+offset_top = 16.0
+offset_right = -24.0
+grow_horizontal = 0
+text = "Enemies: 0"
+label_settings = SubResource("text")
+horizontal_alignment = 2

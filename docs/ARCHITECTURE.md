@@ -8,10 +8,12 @@ Godot 4.8 stable, the standard build without Mono, and typed GDScript. The Mobil
 command sources -> core (simulation) -> events -> view / audio / ui
 ```
 - **core**: rules, field, tanks, bullets, waves, score. Knows nothing about scene nodes, graphics, sound or the keyboard. Fixed step of 60 ticks per second, randomness through a seed. Tested without a window.
-- **Command source**: gives a tank its direction and shot for each tick. Implementations: keyboard, gamepad, computer, later a touch screen. A second player is added as a new source, core does not change.
+- **Command source**: gives a tank its direction and shot for each tick. Implementations: keyboard and the computer driving enemies, later a gamepad and a touch screen. A second player is added as a new source, core does not change.
 - **view, audio, ui**: read the state and events, never change the rules.
 
-Players are stored in a list. Enemies and a computer ally use the same command interface.
+`Simulation.players` holds what outlives a tank: lives, the spawn point, the wait for a new tank. A respawned tank is a new `Tank` with a new id. `BattleCommands` collects the commands of a tick: from one source per player and from an `EnemySource` for every enemy.
+
+An `EnemySource` reads the simulation and takes chance only from the generator it is given. The main scene creates a generator with a new seed for every battle (`battle_seed`), so a battle can be repeated from its seed and the player's commands.
 
 ## Folders
 ```
@@ -21,7 +23,7 @@ game/
   input/     command sources
   audio/     event-driven playback
   view/      3D presentation, camera
-  ui/        menu, score
+  ui/        numbers during the battle, outcome messages, later a menu
   data/      balance and maps
   assets/    models, materials, vfx, environment, ui, audio, themes
 tests/       automated tests
@@ -34,7 +36,7 @@ Folders are created together with their first content.
 - The origin is the top left corner of the field, columns run along +X, rows along +Z.
 - A tile is 1 × 1 m. Y is up, models face −Z, the pivot is at the center of the bottom.
 - A map is a Godot resource in text format, `game/data/stages/stage_01.tres`. Such resources are included in a build without extra export settings, plain `.txt` files are not.
-- The map field `rows` has 26 rows of 26 characters, one per half tile (`B` brick, `S` steel, `W` water, `F` forest, `I` ice, `E` base, `.` empty). The base takes up a 2 × 2 block. Spawn points are in the same resource: the lists `enemy_spawns` and `player_spawns` hold the top left corner of the tank in half tiles (column, row). The loader rejects a map with a wrong size or character, without exactly one 2 × 2 base, without enemy or player spawn points, or with a point that is off the field, blocked or overlapping another one. Forest and ice do not block a point.
+- The map field `rows` has 26 rows of 26 characters, one per half tile (`B` brick, `S` steel, `W` water, `F` forest, `I` ice, `E` base, `.` empty). The base takes up a 2 × 2 block. Spawn points are in the same resource: the lists `enemy_spawns` and `player_spawns` hold the top left corner of the tank in half tiles (column, row). The field `enemies` is a string with the 20 enemies in order of appearance, one character each (`B` basic, `F` fast, `R` rapid-fire, `A` armored). The loader rejects a map with a wrong size or character, with a number of enemies other than 20, without exactly one 2 × 2 base, without enemy or player spawn points, or with a point that is off the field, blocked or overlapping another one. Forest and ice do not block a point.
 - Coordinates in core are integers: a tile is 256 units, speeds are in units per tick. The result therefore does not depend on rounding. Smooth motion between ticks comes from Godot's built-in physics interpolation, and nodes move only in `_physics_process`.
 - A core event is a `GameEvent` with a type from the list below. The events of the last tick are in `Simulation.events`. Types are added together with the mechanics.
 - `*.import` and `*.uid` files from `game/` are committed, and so are `*.uid` files from `tests/`. `docs/` and `tools/` contain a `.gdignore` so that Godot does not import them.
@@ -42,8 +44,9 @@ Folders are created together with their first content.
 
 ## Assets
 - Models are `.glb`, effects `.wav`, music `.ogg`. Names: `tank_player_0.glb`, `sfx_shot_player.wav`, `mus_stage_start.ogg`.
-- A visual theme in `game/assets/themes/` holds references to models, materials and the environment. `view` uses nothing else. It is a `VisualTheme` resource whose fields are scenes (a `.glb` works): terrain is drawn through MultiMesh, and only meshes are taken from its scenes. The placeholder theme `game/assets/themes/placeholder/` is connected for now.
+- A visual theme in `game/assets/themes/` holds references to models, materials and the environment. `view` uses nothing else. It is a `VisualTheme` resource whose fields are scenes (a `.glb` works): terrain is drawn through MultiMesh, and only meshes are taken from its scenes. The armored tank has one scene per number of hits left. An effect scene starts by itself when it is added to the tree, `view` removes it after the time set in the theme. The placeholder theme `game/assets/themes/placeholder/` is connected for now.
 - The designer makes light and camera as separate scenes in `game/assets/environment/` and the interface theme in `game/assets/ui/`. The developer connects them.
+- `tank_hit` means damage that the tank survived. A bullet that stops at a tank without harm gives only `bullet_hit`.
 - Core events for sound and effects: `tank_spawned`, `tank_hit`, `tank_destroyed`, `shot_fired`, `bullet_hit` (with the terrain type), `bonus_spawned`, `bonus_taken`, `life_gained`, `base_destroyed`, `stage_started`, `stage_won`, `game_over`.
 
 ## Tests
@@ -58,8 +61,14 @@ It imports changes and runs `tests/run_tests.gd`. Godot is located by `tools/god
 - The exit code is not 0 on: a failed check, a load or parse error, any engine or script error during a test (including `push_error`), an `await` longer than 10 seconds, an early exit, a `test_*.gd` file without `test_*` methods, no tests found.
 - Not detected: runtime errors in `_ready()` of autoload scripts, because they run before the tests; an infinite loop without `await` (the process hangs); leaks that Godot reports on exit; warnings.
 
+## Window
+- The default window is 900 × 563, the minimum is 640 × 480. These are sizes at scale 1, `game/window_layout.gd` multiplies them by the screen scale.
+- At startup the window is shrunk to the usable area of its screen (without the menu bar and the Dock, with room for the title bar), keeps 16:10 and is centered. It gets smaller than the minimum only on a screen that has no room for it. Headless runs, iOS, fullscreen and the window embedded in the editor are left alone.
+- On macOS, Godot measures all screens by the largest scale among them. A regular 1920 × 1080 monitor next to a Retina display is reported as 3840 × 2160, so the scale comes from `screen_get_max_scale()`, not from the window's own screen.
+- `project.godot` holds the default size at scale 2, so that the window does not change its size at startup on a Mac with a Retina display.
+
 ## Preparing for iOS
-- Landscape orientation only, both ways (sensor landscape). The view is designed for aspect ratios from 4:3, the minimum window on a Mac is 960 × 720. If the window is taller than that, the camera keeps the 4:3 frame width and the whole field stays visible.
+- Landscape orientation only, both ways (sensor landscape). The view is designed for aspect ratios from 4:3, see "Window" for the sizes on a Mac. If the window is narrower than 4:3, the camera keeps the 4:3 frame width and the whole field stays visible.
 - The interface respects safe areas and different aspect ratios.
 - No required action is available only from the keyboard.
 - The target is 60 frames per second, without heavy screen effects.

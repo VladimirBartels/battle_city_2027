@@ -21,6 +21,7 @@ static func make_stage() -> Stage:
 		result.rows.append(".".repeat(Stage.SIZE))
 	result.enemy_spawns = [Vector2i(0, 0), Vector2i(12, 0), Vector2i(24, 0)]
 	result.player_spawns = [Vector2i(8, 24), Vector2i(16, 24)]
+	result.enemies = "B".repeat(Stage.ENEMY_COUNT)
 	fill(result, "E", Rect2i(12, 24, 2, 2))
 	return result
 
@@ -36,20 +37,44 @@ func put(symbol: String, column: int, row: int, width: int = 1, height: int = 1)
 	fill(stage, symbol, Rect2i(column, row, width, height))
 
 
-## Creates a simulation and puts the first player at `position` (tile units).
+## Creates a simulation and puts the first player at `position` (tile units), without protection.
 func start(position: Vector2i, direction: int, stars: int = 0, player_count: int = 1) -> Tank:
 	simulation = Simulation.new(stage, balance, player_count)
 	var tank: Tank = simulation.tanks[0]
 	tank.position = position
 	tank.direction = direction
 	tank.stars = stars
+	for player: Player in simulation.players:
+		player.tank.protection_left = 0
 	return tank
 
 
-func add_enemy(position: Vector2i, direction: int, stars: int = 0) -> Tank:
-	var tank: Tank = simulation.add_tank(Tank.Team.ENEMY, position, direction, SPEED)
-	tank.stars = stars
-	return tank
+func add_enemy(position: Vector2i, direction: int, type: Tank.EnemyType = Tank.EnemyType.BASIC) -> Tank:
+	return simulation.add_enemy(type, position, direction)
+
+
+## A fast bullet whose tank is no longer on the field. `position` is its tip.
+func add_bullet(team: Tank.Team, position: Vector2i, direction: int) -> void:
+	var bullet: Bullet = Bullet.new()
+	bullet.id = 1000 + simulation.bullets.size()
+	bullet.owner_id = -1
+	bullet.team = team
+	bullet.position = position
+	bullet.direction = direction
+	bullet.speed = FAST
+	bullet.brick_depth = 1
+	simulation.bullets.append(bullet)
+
+
+## A bullet of the other team that hits the tank from its left in the next tick.
+func aim_at(tank: Tank) -> void:
+	var team: Tank.Team = Tank.Team.ENEMY if tank.team == Tank.Team.PLAYER else Tank.Team.PLAYER
+	add_bullet(team, tank.center() - Vector2i(HALF, 0), Direction.RIGHT)
+
+
+func wait(ticks: int) -> void:
+	for tick: int in ticks:
+		simulation.tick({})
 
 
 ## The same command to the first tank `ticks` times.
@@ -98,9 +123,12 @@ func cells(column: int, row: int, width: int, height: int) -> PackedStringArray:
 
 ## Full state for comparing two runs.
 static func snapshot(source: Simulation) -> Array:
-	var result: Array = [source.state, source.field.cells.duplicate(), source.field.base_alive]
+	var result: Array = [source.state, source.field.cells.duplicate(), source.field.base_alive, source.enemies_left()]
+	for player: Player in source.players:
+		result.append([player.lives, player.respawn_left])
 	for tank: Tank in source.tanks:
 		result.append([tank.id, tank.position, tank.direction, tank.stars, tank.is_driving, tank.slide_left])
+		result.append([tank.team, tank.enemy_type, tank.hits_left, tank.protection_left])
 	for bullet: Bullet in source.bullets:
 		result.append([bullet.id, bullet.owner_id, bullet.position, bullet.direction, bullet.speed])
 	for event: GameEvent in source.events:
@@ -112,6 +140,21 @@ static func _make_balance() -> Balance:
 	var result: Balance = Balance.new()
 	result.player_speed = SPEED
 	result.slide_distance = TILE
+	result.start_lives = 3
+	result.respawn_delay = 20
+	result.protection_time = 10
+	# Speed, bullet speed, hits.
+	for values: Array in [[SPEED, SLOW, 1], [SPEED * 2, SLOW, 1], [SPEED, FAST, 1], [SPEED, SLOW, 4]]:
+		var stats: EnemyStats = EnemyStats.new()
+		stats.speed = values[0]
+		stats.bullet_speed = values[1]
+		stats.bullet_limit = 1
+		stats.brick_depth = 1
+		stats.hits = values[2]
+		result.enemies.append(stats)
+	# No enemies arrive by themselves, a test that needs them raises the limit.
+	result.enemy_limit = 0
+	result.enemy_interval = 30
 	result.bullet_speed = [SLOW, FAST, FAST, FAST]
 	result.bullet_limit = [1, 1, 2, 2]
 	result.brick_depth = [1, 1, 1, 2]

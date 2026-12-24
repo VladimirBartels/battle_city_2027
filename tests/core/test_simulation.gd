@@ -64,6 +64,34 @@ func test_same_commands_give_same_result() -> void:
 	check_eq(snapshot(Simulation.new(real_stage, balance, 2)), origin, "a new game starts from the initial state")
 
 
+func test_enemy_balance_file() -> void:
+	var data: Balance = load("res://game/data/balance.tres")
+	check_eq(data.enemies.size(), Stage.ENEMY_SYMBOLS.length(), "values for every type")
+	var basic: EnemyStats = data.enemies[Tank.EnemyType.BASIC]
+	var fast: EnemyStats = data.enemies[Tank.EnemyType.FAST]
+	var rapid_fire: EnemyStats = data.enemies[Tank.EnemyType.RAPID_FIRE]
+	var armored: EnemyStats = data.enemies[Tank.EnemyType.ARMORED]
+	check(fast.speed > basic.speed, "fast is faster")
+	check(rapid_fire.bullet_speed > basic.bullet_speed, "rapid-fire has a faster bullet")
+	check_eq(armored.hits, 4, "armored takes 4 hits")
+	# Speed, bullet speed, hits: everything a type is not known for is as in the basic one.
+	check_eq([fast.bullet_speed, fast.hits], [basic.bullet_speed, 1], "the rest of fast")
+	check_eq([rapid_fire.speed, rapid_fire.hits], [basic.speed, 1], "the rest of rapid-fire")
+	check_eq([armored.speed, armored.bullet_speed], [basic.speed, basic.bullet_speed], "the rest of armored")
+	for stats: EnemyStats in data.enemies:
+		check(stats.bullet_speed >= stats.speed * 2, "bullet is clearly faster than the tank")
+		check_eq([stats.bullet_limit, stats.brick_depth], [1, 1], "one bullet, one layer of brick")
+	check_eq([data.start_lives, data.enemy_limit], [3, 4], "lives and enemies at once")
+	check(data.respawn_delay > 0 and data.protection_time > 0 and data.enemy_interval > 0, "times are set")
+	var behavior: EnemyBehavior = data.enemy_behavior
+	for weight: int in [
+		behavior.toward_base_weight, behavior.other_weight, behavior.back_weight, behavior.breakable_weight,
+	]:
+		check(weight > 0, "no way out is ever ruled out")
+	check(behavior.toward_base_weight > behavior.other_weight, "the base attracts")
+	check(behavior.turn_chance > 0 and behavior.turn_chance < 100, "turns now and then")
+
+
 func test_balance_file() -> void:
 	var data: Balance = load("res://game/data/balance.tres")
 	for values: Array in [Array(data.bullet_speed), Array(data.bullet_limit), Array(data.brick_depth), data.pierces_steel]:

@@ -10,6 +10,10 @@ const BULLET_HEIGHT: float = 0.4
 var _simulation: Simulation
 var _tanks: Dictionary[int, Node3D] = {}
 var _bullets: Dictionary[int, Node3D] = {}
+## Protection around tanks, by `Tank.id`.
+var _protections: Dictionary[int, Node3D] = {}
+## Ticks left for every effect on screen.
+var _effects: Dictionary[Node3D, int] = {}
 var _bricks: TerrainLayer
 var _steel: TerrainLayer
 var _base: Node3D
@@ -24,6 +28,8 @@ func show_simulation(simulation: Simulation) -> void:
 		child.free()
 	_tanks.clear()
 	_bullets.clear()
+	_protections.clear()
+	_effects.clear()
 	_simulation = simulation
 	var field: Field = simulation.field
 	_shown_cells = field.cells.duplicate()
@@ -37,18 +43,25 @@ func show_simulation(simulation: Simulation) -> void:
 	refresh()
 
 
-## Called after every simulation tick.
+## Called once after every simulation tick: the events of a tick start effects.
 func refresh() -> void:
 	if _shown_cells != _simulation.field.cells:
 		_remove_destroyed_cells()
 	if _shown_base_alive != _simulation.field.base_alive:
 		_base.free()
 		_show_base()
+	_update_effects()
 	var tank_ids: Array[int] = []
+	var protected_ids: Array[int] = []
 	for tank: Tank in _simulation.tanks:
 		tank_ids.append(tank.id)
-		_place(_tanks, tank.id, theme.player_tank, to_world(tank.center()), tank.direction)
+		var place: Vector3 = to_world(tank.center())
+		_place(_tanks, tank.id, _tank_scene(tank), place, tank.direction)
+		if tank.protection_left > 0:
+			protected_ids.append(tank.id)
+			_place(_protections, tank.id, theme.protection, place, tank.direction)
 	_remove_missing(_tanks, tank_ids)
+	_remove_missing(_protections, protected_ids)
 	var bullet_ids: Array[int] = []
 	for bullet: Bullet in _simulation.bullets:
 		bullet_ids.append(bullet.id)
@@ -61,12 +74,45 @@ static func to_world(point: Vector2i, height: float = 0.0) -> Vector3:
 
 
 func _place(nodes: Dictionary[int, Node3D], id: int, scene: PackedScene, place: Vector3, direction: int) -> void:
-	if not nodes.has(id):
+	var is_outdated: bool = nodes.has(id) and nodes[id].scene_file_path != scene.resource_path
+	if is_outdated:
+		# An armored tank changes its look with every hit.
+		nodes[id].free()
+	var is_new: bool = is_outdated or not nodes.has(id)
+	if is_new:
 		nodes[id] = scene.instantiate()
-		add_child(nodes[id])
 	var node: Node3D = nodes[id]
 	node.position = place
 	node.rotation.y = -direction * PI / 2.0
+	if is_new:
+		# Already in place, so there is no motion smoothing from the origin.
+		add_child(node)
+
+
+func _tank_scene(tank: Tank) -> PackedScene:
+	if tank.team == Tank.Team.PLAYER:
+		return theme.player_tank
+	return theme.enemy_tank(tank.enemy_type, tank.hits_left)
+
+
+func _update_effects() -> void:
+	for effect: Node3D in _effects.keys():
+		_effects[effect] -= 1
+		if _effects[effect] <= 0:
+			_effects.erase(effect)
+			effect.queue_free()
+	for event: GameEvent in _simulation.events:
+		if event.type == GameEvent.Type.TANK_SPAWNED:
+			_add_effect(theme.spawn_effect, theme.spawn_effect_seconds, event.position)
+		elif event.type == GameEvent.Type.TANK_DESTROYED:
+			_add_effect(theme.explosion, theme.explosion_seconds, event.position)
+
+
+func _add_effect(scene: PackedScene, seconds: float, point: Vector2i) -> void:
+	var effect: Node3D = scene.instantiate()
+	effect.position = to_world(point)
+	_effects[effect] = ceili(seconds * Engine.physics_ticks_per_second)
+	add_child(effect)
 
 
 func _remove_missing(nodes: Dictionary[int, Node3D], present: Array[int]) -> void:

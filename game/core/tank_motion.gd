@@ -13,7 +13,7 @@ static func steer(tank: Tank, direction: int, field: Field, tanks: Array[Tank], 
 	tank.is_driving = true
 	tank.slide_left = 0
 	if direction != tank.direction:
-		_align(tank, direction, field, tanks)
+		tank.position = turned_position(tank, direction, field, tanks)
 		tank.direction = direction
 
 
@@ -21,10 +21,7 @@ static func move(tank: Tank, field: Field, tanks: Array[Tank]) -> void:
 	var wanted: int = tank.speed if tank.is_driving else mini(tank.speed, tank.slide_left)
 	if wanted == 0:
 		return
-	var distance: int = field.free_distance(tank.position, tank.direction, wanted)
-	for other: Tank in tanks:
-		if other != tank:
-			distance = mini(distance, _distance_to(tank, other, distance))
+	var distance: int = free_distance(tank, tank.position, tank.direction, wanted, field, tanks)
 	tank.position += Direction.VECTORS[tank.direction] * distance
 	if not tank.is_driving:
 		tank.slide_left -= distance
@@ -32,12 +29,25 @@ static func move(tank: Tank, field: Field, tanks: Array[Tank]) -> void:
 			tank.slide_left = 0
 
 
-# Snaps the coordinate across the new direction to a half tile if there is room.
-static func _align(tank: Tank, direction: int, field: Field, tanks: Array[Tank]) -> void:
+## How much of `distance` the tank could drive from `place` before terrain, the field border or another tank.
+static func free_distance(
+	tank: Tank, place: Vector2i, direction: int, distance: int, field: Field, tanks: Array[Tank]
+) -> int:
+	var result: int = field.free_distance(place, direction, distance)
+	for other: Tank in tanks:
+		if other != tank:
+			result = mini(result, _distance_to(place, direction, other, result))
+	return result
+
+
+## Where the tank stands after turning: the coordinate across the new direction snaps to a half tile if there is room.
+static func turned_position(tank: Tank, direction: int, field: Field, tanks: Array[Tank]) -> Vector2i:
+	if direction == tank.direction:
+		return tank.position
 	var axis: int = Vector2i.AXIS_Y if Direction.is_horizontal(direction) else Vector2i.AXIS_X
 	var offset: int = tank.position[axis] % Field.HALF_TILE
 	if offset == 0:
-		return
+		return tank.position
 	var lower: int = tank.position[axis] - offset
 	var upper: int = lower + Field.HALF_TILE
 	var prefers_upper: bool = offset * 2 > Field.HALF_TILE
@@ -47,22 +57,23 @@ static func _align(tank: Tank, direction: int, field: Field, tanks: Array[Tank])
 	for value: int in [upper, lower] if prefers_upper else [lower, upper]:
 		var place: Vector2i = tank.position
 		place[axis] = value
-		if field.is_free(place) and not _is_taken(place, tank, tanks):
-			tank.position = place
-			return
+		if field.is_free(place) and not is_taken(place, tanks, tank):
+			return place
+	return tank.position
 
 
-static func _is_taken(place: Vector2i, tank: Tank, tanks: Array[Tank]) -> bool:
+## Whether a tank other than `ignored` overlaps a tank-sized place.
+static func is_taken(place: Vector2i, tanks: Array[Tank], ignored: Tank = null) -> bool:
 	for other: Tank in tanks:
-		if other != tank and other.rect().intersects(Rect2i(place, Vector2i.ONE * Field.TILE)):
+		if other != ignored and other.rect().intersects(Rect2i(place, Vector2i.ONE * Field.TILE)):
 			return true
 	return false
 
 
 # Distance to another tank on the path, or `limit` if it is not in the way.
-static func _distance_to(tank: Tank, other: Tank, limit: int) -> int:
-	var forward: Vector2i = Direction.VECTORS[tank.direction]
-	var offset: Vector2i = other.position - tank.position
+static func _distance_to(place: Vector2i, direction: int, other: Tank, limit: int) -> int:
+	var forward: Vector2i = Direction.VECTORS[direction]
+	var offset: Vector2i = other.position - place
 	var ahead: int = offset.x * forward.x + offset.y * forward.y
 	var aside: int = absi(offset.x * forward.y + offset.y * forward.x)
 	if ahead <= 0 or aside >= Field.TILE:
