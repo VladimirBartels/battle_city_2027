@@ -1,0 +1,15 @@
+# Godot
+.godot/
+.import/
+/build/
+export_credentials.cfg
+
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+
+# Claude Code
+.claude/settings.local.json
+.claude/worktrees/
