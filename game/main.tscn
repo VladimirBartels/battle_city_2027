@@ -1,0 +1,62 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/main.gd" id="main_script"]
+[ext_resource type="Script" path="res://game/view/field_camera.gd" id="camera_script"]
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 1
+background_color = Color(0.878, 0.82, 0.749, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 0.95, 0.88, 1)
+ambient_light_energy = 0.35
+
+[sub_resource type="StandardMaterial3D" id="table_material"]
+albedo_color = Color(0.878, 0.82, 0.749, 1)
+
+[sub_resource type="PlaneMesh" id="table_mesh"]
+material = SubResource("table_material")
+size = Vector2(200, 200)
+
+[sub_resource type="StandardMaterial3D" id="stand_material"]
+albedo_color = Color(0.604, 0.416, 0.259, 1)
+
+[sub_resource type="BoxMesh" id="stand_mesh"]
+material = SubResource("stand_material")
+size = Vector3(14.6, 0.6, 14.6)
+
+[sub_resource type="StandardMaterial3D" id="field_material"]
+albedo_color = Color(0.839, 0.706, 0.51, 1)
+
+[sub_resource type="PlaneMesh" id="field_mesh"]
+material = SubResource("field_material")
+size = Vector2(13, 13)
+
+[node name="Main" type="Node3D"]
+script = ExtResource("main_script")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.360399, 0.659332, -0.659844, 0, 0.707381, 0.706833, 0.932798, -0.254742, 0.25494, 0, 10, 0)
+light_color = Color(1, 0.95, 0.87, 1)
+shadow_enabled = true
+directional_shadow_max_distance = 50.0
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0.866025, 0, -0.866025, 0.5, 6.5, 17.3, 17)
+current = true
+fov = 45.0
+script = ExtResource("camera_script")
+
+[node name="Table" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, -0.62, 6.5)
+mesh = SubResource("table_mesh")
+
+[node name="Stand" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, -0.32, 6.5)
+mesh = SubResource("stand_mesh")
+
+[node name="Field" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 0, 6.5)
+mesh = SubResource("field_mesh")
