@@ -217,6 +217,17 @@ func test_tank_stops_bullet() -> void:
 	check_eq(_removed(20, 20, 4).size(), 0, "кирпич за танком цел")
 
 
+func test_enemy_bullet_stops_at_another_enemy() -> void:
+	put("B", 10, 10, 2, 2)
+	start(Vector2i(0, 0), Direction.UP)
+	var shooter: Tank = add_enemy(Vector2i(2, 10) * HALF, Direction.RIGHT)
+	var target: Tank = add_enemy(Vector2i(8, 10) * HALF, Direction.UP)
+	shoot([shooter.id])
+	check_eq(surfaces(wait_for_hits()), [GameEvent.Surface.TANK], "снаряд остановился о другого врага")
+	check(simulation.tanks.has(target), "танк не пострадал")
+	check_eq(_removed(20, 20, 4).size(), 0, "кирпич за танком цел")
+
+
 func test_nearer_tank_protects_wall_beside_it() -> void:
 	# В шестом тике до танка справа от линии 16 долей, до кирпича слева 32: оба в пределах одного тика.
 	put("B", 10, 10)
