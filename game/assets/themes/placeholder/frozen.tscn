@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="material"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.35, 0.75, 1, 0.6)
+
+[sub_resource type="CylinderMesh" id="slab"]
+material = SubResource("material")
+top_radius = 0.66
+bottom_radius = 0.72
+height = 0.12
+radial_segments = 8
+rings = 1
+
+[node name="Frozen" type="Node3D"]
+
+[node name="Slab" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+cast_shadow = 0
+mesh = SubResource("slab")

@@ -1,6 +1,6 @@
 # Battle City 2027
 
-A 3D game based on the mechanics of classic tank arcades. Godot 4, GDScript. A complete battle on one map is playable, with bonuses and score, the "Diorama" models, placeholder bonus models and effects, and without sound.
+A 3D game based on the mechanics of classic tank arcades. Godot 4, GDScript. A complete battle on one map is playable, with bonuses and score, the "Diorama" models and effects, and without sound.
 
 ## Running the game
 You need Godot 4.8. From the project root:
@@ -16,11 +16,11 @@ Destroy all 20 enemy tanks to win. You lose if the base is destroyed, even by yo
 - violet: fires fast bullets
 - crimson: armored, takes 4 hits and gets darker with each one
 
-Enemies number 4, 11 and 18 blink bright pink. The first hit on one of them makes a bonus appear somewhere on the field. Drive over it to take it, before the next blinking enemy arrives and it disappears:
+Enemies number 4, 11 and 18 flash ivory and petrol, a dark blue-green. The first hit on one of them makes a bonus appear somewhere on the field. Drive over it to take it, before the next flashing enemy arrives and it disappears:
 
 - star: 1 fast bullets, 2 two bullets at once, 3 bullets pierce steel; lost with the tank
 - grenade: destroys all enemies on the field, without points for them
-- clock: stops the enemies for 10 seconds, they turn blue
+- clock: stops the enemies for 10 seconds, they turn blue and wear ice
 - shovel: repairs the wall around the base and makes it steel for 20 seconds, it blinks before the end
 - tank: an extra life
 - helmet: 10 seconds of protection

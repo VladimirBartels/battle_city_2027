@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/spawn_effect.tscn" id="spawn_effect"]
+
+[node name="BonusPickup" type="Node3D"]
+
+[node name="SpawnEffect" parent="." instance=ExtResource("spawn_effect")]
+transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)

@@ -27,9 +27,13 @@
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/bonus_shovel.tscn" id="bonus_shovel"]
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/bonus_tank.tscn" id="bonus_tank"]
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/bonus_helmet.tscn" id="bonus_helmet"]
+[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/base_explosion.tscn" id="base_explosion"]
+[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/bullet_impact.tscn" id="bullet_impact"]
+[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/bonus_pickup.tscn" id="bonus_pickup"]
+[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/frozen.tscn" id="frozen"]
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/points_popup.tscn" id="points_popup"]
-[ext_resource type="Material" path="res://game/assets/themes/placeholder/flashing_overlay.tres" id="flashing_overlay"]
-[ext_resource type="Material" path="res://game/assets/themes/placeholder/frozen_overlay.tres" id="frozen_overlay"]
+[ext_resource type="Material" path="res://game/assets/materials/enemy_flash.tres" id="flashing_overlay"]
+[ext_resource type="Material" path="res://game/assets/materials/enemy_frozen.tres" id="frozen_overlay"]
 
 [resource]
 script = ExtResource("theme")
@@ -50,9 +54,16 @@ enemy_rapid_fire = ExtResource("enemy_rapid_fire")
 enemy_armored = Array[PackedScene]([ExtResource("enemy_armored_1"), ExtResource("enemy_armored_2"), ExtResource("enemy_armored_3"), ExtResource("enemy_armored_4")])
 spawn_effect = ExtResource("spawn_effect")
 protection = ExtResource("protection")
+frozen = ExtResource("frozen")
 explosion = ExtResource("explosion")
 spawn_effect_seconds = 0.8
 explosion_seconds = 0.5
+base_explosion = ExtResource("base_explosion")
+base_explosion_seconds = 0.5
+bullet_impact = ExtResource("bullet_impact")
+bullet_impact_seconds = 0.5
+bonus_pickup = ExtResource("bonus_pickup")
+bonus_pickup_seconds = 0.8
 points_popup = ExtResource("points_popup")
 points_popup_seconds = 0.9
 bonus_star = ExtResource("bonus_star")
@@ -62,7 +73,6 @@ bonus_shovel = ExtResource("bonus_shovel")
 bonus_tank = ExtResource("bonus_tank")
 bonus_helmet = ExtResource("bonus_helmet")
 flashing_overlay = ExtResource("flashing_overlay")
-flashing_seconds = 0.2
 frozen_overlay = ExtResource("frozen_overlay")
 wall_warning_seconds = 3.0
 wall_blink_seconds = 0.25

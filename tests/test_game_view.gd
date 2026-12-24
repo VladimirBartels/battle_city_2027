@@ -4,6 +4,7 @@ extends "res://tests/support/core_test.gd"
 
 const PLACEHOLDER: String = "res://game/assets/themes/placeholder/placeholder.tres"
 const DIORAMA: String = "res://game/assets/themes/diorama/diorama.tres"
+const BotSource: GDScript = preload("res://tests/support/bot_source.gd")
 
 var view: GameView
 
@@ -11,6 +12,10 @@ var view: GameView
 func test_bullet_node_follows_bullet_and_disappears() -> void:
 	start(Vector2i(10, 10) * HALF, Direction.UP)
 	_open()
+	await _finish_warm_up()
+	for tick: int in 60:
+		_step()
+	await tree.process_frame
 	var nodes: int = view.get_child_count()
 	shoot()
 	view.refresh()
@@ -20,7 +25,11 @@ func test_bullet_node_follows_bullet_and_disappears() -> void:
 	wait_for_hits()
 	view.refresh()
 	await tree.process_frame
-	check_eq(view.get_child_count(), nodes, "bullet node removed")
+	check_eq(_nodes_of(view.theme.bullet).size(), 0, "the bullet is gone")
+	for tick: int in 60:
+		_step()
+	await tree.process_frame
+	check_eq(view.get_child_count(), nodes, "nothing is left of the shot")
 	await _close()
 
 
@@ -90,23 +99,78 @@ func test_armored_tank_shows_hits_left() -> void:
 	await _close()
 
 
-func test_effects_appear_and_end() -> void:
-	start(Vector2i(0, 24) * HALF, Direction.UP)
-	var enemy: Tank = add_enemy(Vector2i(10, 10) * HALF, Direction.UP)
-	_open()
-	check_eq(_nodes_of(view.theme.spawn_effect).size(), 2, "both tanks have just appeared")
-	aim_at(enemy)
-	wait(1)
-	view.refresh()
-	var explosions: Array[Node3D] = _nodes_of(view.theme.explosion)
-	check_eq(explosions.size(), 1, "explosion")
-	check_eq(explosions[0].position, GameView.to_world(enemy.center()), "its place")
-	for tick: int in 60:
-		wait(1)
+func test_effects_last_for_their_time() -> void:
+	for path: String in [PLACEHOLDER, DIORAMA]:
+		start(Vector2i(0, 24) * HALF, Direction.UP)
+		var enemy: Tank = add_enemy(Vector2i(10, 10) * HALF, Direction.UP)
+		_open(path)
+		var theme: VisualTheme = view.theme
+		# The test moves the player away from where it appeared.
+		await _check_effect(theme.spawn_effect, theme.spawn_effect_seconds, [Vector2i(9, 25) * HALF, enemy.center()])
+		aim_at(enemy)
+		_step()
+		await _check_effect(theme.explosion, theme.explosion_seconds, [enemy.center()])
+		simulation.bonus = Bonus.new(0, Bonus.Type.STAR, simulation.tanks[0].position + Vector2i(0, -100))
+		var center: Vector2i = simulation.bonus.center()
+		_step()
+		await _check_effect(theme.bonus_pickup, theme.bonus_pickup_seconds, [center])
+		add_bullet(Tank.Team.PLAYER, Vector2i(24, 10) * HALF, Direction.RIGHT)
+		center = wait_for_hits()[0].position
 		view.refresh()
-	await tree.process_frame
-	check_eq(_nodes_of(view.theme.explosion).size(), 0, "the explosion is over")
-	check_eq(_nodes_of(view.theme.spawn_effect).size(), 0, "the spawn effect is over")
+		await _check_effect(theme.bullet_impact, theme.bullet_impact_seconds, [center])
+		# The battle is over, but the explosion goes on.
+		_hit_base()
+		check_eq(simulation.state, Simulation.State.GAME_OVER, "base destroyed")
+		await _check_effect(theme.base_explosion, theme.base_explosion_seconds, [Vector2i(13, 25) * HALF])
+		await _close()
+
+
+func test_bullet_impact_by_surface() -> void:
+	put("B", 10, 10, 2, 2)
+	put("S", 14, 10, 2, 2)
+	start(Vector2i(0, 24) * HALF, Direction.UP)
+	var armored: Tank = add_enemy(Vector2i(20, 10) * HALF, Direction.UP, Tank.EnemyType.ARMORED)
+	var guarded: Tank = add_enemy(Vector2i(20, 14) * HALF, Direction.UP)
+	guarded.protection_left = 1000
+	_open(DIORAMA)
+	view.refresh()
+	for case: Array in [
+		[GameEvent.Surface.BRICK, Vector2i(9, 11)], [GameEvent.Surface.STEEL, Vector2i(13, 11)],
+		[GameEvent.Surface.BORDER, Vector2i(25, 2)],
+		[GameEvent.Surface.TANK, Vector2i(19, 11)], [GameEvent.Surface.TANK, Vector2i(19, 15)],
+	]:
+		add_bullet(Tank.Team.PLAYER, case[1] * HALF, Direction.RIGHT)
+		var hits: Array[GameEvent] = wait_for_hits()
+		check_eq(surfaces(hits), [case[0]], "surface")
+		_check_impacts(hits.map(func(hit: GameEvent) -> Vector2i: return hit.position), "surface %d" % case[0])
+	add_bullet(Tank.Team.PLAYER, Vector2i(4, 2) * HALF, Direction.RIGHT)
+	add_bullet(Tank.Team.ENEMY, Vector2i(8, 2) * HALF, Direction.LEFT)
+	var pair: Array[GameEvent] = wait_for_hits()
+	check_eq(surfaces(pair), [GameEvent.Surface.BULLET, GameEvent.Surface.BULLET], "bullets meet")
+	_check_impacts(pair.map(func(hit: GameEvent) -> Vector2i: return hit.position), "bullets")
+	check_eq(armored.hits_left, 3, "the armored tank survived")
+	_hit_base()
+	check_eq(events_of(GameEvent.Type.BULLET_HIT)[0].surface, GameEvent.Surface.BASE, "the base is hit")
+	_check_impacts([], "base")
+	await _close()
+
+
+func test_destroyed_tank_has_no_impact() -> void:
+	start(Vector2i(0, 24) * HALF, Direction.UP)
+	_open(DIORAMA)
+	view.refresh()
+	# In the same tick: a bullet from every side at one enemy, and one more at another enemy that survives.
+	var enemy: Tank = add_enemy(Vector2i(10, 10) * HALF, Direction.UP)
+	var armored: Tank = add_enemy(Vector2i(13, 10) * HALF, Direction.UP, Tank.EnemyType.ARMORED)
+	for direction: int in 4:
+		# Off the center as far as a bullet still touches the tank.
+		var aside: Vector2i = Direction.VECTORS[(direction + 1) % 4] * (HALF + Bullet.HALF_WIDTH - 1)
+		add_bullet(Tank.Team.PLAYER, enemy.center() - Direction.VECTORS[direction] * HALF + aside, direction)
+	add_bullet(Tank.Team.PLAYER, armored.center() + Vector2i(HALF, 0), Direction.LEFT)
+	wait(1)
+	check_eq(events_of(GameEvent.Type.TANK_DESTROYED).size(), 1, "one tank is destroyed")
+	check_eq(events_of(GameEvent.Type.BULLET_HIT).size(), 5, "all bullets hit")
+	_check_impacts([armored.center() + Vector2i(HALF, 0)], "only at the other tank")
 	await _close()
 
 
@@ -187,6 +251,7 @@ func test_every_bonus_has_own_look() -> void:
 	start(Vector2i(0, 24) * HALF, Direction.UP)
 	_open()
 	wait(1)
+	await _finish_warm_up()
 	var theme: VisualTheme = view.theme
 	var scenes: Array[PackedScene] = [
 		theme.bonus_star, theme.bonus_grenade, theme.bonus_clock, theme.bonus_shovel, theme.bonus_tank, theme.bonus_helmet,
@@ -231,23 +296,64 @@ func test_points_are_shown_where_they_are_gained() -> void:
 func test_flashing_and_frozen_enemies() -> void:
 	for path: String in [PLACEHOLDER, DIORAMA]:
 		start(Vector2i(0, 24) * HALF, Direction.UP)
-		var flashing: Tank = add_enemy(Vector2i(10, 10) * HALF, Direction.UP, Tank.EnemyType.ARMORED)
-		flashing.is_flashing = true
-		var usual: Tank = add_enemy(Vector2i(20, 10) * HALF, Direction.UP)
+		var carrier: Tank = add_enemy(Vector2i(10, 10) * HALF, Direction.UP, Tank.EnemyType.ARMORED)
+		carrier.is_flashing = true
+		var usual: Tank = add_enemy(Vector2i(20, 10) * HALF, Direction.LEFT)
 		_open(path)
 		var theme: VisualTheme = view.theme
-		check_eq(_overlays_in_blink(flashing), [null, theme.flashing_overlay], "flashes: " + path)
-		check_eq(_overlays_in_blink(usual), [null], "a usual one does not: " + path)
-		simulation.freeze_left = 1000
-		check_eq(_overlays_in_blink(flashing), [theme.frozen_overlay, theme.flashing_overlay], "frozen and flashing: " + path)
-		check_eq(_overlays_in_blink(usual), [theme.frozen_overlay], "frozen: " + path)
-		check_eq(_overlays_in_blink(simulation.players[0].tank), [null], "the player is not: " + path)
-		aim_at(flashing)
-		wait(1)
-		check_eq(_overlays_in_blink(flashing), [theme.frozen_overlay], "the hit ends the flashing, new model: " + path)
-		simulation.freeze_left = 0
-		check_eq(_overlays_in_blink(flashing), [null], "usual again: " + path)
+		var player: Tank = simulation.players[0].tank
+		_check_state(carrier, theme.flashing_overlay, false, "carrier: " + path)
+		_check_state(usual, null, false, "usual: " + path)
+		simulation.freeze_left = 3
+		_step()
+		_check_state(carrier, theme.flashing_overlay, true, "frozen carrier: " + path)
+		_check_state(usual, theme.frozen_overlay, true, "frozen: " + path)
+		_check_state(player, null, false, "the player: " + path)
+		await tree.process_frame
+		aim_at(carrier)
+		_step()
+		check_eq(carrier.hits_left, 3, "the carrier is hit")
+		_check_state(carrier, theme.frozen_overlay, true, "frozen, new model: " + path)
+		_step()
+		check_eq(simulation.freeze_left, 0, "the clock is over")
+		_check_state(carrier, null, false, "usual again: " + path)
+		_check_state(usual, null, false, "thawed: " + path)
+		await tree.process_frame
+		check_eq(_nodes_of(theme.frozen).size(), 0, "no ice left: " + path)
 		await _close()
+
+
+func test_state_survives_new_model() -> void:
+	start(Vector2i(0, 24) * HALF, Direction.UP)
+	var enemy: Tank = add_enemy(Vector2i(10, 10) * HALF, Direction.UP, Tank.EnemyType.ARMORED)
+	_open(DIORAMA)
+	var theme: VisualTheme = view.theme
+	enemy.is_flashing = true
+	for hits: int in [4, 3, 2, 1]:
+		enemy.hits_left = hits
+		view.refresh()
+		_check_state(enemy, theme.flashing_overlay, false, "flashing with %d hits left" % hits)
+	enemy.is_flashing = false
+	simulation.freeze_left = 1000
+	for hits: int in [4, 3, 2, 1]:
+		enemy.hits_left = hits
+		view.refresh()
+		_check_state(enemy, theme.frozen_overlay, true, "frozen with %d hits left" % hits)
+	await _close()
+
+
+func test_ice_goes_with_destroyed_tank() -> void:
+	start(Vector2i(0, 24) * HALF, Direction.UP)
+	var enemy: Tank = add_enemy(Vector2i(10, 10) * HALF, Direction.UP)
+	_open()
+	simulation.freeze_left = 1000
+	_step()
+	check_eq(_nodes_of(view.theme.frozen).size(), 1, "ice")
+	aim_at(enemy)
+	_step()
+	await tree.process_frame
+	check_eq(_nodes_of(view.theme.frozen).size(), 0, "no ice without a tank")
+	await _close()
 
 
 func test_steel_wall_blinks_and_turns_into_brick() -> void:
@@ -330,10 +436,11 @@ func test_restart_in_battle_leaves_nothing() -> void:
 	wait(1)
 	view.refresh()
 	simulation.bonus = Bonus.new(1, Bonus.Type.STAR, Vector2i(2, 2) * HALF)
-	simulation.field.base_alive = false
+	add_bullet(Tank.Team.ENEMY, Vector2i(14, 25) * HALF, Direction.LEFT)
 	shoot()
 	view.refresh()
 	for scene: PackedScene in [
+		view.theme.spawn_effect, view.theme.base_explosion, view.theme.bullet_impact, view.theme.bonus_pickup, view.theme.frozen,
 		view.theme.player_tanks[2], view.theme.enemy_armored[2], view.theme.explosion, view.theme.protection,
 		view.theme.bullet, view.theme.base_destroyed, view.theme.points_popup, view.theme.bonus_star,
 	]:
@@ -345,6 +452,82 @@ func test_restart_in_battle_leaves_nothing() -> void:
 	simulation = fresh
 	_check_terrain("after the restart")
 	await _close()
+
+
+func test_long_battle_leaves_nothing() -> void:
+	balance = load("res://game/data/balance.tres")
+	stage = load("res://game/data/stages/stage_01.tres")
+	var seen: Dictionary[String, bool] = {}
+	for path: String in [DIORAMA, PLACEHOLDER]:
+		simulation = Simulation.new(stage, balance, make_generator(2))
+		_open(path)
+		var theme: VisualTheme = view.theme
+		var bot: BotSource = BotSource.new(simulation)
+		var commands: BattleCommands = BattleCommands.new(simulation, [bot], balance.enemy_behavior, make_generator(1))
+		var ticks: int = 0
+		while simulation.state == Simulation.State.PLAYING and ticks < 20000:
+			simulation.tick(commands.next_commands())
+			view.refresh()
+			ticks += 1
+			# Every type in turn, whatever chance brings.
+			if ticks % 400 == 0 and simulation.players[0].tank != null:
+				var type: Bonus.Type = (ticks / 400 % Bonus.Type.size()) as Bonus.Type
+				simulation.bonus = Bonus.new(1000 + ticks, type, simulation.players[0].tank.position)
+			if ticks % 20 == 0:
+				await tree.process_frame
+				for look: String in _looks():
+					seen[look] = true
+		check(simulation.state != Simulation.State.PLAYING, "the battle ended")
+		# After the outcome nothing happens any more, only the effects end.
+		for tick: int in 200:
+			_step()
+		await tree.process_frame
+		var expected: Array[String] = ["", "", "", "", "", theme.environment.resource_path]
+		expected.append((theme.base_intact if simulation.field.base_alive else theme.base_destroyed).resource_path)
+		for tank: Tank in simulation.tanks:
+			expected.append((view.call("_tank_scene", tank) as PackedScene).resource_path)
+			if tank.protection_left > 0:
+				expected.append(theme.protection.resource_path)
+			if simulation.is_frozen(tank):
+				expected.append(theme.frozen.resource_path)
+		for bullet: Bullet in simulation.bullets:
+			expected.append(theme.bullet.resource_path)
+		if simulation.bonus != null:
+			expected.append(theme.bonus(simulation.bonus.type).resource_path)
+		expected.sort()
+		check_eq(_looks(), expected, "only what is in the simulation: " + path)
+		for scene: PackedScene in [theme.explosion, theme.bullet_impact, theme.bonus_pickup, theme.frozen, theme.protection]:
+			check(seen.has(scene.resource_path), "it was in the battle: " + scene.resource_path)
+		await _close()
+
+
+func test_warm_up_is_hidden_and_ends() -> void:
+	start(Vector2i(0, 24) * HALF, Direction.UP)
+	for path: String in [PLACEHOLDER, DIORAMA]:
+		_open(path)
+		var theme: VisualTheme = view.theme
+		var models: Node3D = view.get("_warm_up_models")
+		var overlays: Array[Material] = []
+		var looks: Array[String] = []
+		for model: Node3D in models.get_children():
+			looks.append(model.scene_file_path)
+			for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+				var top: AABB = mesh.global_transform * mesh.get_aabb().merge(mesh.custom_aabb)
+				check(top.end.y < 0.0, "under the ground: %s in %s" % [mesh.name, model.name])
+				if mesh.material_overlay != null and not overlays.has(mesh.material_overlay):
+					overlays.append(mesh.material_overlay)
+			if model is Label3D:
+				check_eq([(model as Label3D).modulate.a, (model as Label3D).outline_modulate.a], [0.0, 0.0], "invisible text")
+		check_eq(overlays, [theme.flashing_overlay, theme.frozen_overlay] as Array[Material], "overlays")
+		for scene: PackedScene in [theme.bullet, theme.bullet_impact, theme.protection, theme.bonus_star, theme.frozen, theme.points_popup]:
+			check(looks.has(scene.resource_path), "warmed up: " + scene.resource_path)
+		view.refresh()
+		check(is_instance_valid(models), "stays until it is drawn")
+		await _finish_warm_up()
+		check(not is_instance_valid(models), "removed")
+		view.show_simulation(simulation)
+		check(not is_instance_valid(view.get("_warm_up_models")), "not again after a restart")
+		await _close()
 
 
 func test_theme_brings_its_environment() -> void:
@@ -360,23 +543,68 @@ func test_theme_brings_its_environment() -> void:
 	check_eq(view.find_children("*", "WorldEnvironment", true, false).size(), 1, "one sky")
 	check_eq(view.find_children("*", "DirectionalLight3D", true, false).size(), 1, "one sun")
 	for look: String in _looks():
-		check(not look.contains("placeholder") or look.contains("spawn_effect") or look.contains("protection"), "left behind: " + look)
+		check(not look.contains("placeholder"), "left behind: " + look)
 	await _close()
 
 
-## The different overlays a tank gets while its blinking goes through both phases, without the simulation going on.
-func _overlays_in_blink(tank: Tank) -> Array:
-	var nodes: Dictionary[int, Node3D] = view.get("_tanks")
-	var result: Array = []
-	view.set("_ticks", -1)
-	for tick: int in 2 * ceili(view.theme.flashing_seconds * 60):
-		view.refresh()
-		for mesh: MeshInstance3D in nodes[tank.id].find_children("*", "MeshInstance3D", true, false):
-			# An empty property is not the same as null for typeof().
-			var overlay: Variant = mesh.material_overlay if mesh.material_overlay != null else null
-			if not result.has(overlay):
-				result.append(overlay)
-	return result
+func _finish_warm_up() -> void:
+	for frame: int in 3:
+		await tree.process_frame
+	view.refresh()
+
+
+func _step() -> void:
+	wait(1)
+	view.refresh()
+
+
+## A bullet hits the base from the right.
+func _hit_base() -> void:
+	add_bullet(Tank.Team.ENEMY, Vector2i(15, 25) * HALF, Direction.LEFT)
+	while not simulation.bullets.is_empty():
+		_step()
+
+
+## The effect has just appeared at these places and nowhere else, and it goes on for `seconds`.
+func _check_effect(scene: PackedScene, seconds: float, centers: Array[Vector2i]) -> void:
+	var nodes: Array[Node3D] = _nodes_of(scene)
+	check_eq(
+		nodes.map(func(node: Node3D) -> Vector3: return node.position),
+		centers.map(func(center: Vector2i) -> Vector3: return GameView.to_world(center)), "places of " + scene.resource_path
+	)
+	for tick: int in roundi(seconds * 60) - 1:
+		_step()
+	await tree.process_frame
+	check_eq(_nodes_of(scene), nodes, "goes on to the end: " + scene.resource_path)
+	_step()
+	await tree.process_frame
+	check_eq(_nodes_of(scene).size(), 0, "is over: " + scene.resource_path)
+
+
+## The impacts of this tick stand on the ground at `points`. Removes them.
+func _check_impacts(points: Array, title: String) -> void:
+	view.refresh()
+	var nodes: Array[Node3D] = _nodes_of(view.theme.bullet_impact)
+	var expected: Array = points.map(func(point: Vector2i) -> Vector3: return GameView.to_world(point))
+	check_eq(nodes.map(func(node: Node3D) -> Vector3: return node.position), expected, "impacts: " + title)
+	for tick: int in 60:
+		_step()
+	for node: Node3D in _nodes_of(view.theme.bullet_impact):
+		check(node.is_queued_for_deletion(), "the impact is over: " + title)
+		node.free()
+
+
+## `overlay` is on the tank and nowhere else, the ice stands exactly where the tank does.
+func _check_state(tank: Tank, overlay: Material, is_icy: bool, title: String) -> void:
+	var tanks: Dictionary[int, Node3D] = view.get("_tanks")
+	var node: Node3D = tanks[tank.id]
+	var body: MeshInstance3D = node.get_node_or_null("Body")
+	check(body != null or view.theme.resource_path == PLACEHOLDER, "the model has a body: " + title)
+	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		check(mesh.material_overlay == overlay, "overlay of %s: %s" % [mesh.name, title])
+	var ice: Array[Node3D] = _nodes_of(view.theme.frozen).filter(func(other: Node3D) -> bool:
+		return not other.is_queued_for_deletion() and other.transform.is_equal_approx(node.transform))
+	check_eq(ice.size(), 1 if is_icy else 0, "ice: " + title)
 
 
 func _open(theme_path: String = PLACEHOLDER) -> void:

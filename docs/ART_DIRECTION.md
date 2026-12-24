@@ -4,7 +4,7 @@
 
 The user also liked style D (realistic), and it remains a possible second visual theme. That is why `view` takes models and materials from a visual theme rather than from hard-coded paths. We are not making the second theme now. Style C and neon are not used.
 
-The model set in `game/assets/themes/diorama/` is approved by the user. It is the active theme of the game. The spawn, protection and explosion effects are still the placeholder ones. To regenerate the models, run `python3 tools/art/build.py`, then `tools/godot.sh --headless --path . --import`.
+The model set in `game/assets/themes/diorama/` is approved by the user. It is the active theme of the game, with its bonuses and all its effects. Only the text with points still comes from the placeholder theme. To regenerate the models, run `python3 tools/art/build.py`, then `tools/godot.sh --headless --path . --import`.
 
 ## Look
 A tabletop toy model of a battlefield: wooden stand, rounded shapes, matte materials, warm daylight, soft shadows.

@@ -37,8 +37,17 @@ extends Resource
 @export var spawn_effect_seconds: float
 @export var explosion: PackedScene
 @export var explosion_seconds: float
+@export var base_explosion: PackedScene
+@export var base_explosion_seconds: float
+## Where a bullet stops. Like every effect it stands on the ground, the height of the bullet is part of the scene.
+@export var bullet_impact: PackedScene
+@export var bullet_impact_seconds: float
+@export var bonus_pickup: PackedScene
+@export var bonus_pickup_seconds: float
 ## Shown around a tank for as long as it cannot be harmed.
 @export var protection: PackedScene
+## Ice around an enemy for as long as the clock stops it.
+@export var frozen: PackedScene
 ## Text that shows points where they are gained: the root is a `Label3D`, `view` sets its text.
 @export var points_popup: PackedScene
 @export var points_popup_seconds: float
@@ -51,14 +60,14 @@ extends Resource
 @export var bonus_tank: PackedScene
 @export var bonus_helmet: PackedScene
 
-## Overlay materials are drawn over all meshes of a tank. Blinking alternates two looks, each lasts for the given time.
+## Overlay materials are drawn over all meshes of a tank.
 @export_group("Special states")
-## An enemy that brings a bonus alternates its usual look with this overlay.
+## An enemy that brings a bonus. The rhythm of the flashing is part of the material.
 @export var flashing_overlay: Material
-@export var flashing_seconds: float
 ## Enemies stopped by the clock.
 @export var frozen_overlay: Material
-## The steel wall around the base blinks for this long before it turns into brick.
+## The steel wall around the base blinks for this long before it turns into brick: brick and steel
+## take turns, each lasts for `wall_blink_seconds`.
 @export var wall_warning_seconds: float
 @export var wall_blink_seconds: float
 
