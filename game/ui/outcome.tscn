@@ -14,30 +14,47 @@ font_color = Color(1, 0.96, 0.88, 1)
 outline_size = 10
 outline_color = Color(0.29, 0.18, 0.12, 1)
 
+[sub_resource type="StyleBoxFlat" id="plate"]
+content_margin_left = 40.0
+content_margin_top = 12.0
+content_margin_right = 40.0
+content_margin_bottom = 20.0
+bg_color = Color(0.29, 0.18, 0.12, 0.75)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
 [node name="Outcome" type="CanvasLayer"]
 visible = false
 script = ExtResource("script")
 
-[node name="Lines" type="VBoxContainer" parent="."]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+[node name="Plate" type="PanelContainer" parent="."]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-alignment = 1
+theme_override_styles/panel = SubResource("plate")
 
-[node name="Title" type="Label" parent="Lines"]
+[node name="Lines" type="VBoxContainer" parent="Plate"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Plate/Lines"]
 layout_mode = 2
 label_settings = SubResource("title")
 horizontal_alignment = 1
 
-[node name="Reason" type="Label" parent="Lines"]
+[node name="Reason" type="Label" parent="Plate/Lines"]
 layout_mode = 2
 label_settings = SubResource("text")
 horizontal_alignment = 1
 
-[node name="Hint" type="Label" parent="Lines"]
+[node name="Hint" type="Label" parent="Plate/Lines"]
 layout_mode = 2
 text = "Press R to restart"
 label_settings = SubResource("text")

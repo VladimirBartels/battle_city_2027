@@ -8,6 +8,7 @@ const BULLET_HEIGHT: float = 0.4
 @export var theme: VisualTheme
 
 var _simulation: Simulation
+var _environment: Node3D
 var _tanks: Dictionary[int, Node3D] = {}
 var _bullets: Dictionary[int, Node3D] = {}
 ## Protection around tanks, by `Tank.id`.
@@ -25,7 +26,9 @@ var _shown_base_alive: bool
 ## Starts showing from scratch: for a new game and for a restart.
 func show_simulation(simulation: Simulation) -> void:
 	for child: Node in get_children():
-		child.free()
+		if child != _environment:
+			child.free()
+	_show_environment()
 	_tanks.clear()
 	_bullets.clear()
 	_protections.clear()
@@ -74,13 +77,12 @@ static func to_world(point: Vector2i, height: float = 0.0) -> Vector3:
 
 
 func _place(nodes: Dictionary[int, Node3D], id: int, scene: PackedScene, place: Vector3, direction: int) -> void:
-	var is_outdated: bool = nodes.has(id) and nodes[id].scene_file_path != scene.resource_path
-	if is_outdated:
-		# An armored tank changes its look with every hit.
-		nodes[id].free()
-	var is_new: bool = is_outdated or not nodes.has(id)
+	var is_new: bool = not nodes.has(id)
 	if is_new:
 		nodes[id] = scene.instantiate()
+	elif nodes[id].scene_file_path != scene.resource_path:
+		# A tank changes its look with every hit or star.
+		nodes[id] = _replace(nodes[id], scene)
 	var node: Node3D = nodes[id]
 	node.position = place
 	node.rotation.y = -direction * PI / 2.0
@@ -89,9 +91,19 @@ func _place(nodes: Dictionary[int, Node3D], id: int, scene: PackedScene, place: 
 		add_child(node)
 
 
+# The new node starts where the old one was in the previous tick, so motion smoothing goes on.
+func _replace(old: Node3D, scene: PackedScene) -> Node3D:
+	var node: Node3D = scene.instantiate()
+	node.transform = old.transform
+	old.free()
+	add_child(node)
+	node.reset_physics_interpolation()
+	return node
+
+
 func _tank_scene(tank: Tank) -> PackedScene:
 	if tank.team == Tank.Team.PLAYER:
-		return theme.player_tank
+		return theme.player_tank(tank.stars)
 	return theme.enemy_tank(tank.enemy_type, tank.hits_left)
 
 
@@ -148,6 +160,16 @@ func _remove_destroyed_cells() -> void:
 			else:
 				_steel.remove(place / 2)
 	_shown_cells = cells.duplicate()
+
+
+# Survives a restart, only another theme replaces it.
+func _show_environment() -> void:
+	if _environment != null:
+		if _environment.scene_file_path == theme.environment.resource_path:
+			return
+		_environment.free()
+	_environment = theme.environment.instantiate()
+	add_child(_environment)
 
 
 func _show_base() -> void:

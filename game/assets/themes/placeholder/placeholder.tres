@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="VisualTheme" format=3]
 
 [ext_resource type="Script" path="res://game/view/visual_theme.gd" id="theme"]
+[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/environment.tscn" id="environment"]
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/player_tank.tscn" id="player_tank"]
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/bullet.tscn" id="bullet"]
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/brick.tscn" id="brick"]
@@ -23,7 +24,8 @@
 
 [resource]
 script = ExtResource("theme")
-player_tank = ExtResource("player_tank")
+environment = ExtResource("environment")
+player_tanks = Array[PackedScene]([ExtResource("player_tank"), ExtResource("player_tank"), ExtResource("player_tank"), ExtResource("player_tank")])
 bullet = ExtResource("bullet")
 brick = ExtResource("brick")
 steel = ExtResource("steel")

@@ -2,6 +2,9 @@ extends "res://tests/support/core_test.gd"
 ## View. Without a window Godot does not store MultiMesh item transforms, so for terrain
 ## only the items that the layer considers visible are checked.
 
+const PLACEHOLDER: String = "res://game/assets/themes/placeholder/placeholder.tres"
+const DIORAMA: String = "res://game/assets/themes/diorama/diorama.tres"
+
 var view: GameView
 
 
@@ -63,7 +66,7 @@ func test_every_enemy_type_has_own_look() -> void:
 		var nodes: Array[Node3D] = _nodes_of(scenes[index])
 		check_eq(nodes.size(), 1, "one tank of type %d" % index)
 		check_eq(nodes[0].position, GameView.to_world(simulation.tanks[index + 1].center()), "its place")
-	check_eq(_nodes_of(theme.player_tank).size(), 1, "the player looks different")
+	check_eq(_nodes_of(theme.player_tanks[0]).size(), 1, "the player looks different")
 	await _close()
 
 
@@ -121,9 +124,121 @@ func test_protection_is_visible_while_it_lasts() -> void:
 	await _close()
 
 
-func _open() -> void:
+func test_player_tank_shows_stars() -> void:
+	var player: Tank = start(Vector2i(4, 10) * HALF, Direction.RIGHT)
+	_open(DIORAMA)
+	var nodes: int = view.get_child_count()
+	for stars: int in [0, 1, 2, 3, 1]:
+		player.stars = stars
+		drive(Direction.RIGHT)
+		view.refresh()
+		for level: int in 4:
+			var shown: Array[Node3D] = _nodes_of(view.theme.player_tanks[level])
+			check_eq(shown.size(), 1 if level == stars else 0, "look of level %d with %d stars" % [level, stars])
+			for node: Node3D in shown:
+				check_eq(node.position, GameView.to_world(player.center()), "place with %d stars" % stars)
+				check(is_zero_approx(angle_difference(node.rotation.y, -PI / 2.0)), "direction with %d stars" % stars)
+		check_eq(view.get_child_count(), nodes, "no extra nodes with %d stars" % stars)
+	await _close()
+
+
+func test_respawned_player_has_first_look() -> void:
+	var player: Tank = start(Vector2i(4, 10) * HALF, Direction.RIGHT, 3)
+	_open(DIORAMA)
+	check_eq(_nodes_of(view.theme.player_tanks[3]).size(), 1, "3 stars")
+	aim_at(player)
+	for tick: int in balance.respawn_delay + 3:
+		wait(1)
+		view.refresh()
+	await tree.process_frame
+	check(simulation.players[0].tank != null and simulation.players[0].tank != player, "a new tank")
+	check_eq(_nodes_of(view.theme.player_tanks[3]).size(), 0, "the old tank is gone")
+	check_eq(_nodes_of(view.theme.player_tanks[0]).size(), 1, "no stars")
+	check_eq(_nodes_of(view.theme.protection).size(), 1, "protected")
+	await _close()
+
+
+func test_new_look_keeps_smooth_motion() -> void:
+	var player: Tank = start(Vector2i(0, 10) * HALF, Direction.RIGHT)
+	player.protection_left = 1000
+	_open(DIORAMA)
+	# Protection moves together with the tank and is never replaced, so it shows where the tank must be.
+	var protection: Node3D = _nodes_of(view.theme.protection)[0]
+	var between_ticks: int = 0
+	for step: int in 12:
+		await tree.physics_frame
+		var before: Vector3 = protection.position
+		player.stars = step % 4
+		player.position.x += TILE
+		player.direction = step % 2
+		view.refresh()
+		await tree.process_frame
+		var shown: Transform3D = protection.get_global_transform_interpolated()
+		if not shown.origin.is_equal_approx(before) and not shown.origin.is_equal_approx(protection.position):
+			between_ticks += 1
+		var tank: Node3D = _nodes_of(view.theme.player_tanks[player.stars])[0]
+		check(tank.get_global_transform_interpolated().is_equal_approx(shown), "no jump in step %d" % step)
+		check_eq(_nodes_of(view.theme.protection), [protection] as Array[Node3D], "the same protection in step %d" % step)
+	check(between_ticks > 0, "frames between ticks were checked")
+	await _close()
+
+
+func test_restart_in_battle_leaves_nothing() -> void:
+	put("B", 10, 10, 2, 2)
+	var player: Tank = start(Vector2i(10, 16) * HALF, Direction.UP, 2)
+	_open(DIORAMA)
+	var fresh: Simulation = Simulation.new(stage, balance)
+	view.show_simulation(fresh)
+	var origin: Array[String] = _looks()
+	view.show_simulation(simulation)
+	var environment: Node3D = _nodes_of(view.theme.environment)[0]
+	var armored: Tank = add_enemy(Vector2i(20, 10) * HALF, Direction.UP, Tank.EnemyType.ARMORED)
+	var basic: Tank = add_enemy(Vector2i(20, 14) * HALF, Direction.UP)
+	player.protection_left = 1000
+	shoot()
+	wait_for_hits()
+	view.refresh()
+	aim_at(armored)
+	aim_at(basic)
+	wait(1)
+	view.refresh()
+	simulation.field.base_alive = false
+	shoot()
+	view.refresh()
+	for scene: PackedScene in [
+		view.theme.player_tanks[2], view.theme.enemy_armored[2], view.theme.explosion, view.theme.protection,
+		view.theme.bullet, view.theme.base_destroyed,
+	]:
+		check(not _nodes_of(scene).is_empty(), "in the battle: " + scene.resource_path)
+	fresh = Simulation.new(stage, balance)
+	view.show_simulation(fresh)
+	check_eq(_looks(), origin, "the same nodes as in a new battle")
+	check_eq(_nodes_of(view.theme.environment), [environment] as Array[Node3D], "the environment stays")
+	simulation = fresh
+	_check_terrain("after the restart")
+	await _close()
+
+
+func test_theme_brings_its_environment() -> void:
+	start(Vector2i(0, 24) * HALF, Direction.UP)
+	_open(PLACEHOLDER)
+	var placeholder: VisualTheme = view.theme
+	var diorama: VisualTheme = load(DIORAMA)
+	check_eq(_nodes_of(placeholder.environment).size(), 1, "environment of the first theme")
+	view.theme = diorama
+	view.show_simulation(simulation)
+	check_eq(_nodes_of(placeholder.environment).size(), 0, "the first one is removed")
+	check_eq(_nodes_of(diorama.environment).size(), 1, "environment of the second theme")
+	check_eq(view.find_children("*", "WorldEnvironment", true, false).size(), 1, "one sky")
+	check_eq(view.find_children("*", "DirectionalLight3D", true, false).size(), 1, "one sun")
+	for look: String in _looks():
+		check(not look.contains("placeholder") or look.contains("spawn_effect") or look.contains("protection"), "left behind: " + look)
+	await _close()
+
+
+func _open(theme_path: String = PLACEHOLDER) -> void:
 	view = GameView.new()
-	view.theme = load("res://game/assets/themes/placeholder/placeholder.tres")
+	view.theme = load(theme_path)
 	tree.root.add_child(view)
 	view.show_simulation(simulation)
 
@@ -138,6 +253,15 @@ func _nodes_of(scene: PackedScene) -> Array[Node3D]:
 	for child: Node in view.get_children():
 		if child.scene_file_path == scene.resource_path:
 			result.append(child as Node3D)
+	return result
+
+
+## Source scenes of all nodes in the view, sorted. Terrain layers have no scene.
+func _looks() -> Array[String]:
+	var result: Array[String] = []
+	for child: Node in view.get_children():
+		result.append(child.scene_file_path)
+	result.sort()
 	return result
 
 
