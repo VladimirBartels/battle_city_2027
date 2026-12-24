@@ -1,0 +1,40 @@
+[gd_scene format=3]
+
+[sub_resource type="Animation" id="animation"]
+resource_name = "play"
+length = 0.9
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:offset")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.9),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector2(0, 0), Vector2(0, 50)]
+}
+
+[sub_resource type="AnimationLibrary" id="library"]
+_data = {
+&"play": SubResource("animation")
+}
+
+[node name="PointsPopup" type="Label3D"]
+pixel_size = 0.01
+billboard = 1
+no_depth_test = true
+render_priority = 11
+outline_render_priority = 10
+modulate = Color(1, 0.96, 0.88, 1)
+outline_modulate = Color(0.29, 0.18, 0.12, 1)
+text = "+100"
+font_size = 56
+outline_size = 16
+
+[node name="Player" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("library")
+}
+autoplay = &"play"

@@ -54,6 +54,11 @@ layout_mode = 2
 label_settings = SubResource("text")
 horizontal_alignment = 1
 
+[node name="Score" type="Label" parent="Plate/Lines"]
+layout_mode = 2
+label_settings = SubResource("text")
+horizontal_alignment = 1
+
 [node name="Hint" type="Label" parent="Plate/Lines"]
 layout_mode = 2
 text = "Press R to restart"

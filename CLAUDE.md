@@ -40,3 +40,4 @@ The main session is the orchestrator: it splits work into tasks, delegates them 
 - Classic mechanics, original content. No sprites, music, logo or maps from the original game. The repository is public.
 - There is one player for now, but the code must not assume it: the second one will be a human or the computer.
 - Installing software and downloading external assets requires the user's consent.
+- Never use anything that needs a macOS permission: no `screencapture`, screen or audio recording, or control of other apps. The user has declined it. Take pictures from inside Godot, from the viewport texture.

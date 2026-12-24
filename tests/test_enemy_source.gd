@@ -2,6 +2,7 @@ extends "res://tests/support/core_test.gd"
 ## Behavior of enemies: single situations and full battles on the shipped stage with the shipped balance.
 
 const FixedSource: GDScript = preload("res://tests/support/fixed_source.gd")
+const BotSource: GDScript = preload("res://tests/support/bot_source.gd")
 ## A stop longer than this is allowed only with a reason, see `_has_reason_to_stand`.
 const LONGEST_STOP: int = 30
 ## Ten minutes. Battles with an idle player take one or two.
@@ -9,6 +10,7 @@ const LONGEST_BATTLE: int = 36000
 
 var shipped: Balance = load("res://game/data/balance.tres")
 var commands: BattleCommands
+var _taken: Array[int] = []
 
 
 func test_drives_straight_until_blocked() -> void:
@@ -235,29 +237,63 @@ func test_same_seed_gives_same_battle() -> void:
 	check(results[0] != results[2], "another seed")
 
 
-## Idle player, full battles: rules of movement hold, nobody gets stuck, there is always an end.
+## Idle player: rules of movement hold, nobody gets stuck, there is always an end.
 func test_full_battles() -> void:
 	for battle_seed: int in 8:
 		_open_shipped(battle_seed)
-		var ticks: int = 0
-		var stops: Dictionary[int, int] = {}
-		while simulation.state == Simulation.State.PLAYING and ticks < LONGEST_BATTLE:
-			var before: Dictionary[int, Vector2i] = {}
-			for tank: Tank in simulation.tanks:
-				before[tank.id] = tank.position
-			_step()
-			ticks += 1
-			var title: String = "seed %d, tick %d" % [battle_seed, ticks]
-			if not _are_tanks_placed_well():
-				check(false, "a tank is in a wall, off the field or in another tank: " + title)
-				return
-			for tank: Tank in simulation.tanks:
-				var stands: bool = before.get(tank.id) == tank.position and not _has_reason_to_stand(tank)
-				stops[tank.id] = stops.get(tank.id, 0) + 1 if stands else 0
-				if stops[tank.id] > LONGEST_STOP:
-					check(false, "enemy %d stands at %s without a reason: %s" % [tank.id, tank.position, title])
-					return
+		_play_to_the_end("seed %d" % battle_seed)
 		check_eq(simulation.state, Simulation.State.GAME_OVER, "an idle player loses, seed %d" % battle_seed)
+
+
+## Bots take bonuses. The same rules hold, bonuses are where they should be, and a battle repeats from its seed.
+func test_full_battles_with_bonuses() -> void:
+	var taken: Dictionary[int, int] = {}
+	var records: Dictionary[int, Array] = {}
+	for run: Array in [[0, 1], [1, 1], [2, 2], [0, 1]]:
+		var battle_seed: int = run[0]
+		_open_shipped(battle_seed, run[1])
+		var record: Array = _play_to_the_end("bots, seed %d" % battle_seed)
+		if records.has(battle_seed):
+			check(record == records[battle_seed], "the same battle again")
+			continue
+		records[battle_seed] = record
+		for type: int in _taken:
+			taken[type] = taken.get(type, 0) + 1
+	check(taken.size() >= 3, "different bonuses were taken: %s" % taken)
+
+
+## Returns the state of every 100th tick and of the last one. The types of the taken bonuses are in `_taken`.
+func _play_to_the_end(title: String) -> Array:
+	var record: Array = []
+	var ticks: int = 0
+	var stops: Dictionary[int, int] = {}
+	_taken.clear()
+	while simulation.state == Simulation.State.PLAYING and ticks < LONGEST_BATTLE:
+		var before: Dictionary[int, Vector2i] = {}
+		for tank: Tank in simulation.tanks:
+			before[tank.id] = tank.position
+		var bonus: Bonus = simulation.bonus
+		_step()
+		ticks += 1
+		var place: String = "%s, tick %d" % [title, ticks]
+		if not _are_tanks_placed_well():
+			check(false, "a tank is in a wall, off the field or in another tank: " + place)
+			return record
+		if simulation.bonus != null and simulation.bonus != bonus and not simulation.field.is_free(simulation.bonus.position):
+			check(false, "a bonus is in a wall: " + place)
+		if bonus != null and not events_of(GameEvent.Type.BONUS_TAKEN).is_empty():
+			_taken.append(bonus.type)
+		for tank: Tank in simulation.tanks:
+			var stands: bool = before.get(tank.id) == tank.position and not _has_reason_to_stand(tank)
+			stops[tank.id] = stops.get(tank.id, 0) + 1 if stands else 0
+			if stops[tank.id] > LONGEST_STOP:
+				check(false, "enemy %d stands at %s without a reason: %s" % [tank.id, tank.position, place])
+				return record
+		if ticks % 100 == 0:
+			record.append(snapshot(simulation))
+	check(simulation.state != Simulation.State.PLAYING, "the battle ends: " + title)
+	record.append(snapshot(simulation))
+	return record
 
 
 func _are_tanks_placed_well() -> bool:
@@ -271,14 +307,14 @@ func _are_tanks_placed_well() -> bool:
 	return true
 
 
-## The idle player, an enemy shooting at brick, the base or the player, an enemy with no way to go.
+## A player, a frozen enemy, an enemy shooting at brick, the base or the player, an enemy with no way to go.
 func _has_reason_to_stand(tank: Tank) -> bool:
-	if tank.team == Tank.Team.PLAYER or simulation.field.is_breakable_ahead(tank.position, tank.direction):
+	if tank.team == Tank.Team.PLAYER or simulation.is_frozen(tank) or simulation.field.is_breakable_ahead(tank.position, tank.direction):
 		return true
-	var player: Tank = simulation.players[0].tank
 	var ahead: Rect2i = Rect2i(tank.position + Direction.VECTORS[tank.direction], Vector2i.ONE * TILE)
-	if player != null and player.rect().intersects(ahead):
-		return true
+	for player: Player in simulation.players:
+		if player.tank != null and player.tank.rect().intersects(ahead):
+			return true
 	for direction: int in 4:
 		if TankMotion.free_distance(tank, tank.position, direction, SPEED, simulation.field, simulation.tanks) > 0:
 			return false
@@ -290,16 +326,22 @@ func _no_random_turns() -> void:
 	balance.enemy_behavior.turn_chance = 0
 
 
-func _open(battle_seed: int = 1) -> void:
+func _open(battle_seed: int = 1, sources: Array[CommandSource] = [FixedSource.new()]) -> void:
 	var behavior: EnemyBehavior = balance.enemy_behavior if balance.enemy_behavior != null else shipped.enemy_behavior
-	var generator: RandomNumberGenerator = RandomNumberGenerator.new()
-	generator.seed = battle_seed
-	commands = BattleCommands.new(simulation, [FixedSource.new()] as Array[CommandSource], behavior, generator)
+	commands = BattleCommands.new(simulation, sources, behavior, make_generator(battle_seed))
 
 
-func _open_shipped(battle_seed: int) -> void:
-	simulation = Simulation.new(load("res://game/data/stages/stage_01.tres") as Stage, shipped)
-	_open(battle_seed)
+## Without bots there is one idle player.
+func _open_shipped(battle_seed: int, bots: int = 0) -> void:
+	simulation = Simulation.new(
+		load("res://game/data/stages/stage_01.tres") as Stage, shipped, make_generator(battle_seed + 1), maxi(1, bots)
+	)
+	var sources: Array[CommandSource] = [FixedSource.new()]
+	if bots > 0:
+		sources.clear()
+	for index: int in bots:
+		sources.append(BotSource.new(simulation, index))
+	_open(battle_seed, sources)
 
 
 func _step(ticks: int = 1) -> void:

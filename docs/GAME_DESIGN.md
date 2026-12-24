@@ -43,6 +43,7 @@ Sliding (O): if the center of the tank is on ice and the player releases the dir
 - Against brick a bullet is 4 cells wide, the same as the strip it removes: any leftover brick that blocks a tank can always be shot away. Against steel, the base, tanks and other bullets it is 2 cells wide, centered on the line of fire (O).
 - A bullet stops at the first layer where it touches something. Everything it touches in that layer is hit: brick is removed, the base is destroyed, steel holds unless the tank has 3 stars (O).
 - A bullet appears in the middle of the tank's front edge and its path is checked from that edge, so a wall right in front of the tank is never skipped (O).
+- While a tank's first bullet is in flight, the second one can follow only after a short pause, so that they read as two separate shots. Without a bullet in flight there is no pause, so a star never makes shooting slower (O).
 - The bullet limit is checked at the moment of the shot. If a bullet is destroyed in this tick, the next shot is possible from the next tick (O).
 - Enemy bullets do not harm enemies (K), but stop at them (O).
 - Tanks cannot pass through each other (K).
@@ -78,13 +79,27 @@ Picking one up gives 500 points (C).
 
 Duration of the clock, shovel and helmet: O.
 
+Details (all O):
+- The first hit on a flashing tank creates the bonus, even if the tank survives, and the tank stops flashing. A flashing tank destroyed by a grenade leaves no bonus.
+- The kind of bonus is random, all six are equally likely. It appears at a random half-tile position where a tank fits and which a player can reach. The same seed gives the same bonuses.
+- A bonus never lies on brick, only the way to it may lead through brick. A bonus created while another one is on the field replaces it.
+- There is at most one bonus on the field. It stays until it is picked up or the next flashing tank appears.
+- Only players pick up bonuses, by touching them with their tank. Enemies drive over them.
+- Star: a tank with 3 stars gets only the points.
+- Grenade: enemies destroyed by it give no points.
+- Clock: enemies neither move nor shoot, including those that arrive meanwhile. Bullets in flight keep going.
+- Shovel: the wall around the base becomes intact steel. When the time is up, it becomes intact brick. Places taken by a tank at that moment are skipped. The wall blinks shortly before the end.
+- Helmet: the same protection as after respawning, only longer.
+- Picking up the same bonus again starts its time anew. Times do not add up.
+
 ## Lives and score
-- 3 lives at the start (K). An extra one at 20,000 points (C).
+- 3 lives at the start (K). An extra one at 20,000 points (C), once per battle (O).
+- Points for an enemy go to the player whose bullet destroyed it, even if that player's tank is already gone. Each player has their own score (O). It starts from zero in every battle, and there is no saved record yet (O).
 - Any enemy bullet destroys the player's tank and takes a life. After a short delay the player reappears at their spawn point, or waits until it is free (O). The tank in play counts as one of the lives (O).
 - Upgrades are lost on death, and a new tank gets brief protection (K).
 
 ## Our values
-Tank and bullet speeds, spawn interval, respawn delay, length of the protection after respawning, enemy behavior probabilities, slide distance and bonus durations: O. All of them live in `game/data/`.
+Tank and bullet speeds, spawn interval, respawn delay, pause between two shots, length of the protection after respawning, enemy behavior probabilities, slide distance and bonus durations: O. All of them live in `game/data/`.
 
 ## Second player (later)
 A human or the computer. The rule for hitting an ally will be decided when the mode is added.

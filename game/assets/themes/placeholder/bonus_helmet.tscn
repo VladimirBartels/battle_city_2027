@@ -1,0 +1,59 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="blue"]
+albedo_color = Color(0.25, 0.5, 0.85, 1)
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="green"]
+albedo_color = Color(0.27, 0.5, 0.25, 1)
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="cream"]
+albedo_color = Color(1, 0.965, 0.875, 1)
+roughness = 0.6
+
+[sub_resource type="CylinderMesh" id="pad"]
+material = SubResource("blue")
+top_radius = 0.46
+bottom_radius = 0.5
+height = 0.08
+radial_segments = 24
+rings = 1
+
+[sub_resource type="SphereMesh" id="shell"]
+material = SubResource("green")
+radius = 0.3
+height = 0.36
+radial_segments = 24
+rings = 12
+is_hemisphere = true
+
+[sub_resource type="CylinderMesh" id="rim"]
+material = SubResource("green")
+top_radius = 0.36
+bottom_radius = 0.38
+height = 0.06
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxMesh" id="badge"]
+material = SubResource("cream")
+size = Vector3(0.12, 0.12, 0.05)
+
+[node name="BonusHelmet" type="Node3D"]
+
+[node name="Pad" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+mesh = SubResource("pad")
+
+[node name="Shell" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+mesh = SubResource("shell")
+
+[node name="Rim" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+mesh = SubResource("rim")
+
+[node name="Badge" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.8253, 0.5646, 0, -0.5646, 0.8253, 0, 0.36, 0.25)
+mesh = SubResource("badge")

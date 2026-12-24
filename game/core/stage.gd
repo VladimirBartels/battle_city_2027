@@ -48,6 +48,17 @@ func find_base() -> Vector2i:
 	return Vector2i(-1, -1)
 
 
+## Half tiles of the wall around the base: the brick that touches it, corners included.
+func find_wall() -> Array[Vector2i]:
+	var wall: Array[Vector2i] = []
+	var base: Vector2i = find_base()
+	for row: int in range(maxi(0, base.y - 1), mini(SIZE, base.y + 3)):
+		for column: int in range(maxi(0, base.x - 1), mini(SIZE, base.x + 3)):
+			if rows[row][column] == "B":
+				wall.append(Vector2i(column, row))
+	return wall
+
+
 func _check_base(problems: PackedStringArray) -> void:
 	var count: int = "".join(rows).count("E")
 	if count == 0:

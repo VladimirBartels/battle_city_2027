@@ -22,6 +22,10 @@ var stars: int = 0
 var hits_left: int = 1
 ## Ticks during which bullets stop at the tank without harm.
 var protection_left: int = 0
+## The first hit on a flashing enemy creates a bonus.
+var is_flashing: bool = false
+## Ticks until the pause after the last shot is over. It matters only while a bullet of the tank is in flight.
+var shot_pause_left: int = 0
 ## Whether there was a movement command in the last tick.
 var is_driving: bool = false
 ## Remaining slide distance on ice.

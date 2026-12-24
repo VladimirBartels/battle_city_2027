@@ -58,6 +58,11 @@ func _check_field(path: String, field: String, value: Variant) -> void:
 	if value is float:
 		check(value > 0.0, title + " is not set")
 		return
+	if value is Material:
+		return
+	if field.ends_with("_overlay"):
+		check(false, title + " is not set")
+		return
 	var scenes: Array = value if value is Array else [value]
 	for scene: PackedScene in scenes:
 		if scene == null:
@@ -65,5 +70,8 @@ func _check_field(path: String, field: String, value: Variant) -> void:
 			continue
 		var node: Node = scene.instantiate()
 		check(node is Node3D, title + " is not a 3D scene")
-		check(not node.find_children("*", "MeshInstance3D", true, false).is_empty(), title + " has nothing to show")
+		if field == "points_popup":
+			check(node is Label3D, title + " has no text")
+		else:
+			check(not node.find_children("*", "MeshInstance3D", true, false).is_empty(), title + " has nothing to show")
 		node.free()

@@ -10,6 +10,8 @@ const LENGTH: int = Field.CELL
 var id: int
 var owner_id: int
 var team: Tank.Team
+## Gets the points for what the bullet destroys, null if an enemy fired it.
+var player: Player = null
 var position: Vector2i
 var direction: int
 var speed: int

@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="blue"]
+albedo_color = Color(0.25, 0.5, 0.85, 1)
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="gold"]
+albedo_color = Color(0.98, 0.76, 0.15, 1)
+roughness = 0.6
+
+[sub_resource type="CylinderMesh" id="pad"]
+material = SubResource("blue")
+top_radius = 0.46
+bottom_radius = 0.5
+height = 0.08
+radial_segments = 24
+rings = 1
+
+[sub_resource type="CylinderMesh" id="core"]
+material = SubResource("gold")
+top_radius = 0.14
+bottom_radius = 0.14
+height = 0.12
+radial_segments = 24
+rings = 1
+
+[sub_resource type="PrismMesh" id="point0"]
+material = SubResource("gold")
+size = Vector3(0.2, 0.25, 0.12)
+
+[sub_resource type="PrismMesh" id="point1"]
+material = SubResource("gold")
+size = Vector3(0.2, 0.25, 0.12)
+
+[sub_resource type="PrismMesh" id="point2"]
+material = SubResource("gold")
+size = Vector3(0.2, 0.25, 0.12)
+
+[sub_resource type="PrismMesh" id="point3"]
+material = SubResource("gold")
+size = Vector3(0.2, 0.25, 0.12)
+
+[sub_resource type="PrismMesh" id="point4"]
+material = SubResource("gold")
+size = Vector3(0.2, 0.25, 0.12)
+
+[node name="BonusStar" type="Node3D"]
+
+[node name="Pad" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+mesh = SubResource("pad")
+
+[node name="Core" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.8192, -0.5736, 0, 0.5736, 0.8192, 0, 0.4, 0)
+mesh = SubResource("core")
+
+[node name="Point0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.5736, 0.8192, 0, -0.8192, 0.5736, 0, 0.5262, -0.1802)
+mesh = SubResource("point0")
+
+[node name="Point1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.309, 0.9511, 0, -0.5455, 0.1772, 0.8192, 0.7791, -0.2531, 0.5736, 0.2092, 0.439, -0.0557)
+mesh = SubResource("point1")
+
+[node name="Point2" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.809, 0.5878, 0, -0.3371, -0.464, 0.8192, 0.4815, 0.6627, 0.5736, 0.1293, 0.2979, 0.1458)
+mesh = SubResource("point2")
+
+[node name="Point3" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.809, -0.5878, 0, 0.3371, -0.464, 0.8192, -0.4815, 0.6627, 0.5736, -0.1293, 0.2979, 0.1458)
+mesh = SubResource("point3")
+
+[node name="Point4" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.309, -0.9511, 0, 0.5455, 0.1772, 0.8192, -0.7791, -0.2531, 0.5736, -0.2092, 0.439, -0.0557)
+mesh = SubResource("point4")
