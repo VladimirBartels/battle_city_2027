@@ -1,7 +1,11 @@
 [gd_resource type="Resource" script_class="VisualTheme" format=3]
 
 [ext_resource type="Script" path="res://game/view/visual_theme.gd" id="theme"]
-[ext_resource type="PackedScene" path="res://game/assets/models/tank_player_0.tscn" id="player_tank"]
+[ext_resource type="PackedScene" path="res://game/assets/environment/diorama.tscn" id="environment"]
+[ext_resource type="PackedScene" path="res://game/assets/models/tank_player_0.tscn" id="player_0"]
+[ext_resource type="PackedScene" path="res://game/assets/models/tank_player_1.tscn" id="player_1"]
+[ext_resource type="PackedScene" path="res://game/assets/models/tank_player_2.tscn" id="player_2"]
+[ext_resource type="PackedScene" path="res://game/assets/models/tank_player_3.tscn" id="player_3"]
 [ext_resource type="PackedScene" path="res://game/assets/models/bullet.tscn" id="bullet"]
 [ext_resource type="PackedScene" path="res://game/assets/models/brick.tscn" id="brick"]
 [ext_resource type="PackedScene" path="res://game/assets/models/steel.tscn" id="steel"]
@@ -10,10 +14,21 @@
 [ext_resource type="PackedScene" path="res://game/assets/models/ice.tscn" id="ice"]
 [ext_resource type="PackedScene" path="res://game/assets/models/base_intact.tscn" id="base_intact"]
 [ext_resource type="PackedScene" path="res://game/assets/models/base_destroyed.tscn" id="base_destroyed"]
+[ext_resource type="PackedScene" path="res://game/assets/models/tank_enemy_basic.tscn" id="enemy_basic"]
+[ext_resource type="PackedScene" path="res://game/assets/models/tank_enemy_fast.tscn" id="enemy_fast"]
+[ext_resource type="PackedScene" path="res://game/assets/models/tank_enemy_rapid.tscn" id="enemy_rapid"]
+[ext_resource type="PackedScene" path="res://game/assets/models/tank_enemy_armored_0.tscn" id="enemy_armored_0"]
+[ext_resource type="PackedScene" path="res://game/assets/models/tank_enemy_armored_1.tscn" id="enemy_armored_1"]
+[ext_resource type="PackedScene" path="res://game/assets/models/tank_enemy_armored_2.tscn" id="enemy_armored_2"]
+[ext_resource type="PackedScene" path="res://game/assets/models/tank_enemy_armored_3.tscn" id="enemy_armored_3"]
+[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/spawn_effect.tscn" id="spawn_effect"]
+[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/explosion.tscn" id="explosion"]
+[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/protection.tscn" id="protection"]
 
 [resource]
 script = ExtResource("theme")
-player_tank = ExtResource("player_tank")
+environment = ExtResource("environment")
+player_tanks = Array[PackedScene]([ExtResource("player_0"), ExtResource("player_1"), ExtResource("player_2"), ExtResource("player_3")])
 bullet = ExtResource("bullet")
 brick = ExtResource("brick")
 steel = ExtResource("steel")
@@ -22,3 +37,12 @@ forest = ExtResource("forest")
 ice = ExtResource("ice")
 base_intact = ExtResource("base_intact")
 base_destroyed = ExtResource("base_destroyed")
+enemy_basic = ExtResource("enemy_basic")
+enemy_fast = ExtResource("enemy_fast")
+enemy_rapid_fire = ExtResource("enemy_rapid")
+enemy_armored = Array[PackedScene]([ExtResource("enemy_armored_3"), ExtResource("enemy_armored_2"), ExtResource("enemy_armored_1"), ExtResource("enemy_armored_0")])
+spawn_effect = ExtResource("spawn_effect")
+spawn_effect_seconds = 0.8
+explosion = ExtResource("explosion")
+explosion_seconds = 0.5
+protection = ExtResource("protection")

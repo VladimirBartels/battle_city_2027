@@ -43,8 +43,8 @@ func test_outcome_says_why() -> void:
 func _check_outcome(outcome: Outcome, title: String, reason: String) -> void:
 	outcome.refresh(simulation)
 	check(outcome.visible, "visible: " + reason)
-	check_eq(_text(outcome, "Lines/Title"), title, "title")
-	check_eq(_text(outcome, "Lines/Reason"), reason, "reason")
+	check_eq(_text(outcome, "Plate/Lines/Title"), title, "title")
+	check_eq(_text(outcome, "Plate/Lines/Reason"), reason, "reason")
 
 
 func _open(path: String) -> Node:

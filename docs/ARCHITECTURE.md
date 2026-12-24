@@ -1,7 +1,7 @@
 # Architecture
 
 ## Technology
-Godot 4.8 stable, the standard build without Mono, and typed GDScript. The Mobile renderer is designed for mobile GPUs and is the same on macOS and iOS (not tested on iOS yet). It is sufficient for a single light with a shadow.
+Godot 4.8 stable, the standard build without Mono, and typed GDScript. The Mobile renderer is designed for mobile GPUs and is the same on macOS and iOS (not tested on iOS yet). It is sufficient for a single light with a shadow. 3D is drawn with 4x MSAA.
 
 ## Layers
 ```
@@ -44,8 +44,9 @@ Folders are created together with their first content.
 
 ## Assets
 - Models are `.glb`, effects `.wav`, music `.ogg`. Names: `tank_player_0.glb`, `sfx_shot_player.wav`, `mus_stage_start.ogg`.
-- A visual theme in `game/assets/themes/` holds references to models, materials and the environment. `view` uses nothing else. It is a `VisualTheme` resource whose fields are scenes (a `.glb` works): terrain is drawn through MultiMesh, and only meshes are taken from its scenes. The armored tank has one scene per number of hits left. An effect scene starts by itself when it is added to the tree, `view` removes it after the time set in the theme. The placeholder theme `game/assets/themes/placeholder/` is connected for now.
-- The designer makes light and camera as separate scenes in `game/assets/environment/` and the interface theme in `game/assets/ui/`. The developer connects them.
+- A visual theme in `game/assets/themes/` holds references to models, materials and the environment. `view` uses nothing else. It is a `VisualTheme` resource whose fields are scenes (a `.glb` works): terrain is drawn through MultiMesh, and only meshes are taken from its scenes. The player's tank has one scene per star level, the armored tank one per number of hits left (the first is for the last hit, while the diorama models are named by hits taken). When the stars or hits change, `GameView` replaces the model without interrupting its motion. An effect scene starts by itself when it is added to the tree, `view` removes it after the time set in the theme. The active theme is set on the `View` node in `game/main.tscn`: `game/assets/themes/diorama/diorama.tres`. The placeholder theme `game/assets/themes/placeholder/` stays complete as well.
+- The environment of a theme (light, sky, table, ground, stand) is a scene in field coordinates. `GameView` adds it, keeps it on a restart and replaces it when `show_simulation` is called with another theme. The camera belongs to `game/main.tscn`. `View` stays at the world origin, because the terrain shaders use world position.
+- The designer makes light and surroundings as separate scenes in `game/assets/environment/` and the interface theme in `game/assets/ui/`. The developer connects them.
 - `tank_hit` means damage that the tank survived. A bullet that stops at a tank without harm gives only `bullet_hit`.
 - Core events for sound and effects: `tank_spawned`, `tank_hit`, `tank_destroyed`, `shot_fired`, `bullet_hit` (with the terrain type), `bonus_spawned`, `bonus_taken`, `life_gained`, `base_destroyed`, `stage_started`, `stage_won`, `game_over`.
 

@@ -7,6 +7,8 @@
   - [x] 4 enemy types, waves, lives, victory and defeat
   - [ ] bonuses and score
 - [ ] **4. Graphics** in style A (diorama)
+  - [x] tanks, terrain, base, environment
+  - [ ] effects: spawning, protection, explosions; bonus icons, interface
 - [ ] **5. Sound and music**
 - [ ] **6. Polish**: menu, balance, macOS build (needs export templates, 1.35 GB)
 - [ ] **Later**: second player (human or computer), new maps, visual theme D (realistic), iOS

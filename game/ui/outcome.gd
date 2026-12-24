@@ -2,8 +2,8 @@ class_name Outcome
 extends CanvasLayer
 ## Message about victory or defeat with the reason. Hidden during the battle.
 
-@onready var _title: Label = $Lines/Title
-@onready var _reason: Label = $Lines/Reason
+@onready var _title: Label = $Plate/Lines/Title
+@onready var _reason: Label = $Plate/Lines/Reason
 
 
 func refresh(simulation: Simulation) -> void:
