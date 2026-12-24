@@ -112,7 +112,7 @@ def player(level):
         pips(m, 3, 0.507, 0.2)
     if level < 3:
         lamps(m, 0.17, 0.2, -0.35 if level == 0 else -0.38)
-    m.box((0.3, 0.05, 0.12), (0, 0.27 if level < 3 else 0.3, 0.33), DARK, bevel=0.012)
+    m.box((0.3, 0.05, 0.12), (0, 0.27 if level < 3 else 0.3, 0.33 if level else 0.3), DARK, bevel=0.012)
     m.bake_occlusion()
     return {"Body": m}
 
@@ -215,11 +215,13 @@ def enemy_armored(hits):
     m.disc(0.09, 0.035, (0.0, 0.485, 0.03), second, sides=12)
     if hits >= 2:
         # Scorch marks lie flat on the armor.
-        for x, z, r in ((-0.14, -0.33, 0.085), (0.17, 0.37, 0.07)):
+        for x, z, r in ((-0.14, -0.27, 0.06), (0.165, 0.34, 0.05)):
             m.disc(r, 0.008, (x, 0.306, z), "#1C1718", sides=7, bevel=0, solid=False)
-        m.disc(0.07, 0.008, (0.1, 0.487, 0.17), "#1C1718", sides=7, bevel=0, solid=False)
+        m.disc(0.058, 0.008, (0.1, 0.487, 0.165), "#1C1718", sides=7, bevel=0, solid=False)
     if hits == 3:
-        for x, y, z, w, d, a in ((-0.14, 0.309, -0.33, 0.1, 0.035, 35), (0.17, 0.309, 0.37, 0.1, 0.03, -30), (0.1, 0.49, 0.17, 0.1, 0.035, 50), (-0.12, 0.487, 0.12, 0.14, 0.025, -60), (0, 0.29, 0.42, 0.3, 0.04, 0)):
+        # The first one lies on the slanted rear edge of the hull.
+        glow.box((0.3, 0.014, 0.04), (0, 0.288, 0.408), "#FF9A2E", bevel=0, turn=rot(45))
+        for x, y, z, w, d, a in ((-0.14, 0.309, -0.27, 0.1, 0.035, 35), (0.165, 0.309, 0.34, 0.08, 0.028, -30), (0.1, 0.49, 0.165, 0.1, 0.035, 50), (-0.12, 0.487, 0.12, 0.14, 0.025, -60)):
             glow.box((w, 0.014, d), (x, y, z), "#FF9A2E", bevel=0, turn=rot(0, a))
     m.bake_occlusion()
     return {"Body": m, "Glow": glow} if hits == 3 else {"Body": m}

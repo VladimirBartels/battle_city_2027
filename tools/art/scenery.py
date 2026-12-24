@@ -147,12 +147,16 @@ STONE = "#EFE3CC"
 NAVY, NAVY_DARK, GOLD = "#2F5FC4", "#234A9C", "#F6C343"
 
 
-def _cloth(m, width, height, at, color, back, columns=14, rows=4, wave=0.03, turn=None, emblem=True):
+def _cloth(m, width, height, at, color, back, columns=14, rows=4, wave=0.03, turn=None):
     """Swallow-tailed flag, two-sided, with a diamond emblem: our own sign."""
     def point(u, v, lift=0.0):
         notch = 0.22 * width * max(0.0, (u - 0.55) / 0.45) * (1 - abs(2 * v - 1))
         x = u * width - notch
         return (x, v * height, wave * u ** 0.5 * math.sin(u * 7.5) + lift)
+
+    def normal(u, v, side):
+        slope = (point(u + 0.01, v)[2] - point(max(u - 0.01, 0.0), v)[2]) / (0.02 * width)
+        return (-slope * side, 0, side)
 
     for side, tint in ((1, color), (-1, back)):
         points, normals, triangles = [], [], []
@@ -160,23 +164,23 @@ def _cloth(m, width, height, at, color, back, columns=14, rows=4, wave=0.03, tur
             for j in range(rows + 1):
                 u, v = i / columns, j / rows
                 points.append(point(u, v, side * 0.004))
-                slope = (point(u + 0.01, v)[2] - point(max(u - 0.01, 0.0), v)[2]) / (0.02 * width)
-                normals.append((-slope * side, 0, side))
+                normals.append(normal(u, v, side))
         for i in range(columns):
             for j in range(rows):
                 a = i * (rows + 1) + j
                 triangles += [(a, a + 1, a + rows + 2), (a, a + rows + 2, a + rows + 1)]
         m.add(points, normals, triangles, tint, at=at, turn=turn, solid=False)
-        if not emblem:
-            continue
+        # Each diamond is cut along the columns of the cloth, so it bends together with it.
         for size, tone, lift in ((0.36, GOLD, 0.008), (0.24, CREAM, 0.012), (0.1, NAVY, 0.016)):
-            half = size * height
-            u0 = 0.4
-            du = half / width
-            spots = [(u0, 0.5)] + [(u0 + du * math.cos(k * math.pi / 4) * (1 if k % 2 == 0 else math.sqrt(0.5)),
-                                    0.5 + size * math.sin(k * math.pi / 4) * (1 if k % 2 == 0 else math.sqrt(0.5))) for k in range(8)]
-            m.add([point(u, v, side * lift) for u, v in spots], [(0, 0, side)] * 9,
-                  [(0, k, k % 8 + 1) for k in range(1, 9)], tone, at=at, turn=turn, solid=False)
+            middle, reach = 0.4, size * height / width
+            cuts = {middle - reach, middle, middle + reach}
+            cuts |= {i / columns for i in range(columns + 1) if abs(i / columns - middle) < reach}
+            spots = [(u, 0.5 + k * size * (1 - abs(u - middle) / reach)) for u in sorted(cuts) for k in (-1, 0, 1)]
+            triangles = []
+            for a in range(0, len(spots) - 3, 3):
+                triangles += [(a, a + 1, a + 4), (a, a + 4, a + 3), (a + 1, a + 2, a + 5), (a + 1, a + 5, a + 4)]
+            m.add([point(u, v, side * lift) for u, v in spots], [normal(u, v, side) for u, v in spots],
+                  triangles, tone, at=at, turn=turn, solid=False)
 
 
 def _octagon(radius, bevel_radius=0.02):
