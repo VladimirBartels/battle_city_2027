@@ -6,11 +6,27 @@ const Main: GDScript = preload("res://game/main.gd")
 var main: Main
 
 
+func test_focus_loss_releases_keys() -> void:
+	await _open()
+	for what: int in [Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT, Node.NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		var tank: Tank = main.simulation.tanks[0]
+		var origin: Vector2i = tank.position
+		_press(KEY_W, true)
+		await _wait_ticks(5)
+		check(tank.position != origin, "танк едет")
+		main.notification(what)
+		await _wait_ticks(2)
+		var stopped: Vector2i = tank.position
+		await _wait_ticks(5)
+		check_eq(tank.position, stopped, "без фокуса танк стоит, уведомление %d" % what)
+		_press(KEY_W, false)
+	await _close()
+
+
 func test_play_lose_and_restart() -> void:
-	var packed: PackedScene = load("res://game/main.tscn")
-	main = packed.instantiate()
-	tree.root.add_child(main)
-	await tree.physics_frame
+	await _open()
+	var view: GameView = main.get_node("View")
+	var origin_nodes: int = view.get_child_count()
 	var game_over: CanvasLayer = main.get_node("GameOver")
 	var first: Simulation = main.simulation
 	var origin: Vector2i = first.tanks[0].position
@@ -40,6 +56,18 @@ func test_play_lose_and_restart() -> void:
 	check_eq(main.simulation.field.cells, origin_cells, "поле целое")
 	check(main.simulation.field.base_alive, "база цела")
 	check(not game_over.visible, "надпись скрыта")
+	check_eq(view.get_child_count(), origin_nodes, "узлы прошлой игры убраны")
+	await _close()
+
+
+func _open() -> void:
+	var packed: PackedScene = load("res://game/main.tscn")
+	main = packed.instantiate()
+	tree.root.add_child(main)
+	await tree.physics_frame
+
+
+func _close() -> void:
 	main.queue_free()
 	await tree.process_frame
 

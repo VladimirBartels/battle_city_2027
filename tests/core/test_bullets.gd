@@ -45,6 +45,25 @@ func test_three_stars_strip_is_two_cells_deep() -> void:
 		check_eq(_removed(16, 16, 12), _strip(direction, 2), "направление %d" % direction)
 
 
+func test_deep_strip_is_cut_by_field_edge() -> void:
+	# У каждого края остался только крайний слой кирпича, второй слой полосы был бы за полем.
+	for direction: int in 4:
+		stage = make_stage()
+		for area: Rect2i in [Rect2i(10, 0, 2, 1), Rect2i(25, 10, 1, 2), Rect2i(10, 25, 2, 1), Rect2i(0, 10, 1, 2)]:
+			fill(stage, "B", area)
+		start(Vector2i(10, 10) * HALF, direction, 3)
+		var edge: int = Field.GRID - 1 if Direction.is_forward(direction) else 0
+		var inner: int = Field.GRID - 2 if Direction.is_forward(direction) else 1
+		for lane: int in range(20, 24):
+			simulation.field.remove_brick(Field.layer_cell(inner, lane, direction))
+		var expected: PackedByteArray = simulation.field.cells.duplicate()
+		for lane: int in range(20, 24):
+			expected[Field.layer_cell(edge, lane, direction)] = Field.Terrain.EMPTY
+		shoot()
+		wait_for_hits()
+		check(simulation.field.cells == expected, "снят только крайний слой, направление %d" % direction)
+
+
 func test_strip_starts_at_first_touched_layer() -> void:
 	put("B", 10, 10, 2, 2)
 	start(Vector2i(10, 16) * HALF, Direction.UP)
@@ -183,6 +202,37 @@ func test_opposing_point_blank_bullets_destroy_each_other() -> void:
 		check_eq(hits, [GameEvent.Surface.BULLET, GameEvent.Surface.BULLET], "зазор %d" % gap)
 
 
+func test_cancelled_bullet_does_not_reach_base() -> void:
+	# Без встречного снаряда первый долетел бы до базы в этом же тике: до неё 56 долей из 64.
+	for with_enemy: bool in [false, true]:
+		start(Vector2i(0, 0), Direction.UP)
+		_add_bullet(Tank.Team.PLAYER, Vector2i(1480, 3200), Direction.RIGHT)
+		if with_enemy:
+			_add_bullet(Tank.Team.ENEMY, Vector2i(1456, 3126), Direction.DOWN)
+		simulation.tick({})
+		var hits: Array = surfaces(events_of(GameEvent.Type.BULLET_HIT))
+		if with_enemy:
+			check_eq(hits, [GameEvent.Surface.BULLET, GameEvent.Surface.BULLET], "снаряды сбили друг друга")
+		else:
+			check_eq(hits, [GameEvent.Surface.BASE], "одиночный снаряд долетел")
+		check_eq(simulation.field.base_alive, with_enemy, "база")
+
+
+func test_own_bullet_is_not_caught_after_turn() -> void:
+	# Выравнивание при повороте сдвигает танк вперёд дальше, чем успел уйти медленный снаряд.
+	for direction: int in 4:
+		for turn: int in [(direction + 1) % 4, (direction + 3) % 4]:
+			for offset: int in HALF:
+				start(Vector2i(1280, 1280) + Direction.VECTORS[direction] * offset, direction)
+				drive(direction, 1, true)
+				var origin: Vector2i = simulation.bullets[0].position
+				drive(turn)
+				var title: String = "направление %d, поворот %d, сдвиг %d" % [direction, turn, offset]
+				check_eq(surfaces(events_of(GameEvent.Type.BULLET_HIT)), [], title)
+				if simulation.bullets.size() == 1:
+					check_eq(simulation.bullets[0].position, origin + Direction.VECTORS[direction] * SLOW, title)
+
+
 func test_opposing_bullets_on_far_lines_pass() -> void:
 	start(Vector2i(0, 1280), Direction.RIGHT)
 	add_enemy(Vector2i(TILE * 8, 1280 + 2 * Bullet.HALF_WIDTH), Direction.LEFT)
@@ -266,6 +316,19 @@ func test_next_shot_is_possible_on_tick_after_hit() -> void:
 			hit_ticks.append(tick)
 	check_eq(hit_ticks, [2, 5] as Array[int], "тики попаданий")
 	check_eq(shots, [0, 3] as Array[int], "выстрел в тике сразу после попадания, не раньше")
+
+
+## Быстрый снаряд, чей танк уже не на поле.
+func _add_bullet(team: Tank.Team, position: Vector2i, direction: int) -> void:
+	var bullet: Bullet = Bullet.new()
+	bullet.id = simulation.bullets.size()
+	bullet.owner_id = -1
+	bullet.team = team
+	bullet.position = position
+	bullet.direction = direction
+	bullet.speed = FAST
+	bullet.brick_depth = 1
+	simulation.bullets.append(bullet)
 
 
 ## Снятые ячейки кирпича в квадрате, который был заполнен целиком.

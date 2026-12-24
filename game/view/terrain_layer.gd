@@ -3,7 +3,7 @@ extends Node3D
 ## Все элементы одного вида местности. Каждый меш исходной сцены рисуется одним MultiMesh.
 
 var _multimeshes: Array[MultiMesh] = []
-# Номер экземпляра по месту на поле.
+# Номер экземпляра по месту на поле, только для видимых элементов.
 var _indices: Dictionary[Vector2i, int] = {}
 
 
@@ -18,11 +18,17 @@ func _init(scene: PackedScene, places: Array[Vector2i], step: float, colors: Pac
 	source.free()
 
 
+## Виден ли элемент на этом месте.
+func has(place: Vector2i) -> bool:
+	return _indices.has(place)
+
+
 ## Скрывает элемент, если он есть на этом месте.
 func remove(place: Vector2i) -> void:
 	if _indices.has(place):
 		for multimesh: MultiMesh in _multimeshes:
 			multimesh.set_instance_transform(_indices[place], Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+		_indices.erase(place)
 
 
 func _add_meshes(

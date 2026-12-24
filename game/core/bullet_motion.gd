@@ -11,7 +11,9 @@ static func find_contacts(bullets: Array[Bullet], field: Field, tanks: Array[Tan
 		var contact: BulletContact = BulletContact.new(bullet)
 		_touch_terrain(contact, field)
 		for tank: Tank in tanks:
-			_touch_tank(contact, tank)
+			# Выравнивание при повороте может сдвинуть танк вперёд, на его же медленный снаряд.
+			if tank.id != bullet.owner_id:
+				_touch_tank(contact, tank)
 		contacts.append(contact)
 	_touch_bullets(contacts)
 	return contacts
@@ -67,7 +69,6 @@ static func _touch_layer(contact: BulletContact, layer: int, field: Field) -> vo
 			contact.add_surface(GameEvent.Surface.BASE)
 
 
-# Своего танка снаряд не касается: он появляется на передней кромке и летит быстрее танка.
 static func _touch_tank(contact: BulletContact, tank: Tank) -> void:
 	var bullet: Bullet = contact.bullet
 	var forward: Vector2i = Direction.VECTORS[bullet.direction]

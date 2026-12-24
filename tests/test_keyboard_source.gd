@@ -22,6 +22,13 @@ func test_last_pressed_direction_wins() -> void:
 	check_eq(source.next_command().direction, Direction.UP, "вторая клавиша того же направления")
 
 
+func test_key_repeat_does_not_change_order() -> void:
+	_press(KEY_W)
+	_press(KEY_D)
+	_press(KEY_W, true, true)
+	check_eq(source.next_command().direction, Direction.RIGHT, "повтор не считается новым нажатием")
+
+
 func test_fire_is_held_and_short_tap_is_not_lost() -> void:
 	_press(KEY_SPACE)
 	check(source.next_command().fire and source.next_command().fire, "удержание")
@@ -42,8 +49,9 @@ func test_release_all() -> void:
 	check(not command.fire, "огонь сброшен")
 
 
-func _press(key: Key, pressed: bool = true) -> void:
+func _press(key: Key, pressed: bool = true, echo: bool = false) -> void:
 	var event: InputEventKey = InputEventKey.new()
 	event.physical_keycode = key
 	event.pressed = pressed
+	event.echo = echo
 	source.handle_event(event)

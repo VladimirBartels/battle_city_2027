@@ -116,6 +116,14 @@ func test_neighbour_tank_prevents_alignment() -> void:
 	check_eq(tank.position.x, 1280 + 50, "соседи с обеих сторон: без выравнивания")
 
 
+func test_all_tanks_turn_before_any_moves() -> void:
+	var tank: Tank = start(Vector2i(1280 - TILE - 4, 1280), Direction.RIGHT)
+	var other: Tank = add_enemy(Vector2i(1280 + 10, 1280), Direction.RIGHT)
+	simulation.tick({0: TankCommand.new(Direction.RIGHT), 1: TankCommand.new(Direction.UP)})
+	check_eq(other.position.x, 1280, "второй выровнялся, пока первый не занял место")
+	check_eq(tank.position.x, 1280 - TILE, "первый доехал до выровненного второго")
+
+
 func test_alignment_stays_inside_field() -> void:
 	var last: int = Field.SIZE - TILE
 	var tank: Tank = start(Vector2i(last - 10, 1280), Direction.RIGHT)

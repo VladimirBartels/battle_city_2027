@@ -61,16 +61,12 @@ static func to_world(point: Vector2i, height: float = 0.0) -> Vector3:
 
 
 func _place(nodes: Dictionary[int, Node3D], id: int, scene: PackedScene, place: Vector3, direction: int) -> void:
-	var is_new: bool = not nodes.has(id)
-	if is_new:
+	if not nodes.has(id):
 		nodes[id] = scene.instantiate()
 		add_child(nodes[id])
 	var node: Node3D = nodes[id]
 	node.position = place
 	node.rotation.y = -direction * PI / 2.0
-	if is_new:
-		# Иначе новый объект приехал бы из начала координат.
-		node.reset_physics_interpolation()
 
 
 func _remove_missing(nodes: Dictionary[int, Node3D], present: Array[int]) -> void:
@@ -114,4 +110,3 @@ func _show_base() -> void:
 	_base = scene.instantiate()
 	_base.position = to_world(_simulation.field.base_position + Vector2i.ONE * Field.HALF_TILE)
 	add_child(_base)
-	_base.reset_physics_interpolation()
