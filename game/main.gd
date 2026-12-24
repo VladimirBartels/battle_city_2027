@@ -1,8 +1,6 @@
 extends Node3D
 ## Connects command sources, the simulation and the view.
 
-## No narrower than 4:3. In screen pixels. project.godot has no such setting.
-const MIN_WINDOW_SIZE: Vector2i = Vector2i(960, 720)
 const RESTART_KEY: Key = KEY_R
 
 @export_file("*.tres") var stage_path: String
@@ -25,7 +23,7 @@ var _restart_requested: bool = false
 
 
 func _ready() -> void:
-	get_window().min_size = MIN_WINDOW_SIZE
+	WindowLayout.apply(get_window())
 	var loader: StageLoader = StageLoader.new()
 	_stage = loader.load_stage(stage_path)
 	if _stage == null:

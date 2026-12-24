@@ -61,8 +61,14 @@ It imports changes and runs `tests/run_tests.gd`. Godot is located by `tools/god
 - The exit code is not 0 on: a failed check, a load or parse error, any engine or script error during a test (including `push_error`), an `await` longer than 10 seconds, an early exit, a `test_*.gd` file without `test_*` methods, no tests found.
 - Not detected: runtime errors in `_ready()` of autoload scripts, because they run before the tests; an infinite loop without `await` (the process hangs); leaks that Godot reports on exit; warnings.
 
+## Window
+- The default window is 900 × 563, the minimum is 640 × 480. These are sizes at scale 1, `game/window_layout.gd` multiplies them by the screen scale.
+- At startup the window is shrunk to the usable area of its screen (without the menu bar and the Dock, with room for the title bar), keeps 16:10 and is centered. It gets smaller than the minimum only on a screen that has no room for it. Headless runs, iOS, fullscreen and the window embedded in the editor are left alone.
+- On macOS, Godot measures all screens by the largest scale among them. A regular 1920 × 1080 monitor next to a Retina display is reported as 3840 × 2160, so the scale comes from `screen_get_max_scale()`, not from the window's own screen.
+- `project.godot` holds the default size at scale 2, so that the window does not change its size at startup on a Mac with a Retina display.
+
 ## Preparing for iOS
-- Landscape orientation only, both ways (sensor landscape). The view is designed for aspect ratios from 4:3, the minimum window on a Mac is 960 × 720. If the window is narrower than 4:3, the camera keeps the 4:3 frame width and the whole field stays visible.
+- Landscape orientation only, both ways (sensor landscape). The view is designed for aspect ratios from 4:3, see "Window" for the sizes on a Mac. If the window is narrower than 4:3, the camera keeps the 4:3 frame width and the whole field stays visible.
 - The interface respects safe areas and different aspect ratios.
 - No required action is available only from the keyboard.
 - The target is 60 frames per second, without heavy screen effects.
