@@ -1,9 +1,9 @@
 class_name TankMotion
 extends RefCounted
-## Повороты, движение и скольжение танков.
+## Turning, driving and sliding of tanks.
 
 
-## Поворот по команде, начало и прерывание скольжения.
+## Turning on command, starting and interrupting a slide.
 static func steer(tank: Tank, direction: int, field: Field, tanks: Array[Tank], slide_distance: int) -> void:
 	if direction == Direction.NONE:
 		if tank.is_driving and field.is_ice(tank.center()):
@@ -32,7 +32,7 @@ static func move(tank: Tank, field: Field, tanks: Array[Tank]) -> void:
 			tank.slide_left = 0
 
 
-# Округляет координату поперёк нового направления до половины клетки, если там есть место.
+# Snaps the coordinate across the new direction to a half tile if there is room.
 static func _align(tank: Tank, direction: int, field: Field, tanks: Array[Tank]) -> void:
 	var axis: int = Vector2i.AXIS_Y if Direction.is_horizontal(direction) else Vector2i.AXIS_X
 	var offset: int = tank.position[axis] % Field.HALF_TILE
@@ -42,7 +42,7 @@ static func _align(tank: Tank, direction: int, field: Field, tanks: Array[Tank])
 	var upper: int = lower + Field.HALF_TILE
 	var prefers_upper: bool = offset * 2 > Field.HALF_TILE
 	if offset * 2 == Field.HALF_TILE:
-		# Ничья: место позади по прежнему движению. При развороте «позади» нет, берётся меньшая координата.
+		# Tie: take the place behind, by the previous movement. A reversal has no "behind", so the lower coordinate is used.
 		prefers_upper = tank.direction == (Direction.LEFT if axis == Vector2i.AXIS_X else Direction.UP)
 	for value: int in [upper, lower] if prefers_upper else [lower, upper]:
 		var place: Vector2i = tank.position
@@ -59,7 +59,7 @@ static func _is_taken(place: Vector2i, tank: Tank, tanks: Array[Tank]) -> bool:
 	return false
 
 
-# Расстояние до другого танка на пути или `limit`, если он не мешает.
+# Distance to another tank on the path, or `limit` if it is not in the way.
 static func _distance_to(tank: Tank, other: Tank, limit: int) -> int:
 	var forward: Vector2i = Direction.VECTORS[tank.direction]
 	var offset: Vector2i = other.position - tank.position

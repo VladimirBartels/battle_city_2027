@@ -1,20 +1,20 @@
 # Battle City 2027
 
-3D-игра по механике классических танковых аркад. Godot 4, GDScript. Сейчас готов первый прототип: одна карта, танк, стрельба и разрушения. Врагов пока нет.
+A 3D game based on the mechanics of classic tank arcades. Godot 4, GDScript. The first prototype is ready: one map, a tank, shooting and destruction. There are no enemies yet.
 
-## Запуск
-Нужен Godot 4.8. Из корня проекта:
+## Running the game
+You need Godot 4.8. From the project root:
 ```bash
 tools/godot.sh --path .
 ```
-Если проект открывается впервые, сначала выполните `tools/test.sh`: он импортирует ресурсы и запустит тесты.
+When you open the project for the first time, run `tools/test.sh` first: it imports the assets and runs the tests.
 
-Управление: стрелки или WASD, выстрел на пробел, `R` начать заново.
+Controls: arrow keys or WASD to move, Space to shoot, `R` to restart.
 
-## Документы
+## Documents
 
-- [План](docs/ROADMAP.md)
-- [Правила игры](docs/GAME_DESIGN.md)
-- [Архитектура](docs/ARCHITECTURE.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Game rules](docs/GAME_DESIGN.md)
+- [Architecture](docs/ARCHITECTURE.md)
 
-Графика, звук и карты собственные. Проект не связан с правообладателями Battle City.
+Graphics, sound and maps are original. The project is not affiliated with the owners of Battle City.

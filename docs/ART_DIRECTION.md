@@ -1,40 +1,40 @@
-# Визуальный стиль
+# Art direction
 
-**Статус: для первой версии утверждён стиль A, «Диорама».** Образец: `docs/style-concepts/index.html#A`, снимки `A-diorama.jpg` и `A-diorama-close.jpg`.
+**Status: style A, "Diorama", is approved for the first version.** Reference: `docs/style-concepts/index.html#A`, screenshots `A-diorama.jpg` and `A-diorama-close.jpg`.
 
-Стиль D (реализм) пользователю тоже понравился и остаётся возможным вторым оформлением. Поэтому `view` получает модели и материалы из набора оформления, а не по жёстко прописанным путям. Второй набор сейчас не делаем. C и неон не используем.
+The user also liked style D (realistic), and it remains a possible second visual theme. That is why `view` takes models and materials from a visual theme rather than from hard-coded paths. We are not making the second theme now. Style C and neon are not used.
 
-## Образ
-Настольная игрушечная модель поля боя: деревянная подставка, скруглённые формы, матовые материалы, тёплый дневной свет, мягкие тени.
+## Look
+A tabletop toy model of a battlefield: wooden stand, rounded shapes, matte materials, warm daylight, soft shadows.
 
-## Читаемость
-- Всё поле видно сразу, камера неподвижна, сверху под углом.
-- Танк, бонус и снаряд заметны на любой местности. Предметы за стенами не теряются.
-- Типы врагов различаются силуэтом, а не только цветом.
+## Readability
+- The whole field is visible at once. The camera is fixed and looks down at an angle.
+- Tanks, bonuses and bullets stand out on any terrain. Objects do not get lost behind walls.
+- Enemy types differ in silhouette, not only in color.
 
-## Палитра (отправная точка из образца)
-| Элемент | Цвета |
+## Palette (starting point taken from the reference)
+| Element | Colors |
 |---|---|
-| Игрок | `#F2B632`, `#D99A1E` |
-| Обычный враг | `#C9D2D8`, `#9BA8B1` |
-| Быстрый враг | `#5FB7A5`, `#43907F` |
-| Бронированный враг | `#C4564B`, `#963C33` |
-| Скорострельный враг | выбрать, не похожий на остальных |
-| Кирпич | `#D96A45`, `#CF5F3D`, `#E07A52`, `#C95538` |
-| Сталь | `#AEBBC6`, `#D5DEE5` |
-| Земля | `#D6B482`, `#DFC093` |
-| Подставка | `#9A6A42` |
-| Лес | `#7FAE4D`, `#6B9D45`, `#93BD58` |
-| Вода, лёд | `#3FB3D6`, `#DFF4FB` |
+| Player | `#F2B632`, `#D99A1E` |
+| Basic enemy | `#C9D2D8`, `#9BA8B1` |
+| Fast enemy | `#5FB7A5`, `#43907F` |
+| Armored enemy | `#C4564B`, `#963C33` |
+| Rapid-fire enemy | to be chosen, distinct from the others |
+| Brick | `#D96A45`, `#CF5F3D`, `#E07A52`, `#C95538` |
+| Steel | `#AEBBC6`, `#D5DEE5` |
+| Ground | `#D6B482`, `#DFC093` |
+| Stand | `#9A6A42` |
+| Forest | `#7FAE4D`, `#6B9D45`, `#93BD58` |
+| Water, ice | `#3FB3D6`, `#DFF4FB` |
 
-Красный бронированный враг близок к кирпичу: контраст проверить с игровой камеры и при необходимости сменить цвет.
+The red armored enemy is close to the brick color: check the contrast from the game camera and change the color if needed.
 
-## Формы
-- Кирпичная клетка состоит из отдельных кирпичей и разрушается по логической сетке: 4 × 4 ячейки на клетку. Раскладка 2 × 4 из образца стиля для игры не годится.
-- Танк: гусеницы, корпус, башня, ствол. Уровень игрока виден по форме.
-- База обозначена собственным флагом, не орлом.
-- Все модели, эмблемы и шрифты свои.
+## Shapes
+- A brick tile is made of separate bricks and breaks along the logical grid: 4 × 4 cells per tile. The 2 × 4 layout in the reference does not suit the game.
+- Tank: tracks, hull, turret, barrel. The player's level is visible in the shape.
+- The base is marked with our own flag, not an eagle.
+- All models, emblems and fonts are original.
 
-## Бюджет (предварительный, уточнить замером на iPhone)
-- Один направленный источник света с тенью.
-- Танк до 3 000 треугольников, повторяющиеся элементы через MultiMesh.
+## Budget (preliminary, to be refined by measuring on an iPhone)
+- One directional light with a shadow.
+- Up to 3,000 triangles per tank, repeated elements through MultiMesh.

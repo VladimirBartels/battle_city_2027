@@ -1,7 +1,7 @@
 extends Node3D
-## Связывает источники команд, симуляцию и представление.
+## Connects command sources, the simulation and the view.
 
-## Не уже 4:3. В пикселях экрана. В project.godot такой настройки нет.
+## No narrower than 4:3. In screen pixels. project.godot has no such setting.
 const MIN_WINDOW_SIZE: Vector2i = Vector2i(960, 720)
 const RESTART_KEY: Key = KEY_R
 
@@ -12,7 +12,7 @@ var simulation: Simulation
 
 var _stage: Stage
 var _keyboard: KeyboardSource = KeyboardSource.new()
-## По одному источнику на игрока, в порядке точек появления.
+## One source per player, in spawn point order.
 var _sources: Array[CommandSource] = [_keyboard]
 var _restart_requested: bool = false
 
@@ -25,7 +25,7 @@ func _ready() -> void:
 	var loader: StageLoader = StageLoader.new()
 	_stage = loader.load_stage(stage_path)
 	if _stage == null:
-		push_error("Карта %s отклонена: %s" % [stage_path, "; ".join(loader.problems)])
+		push_error("Stage %s rejected: %s" % [stage_path, "; ".join(loader.problems)])
 		set_physics_process(false)
 		return
 	_start()
@@ -49,7 +49,7 @@ func _physics_process(_delta: float) -> void:
 		_start()
 	var commands: Dictionary[int, TankCommand] = {}
 	for index: int in _sources.size():
-		# Игроки создаются первыми, поэтому номер источника совпадает с Tank.id.
+		# Players are created first, so the source index matches Tank.id.
 		commands[index] = _sources[index].next_command()
 	simulation.tick(commands)
 	_view.refresh()

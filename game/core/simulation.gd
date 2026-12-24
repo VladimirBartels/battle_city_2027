@@ -1,6 +1,6 @@
 class_name Simulation
 extends RefCounted
-## Игра на одной карте. Один вызов `tick` = 1/60 с. Повторная игра = новый экземпляр.
+## A game on one stage. One `tick` call = 1/60 s. A new game = a new instance.
 
 enum State { PLAYING, GAME_OVER }
 
@@ -8,7 +8,7 @@ var field: Field
 var tanks: Array[Tank] = []
 var bullets: Array[Bullet] = []
 var state: State = State.PLAYING
-## События последнего тика, а до первого тика события старта.
+## Events of the last tick, or the start events before the first tick.
 var events: Array[GameEvent] = []
 
 var _balance: Balance
@@ -16,7 +16,7 @@ var _next_tank_id: int = 0
 var _next_bullet_id: int = 0
 
 
-## `stage` должна пройти проверку `StageLoader`, `player_count` не больше числа точек появления игроков.
+## `stage` must have passed the `StageLoader` check, `player_count` must not exceed the number of player spawn points.
 func _init(stage: Stage, balance: Balance, player_count: int = 1) -> void:
 	_balance = balance
 	field = Field.new(stage)
@@ -33,7 +33,7 @@ func add_tank(team: Tank.Team, position: Vector2i, direction: int, speed: int) -
 	return tank
 
 
-## Команды по `Tank.id`. Танк без команды стоит. После поражения ничего не меняется.
+## Commands by `Tank.id`. A tank without a command stands still. Nothing changes after defeat.
 func tick(commands: Dictionary[int, TankCommand]) -> void:
 	events = []
 	if state != State.PLAYING:

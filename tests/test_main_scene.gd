@@ -10,9 +10,9 @@ func test_whole_field_is_visible_at_any_aspect() -> void:
 	tree.root.add_child(viewport)
 	viewport.add_child(packed.instantiate())
 	var camera: Camera3D = viewport.get_camera_3d()
-	check(camera != null, "в сцене нет активной камеры")
+	check(camera != null, "no active camera in the scene")
 	if camera != null:
-		# iPad, окно по умолчанию, обычный монитор, iPhone, квадрат, узкое высокое окно.
+		# iPad, default window, regular monitor, iPhone, square, narrow tall window.
 		for size: Vector2i in [
 			Vector2i(1024, 768), Vector2i(1280, 800), Vector2i(1920, 1080),
 			Vector2i(2556, 1179), Vector2i(1000, 1000), Vector2i(960, 1200),
@@ -23,6 +23,6 @@ func test_whole_field_is_visible_at_any_aspect() -> void:
 				Vector3.ZERO, Vector3(FIELD_SIZE, 0, 0),
 				Vector3(0, 0, FIELD_SIZE), Vector3(FIELD_SIZE, 0, FIELD_SIZE),
 			]:
-				check(screen.has_point(camera.unproject_position(corner)), "угол %s вне кадра %s" % [corner, size])
+				check(screen.has_point(camera.unproject_position(corner)), "corner %s is outside the frame %s" % [corner, size])
 	viewport.queue_free()
 	await tree.process_frame

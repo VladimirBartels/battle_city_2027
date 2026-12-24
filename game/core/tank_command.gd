@@ -1,6 +1,6 @@
 class_name TankCommand
 extends RefCounted
-## Команда танку на один тик: куда ехать (`Direction`) и стрелять ли.
+## Command to a tank for one tick: where to drive (`Direction`) and whether to fire.
 
 var direction: int
 var fire: bool

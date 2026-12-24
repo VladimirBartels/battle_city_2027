@@ -1,8 +1,8 @@
 @abstract
 class_name CommandSource
 extends RefCounted
-## Источник команд для одного танка: человек, компьютер или сенсорный экран.
+## Command source for one tank: a human, the computer or a touch screen.
 
 
-## Команда на очередной тик. Вызывается ровно один раз за тик.
+## Command for the next tick. Called exactly once per tick.
 @abstract func next_command() -> TankCommand

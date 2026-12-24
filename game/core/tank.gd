@@ -1,6 +1,6 @@
 class_name Tank
 extends RefCounted
-## Танк. Положение: левый верхний угол в долях клетки.
+## Tank. Position is the top left corner in tile units.
 
 enum Team { PLAYER, ENEMY }
 
@@ -10,13 +10,13 @@ var id: int
 var team: Team
 var position: Vector2i
 var direction: int
-## Доли клетки за тик.
+## Tile units per tick.
 var speed: int
-## Уровень от 0 до MAX_STARS.
+## Star level from 0 to MAX_STARS.
 var stars: int = 0
-## Была ли команда движения в последнем тике.
+## Whether there was a movement command in the last tick.
 var is_driving: bool = false
-## Сколько ещё скользить по льду.
+## Remaining slide distance on ice.
 var slide_left: int = 0
 
 
@@ -32,7 +32,7 @@ func center() -> Vector2i:
 	return position + Vector2i.ONE * Field.HALF_TILE
 
 
-## Середина передней кромки.
+## Middle of the front edge.
 func muzzle() -> Vector2i:
 	return center() + Direction.VECTORS[direction] * Field.HALF_TILE
 

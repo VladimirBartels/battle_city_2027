@@ -1,85 +1,85 @@
-# Правила игры
+# Game rules
 
-Статус чисел: **П** подтверждено найденными источниками, **К** известно по классической игре, но источником пока не подтверждено, **Н** наше значение, подбирается при тестировании.
+Status of each value: **C** confirmed by the sources we found, **K** known from the classic game but not yet confirmed by a source, **O** our own value, tuned by playtesting.
 
-## Первая версия
-Один игрок, одна своя карта, полный цикл: старт, бой, победа или поражение, счёт, повтор. Онлайна, второго игрока и редактора карт нет.
+## First version
+One player, one original map, the full loop: start, battle, victory or defeat, score, replay. No online play, second player or map editor.
 
-## Поле
-- 13 × 13 клеток (П). Карта задаётся с шагом в полклетки, кирпич хранится с шагом в четверть: клетка = 4 × 4 ячейки (К).
-- Танк занимает одну клетку и движется в четырёх направлениях. При повороте координата поперёк нового направления округляется до ближайшей половины клетки (К). Если обе половины одинаково близки, выбирается та, что позади по прежнему движению. Если выбранное место занято, берётся вторая соседняя половина, а если занято и оно, танк поворачивается без выравнивания (Н).
-- Обычный снаряд снимает у кирпича полосу глубиной 1 ячейка и шириной 4 по центру линии выстрела, снаряд танка с 3 звёздами снимает полосу глубиной 2 (К). Полоса начинается с первого слоя, которого снаряд коснулся.
-- Враги появляются в верхнем ряду, столбцы 0, 6 и 12. База в нижнем ряду, столбец 6. Игрок 1 начинает в столбце 4, место игрока 2 в столбце 8 (К). Счёт столбцов с нуля.
+## Field
+- 13 × 13 tiles (C). The map is defined in half-tile steps and brick is stored in quarter-tile steps: a tile is 4 × 4 cells (K).
+- A tank takes up one tile and moves in four directions. On a turn, the coordinate across the new direction snaps to the nearest half tile (K). If both half tiles are equally close, the one behind the previous movement is chosen. If the chosen position is blocked, the other neighboring half tile is used, and if that is blocked too, the tank turns without snapping (O).
+- A normal bullet removes a strip of brick 1 cell deep and 4 cells wide, centered on the line of fire. A bullet from a 3-star tank removes a strip 2 cells deep (K). The strip starts at the first layer the bullet touched.
+- Enemies appear in the top row, columns 0, 6 and 12. The base is in the bottom row, column 6. Player 1 starts in column 4, and the place for player 2 is column 8 (K). Columns are counted from zero.
 
-| Местность | Танк | Снаряд | Статус |
+| Terrain | Tank | Bullet | Status |
 |---|---|---|---|
-| Кирпич | не проходит | разрушает часть | К |
-| Сталь | не проходит | разрушает только танк с 3 звёздами | П |
-| Вода | не проходит | пролетает | К |
-| Лес | проходит, скрывается | пролетает | К |
-| Лёд | проходит, скользит | пролетает | К |
-| База | не проходит, целая и разрушенная | останавливается, целая база гибнет | К, разрушенная Н |
+| Brick | blocked | destroys part of it | K |
+| Steel | blocked | only a 3-star tank destroys it | C |
+| Water | blocked | flies over | K |
+| Forest | passes, hidden | flies through | K |
+| Ice | passes, slides | flies over | K |
+| Base | blocked, both intact and destroyed | stops, an intact base is destroyed | K, destroyed state O |
 
-Скольжение (Н): если центр танка на льду и игрок отпустил направление, танк едет дальше прямо на заданное расстояние. Новая команда движения прерывает скольжение сразу, препятствие и съезд со льда тоже.
+Sliding (O): if the center of the tank is on ice and the player releases the direction, the tank keeps moving straight for a set distance. A new movement command interrupts the slide at once, and so do an obstacle and leaving the ice.
 
-## Цель
-- Уничтожить 20 вражеских танков и защитить базу (П).
-- Поражение: база уничтожена любым снарядом, в том числе своим, или кончились жизни (К).
-- База окружена кирпичной стеной толщиной в полклетки (К).
-- Если в одном тике погибли и база, и последний враг, это поражение (Н).
+## Goal
+- Destroy 20 enemy tanks and protect the base (C).
+- Defeat: the base is destroyed by any bullet, including the player's own, or the player runs out of lives (K).
+- The base is surrounded by a brick wall half a tile thick (K).
+- If the base and the last enemy are destroyed in the same tick, it is a defeat (O).
 
-## Враги
-- Четыре типа (П): обычный, быстрый, скорострельный, бронированный (названия и роли К). Бронированный выдерживает 4 попадания и меняет цвет (число попаданий К, смена цвета П).
-- Очки за тип: 100, 200, 300, 400 (К).
-- На поле одновременно до 4 врагов в игре на одного, три точки появления сверху (К).
-- Танки с номерами 4, 11 и 18 мигают, попадание в них создаёт бонус. Старый бонус исчезает при появлении следующего мигающего танка (П).
+## Enemies
+- Four types (C): basic, fast, rapid-fire, armored (names and roles K). The armored tank takes 4 hits and changes color (number of hits K, color change C).
+- Points per type: 100, 200, 300, 400 (K).
+- Up to 4 enemies on the field at once in a single-player game, three spawn points at the top (K).
+- Tanks number 4, 11 and 18 flash, and hitting one creates a bonus. An old bonus disappears when the next flashing tank appears (C).
 
-## Стрельба и столкновения
-- У танка в полёте один снаряд, у игрока со второй звездой два (К, второй снаряд П).
-- Встречные снаряды игрока и врага уничтожают друг друга (К). Проверяется весь путь за тик, а не только конечная точка.
-- Ширина снаряда для кирпича 4 ячейки, как у снимаемой полосы: остаток кирпича, который мешает танку, всегда можно сбить. Для стали, базы, танков и других снарядов ширина 2 ячейки по центру линии выстрела (Н).
-- Снаряд останавливается на первом слое, где есть касание. Всё, чего он коснулся в этом слое, получает попадание: кирпич снимается, база гибнет, сталь держится, если у танка нет 3 звёзд (Н).
-- Снаряд появляется в середине передней кромки танка, и путь проверяется от этой кромки, поэтому стена вплотную не пропускается (Н).
-- Лимит снарядов проверяется в момент выстрела. Если снаряд погиб в этом тике, следующий выстрел возможен со следующего (Н).
-- Снаряды врагов не вредят врагам (К), но останавливаются о них (Н).
-- Танки не проходят друг сквозь друга (К).
-- Если точка появления занята, враг ждёт или появляется в следующей свободной (Н).
-- Порядок тика: команды и повороты, движение танков, создание выстрелов, движение снарядов, попадания, появление, проверка исхода. Выстрел берёт положение и направление танка уже после поворота и движения, новый снаряд летит в том же тике (Н).
+## Shooting and collisions
+- A tank can have one bullet in flight, a player with the second star can have two (K, second bullet C).
+- Opposing bullets of the player and an enemy destroy each other (K). The whole path within a tick is checked, not only the end point.
+- Against brick a bullet is 4 cells wide, the same as the strip it removes: any leftover brick that blocks a tank can always be shot away. Against steel, the base, tanks and other bullets it is 2 cells wide, centered on the line of fire (O).
+- A bullet stops at the first layer where it touches something. Everything it touches in that layer is hit: brick is removed, the base is destroyed, steel holds unless the tank has 3 stars (O).
+- A bullet appears in the middle of the tank's front edge and its path is checked from that edge, so a wall right in front of the tank is never skipped (O).
+- The bullet limit is checked at the moment of the shot. If a bullet is destroyed in this tick, the next shot is possible from the next tick (O).
+- Enemy bullets do not harm enemies (K), but stop at them (O).
+- Tanks cannot pass through each other (K).
+- If a spawn point is occupied, the enemy waits or appears at the next free one (O).
+- Tick order: commands and turns, tank movement, creating shots, bullet movement, hits, spawning, checking the outcome. A shot uses the tank's position and direction after the turn and movement, and a new bullet moves in the same tick (O).
 
-Уточнения, принятые при реализации (все Н):
-- Если танк стоит не по сетке, его снаряд снимает все задетые ячейки кирпича, то есть полосу шириной 5.
-- Глубина 2 действует только на кирпич и только если он задет в первом слое. Сталь убирается целыми полуклетками.
-- Попадания применяются после полёта всех снарядов тика: два снаряда, коснувшиеся одного кирпича в одном тике, останавливаются оба.
-- Снаряды игрока и врага уничтожают друг друга при любом касании, не только лоб в лоб. Снаряды одной стороны пролетают друг сквозь друга.
-- Скольжение начинается в тике, когда отпущено направление. Граница льда считается льдом.
-- При развороте на 180° и равном расстоянии до двух половин клетки берётся меньшая координата.
-- Сначала поворачивают все танки, потом едут по порядку списка.
+Clarifications made during implementation (all O):
+- If a tank is not aligned to the grid, its bullet removes every brick cell it touches, that is, a strip 5 cells wide.
+- Depth 2 applies only to brick, and only if brick is touched in the first layer. Steel is removed in whole half tiles.
+- Hits are applied after all bullets of the tick have moved: two bullets that touch the same brick in one tick both stop.
+- Bullets of the player and an enemy destroy each other on any contact, not only head-on. Bullets of the same side fly through each other.
+- A slide starts in the tick when the direction is released. The edge of the ice counts as ice.
+- On a 180° turn with both half tiles equally close, the smaller coordinate is used.
+- All tanks turn first, then move in list order.
 
-## Бонусы
-За подбор 500 очков (П).
+## Bonuses
+Picking one up gives 500 points (C).
 
-| Бонус | Действие | Статус |
+| Bonus | Effect | Status |
 |---|---|---|
-| Звезда | 1: быстрые снаряды, 2: два снаряда сразу, 3: пробивает сталь | П |
-| Граната | уничтожает всех врагов на поле | П |
-| Часы | временно останавливают врагов | П |
-| Лопата | временно укрепляет стены базы сталью | П, вид защиты К |
-| Танк | дополнительная жизнь | П |
-| Каска | временная неуязвимость | К |
+| Star | 1: fast bullets, 2: two bullets at once, 3: pierces steel | C |
+| Grenade | destroys all enemies on the field | C |
+| Clock | temporarily stops the enemies | C |
+| Shovel | temporarily reinforces the base walls with steel | C, form of protection K |
+| Tank | extra life | C |
+| Helmet | temporary invulnerability | K |
 
-Длительность часов, лопаты и каски: Н.
+Duration of the clock, shovel and helmet: O.
 
-## Жизни и счёт
-- 3 жизни на старте (К). Дополнительная за 20 000 очков (П).
-- После гибели улучшения сбрасываются, при появлении короткая защита (К).
+## Lives and score
+- 3 lives at the start (K). An extra one at 20,000 points (C).
+- Upgrades are lost on death, and a new tank gets brief protection (K).
 
-## Наши значения
-Скорости танков и снарядов, интервал появления, вероятности поведения врагов, расстояние скольжения и длительности бонусов: Н. Все лежат в `game/data/`.
+## Our values
+Tank and bullet speeds, spawn interval, enemy behavior probabilities, slide distance and bonus durations: O. All of them live in `game/data/`.
 
-## Второй игрок (позже)
-Человек или компьютер. Правило попадания по союзнику решаем при добавлении режима.
+## Second player (later)
+A human or the computer. The rule for hitting an ally will be decided when the mode is added.
 
-## Источники
+## Sources
 - https://en.wikipedia.org/wiki/Battle_City
-- https://www.strategywiki.org/wiki/Battle_City/Gameplay (только фрагменты из поиска: сайт отклоняет автоматическое чтение)
+- https://www.strategywiki.org/wiki/Battle_City/Gameplay (search excerpts only: the site refuses automated reading)
 - https://www.hardcoregaming101.net/tank-battalion-battle-city/

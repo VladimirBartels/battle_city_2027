@@ -1,15 +1,15 @@
 class_name GameEvent
 extends RefCounted
-## Событие тика для view, audio и ui.
+## Tick event for view, audio and ui.
 
 enum Type { STAGE_STARTED, TANK_SPAWNED, SHOT_FIRED, BULLET_HIT, BASE_DESTROYED, GAME_OVER }
-## Во что попал снаряд. Если за раз задето несколько целей, сообщается та, что ниже в списке.
+## What the bullet hit. If it hits several targets at once, the one lowest in this list is reported.
 enum Surface { NONE, BORDER, BRICK, STEEL, BASE, TANK, BULLET }
 
 var type: Type
-## Место в долях клетки.
+## Position in tile units.
 var position: Vector2i
-## Танк, который появился или выстрелил, -1 если события это не касается.
+## Tank that spawned or fired, -1 if not relevant to the event.
 var tank_id: int
 var surface: Surface
 

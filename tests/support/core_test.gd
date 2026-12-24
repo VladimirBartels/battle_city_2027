@@ -1,11 +1,11 @@
 extends "res://tests/support/base_test.gd"
-## Основа тестов симуляции: пустая карта, на которую тест ставит местность, и управление танками.
-## Числа баланса заданы здесь, поэтому тесты не зависят от подбора в game/data.
+## Base of the simulation tests: an empty stage on which a test puts terrain, and tank control.
+## Balance numbers are set here, so the tests do not depend on tuning in game/data.
 
 const TILE: int = Field.TILE
 const HALF: int = Field.HALF_TILE
 const CELL: int = Field.CELL
-## База стоит в столбце 12, строках 24 и 25. Игроки в (8, 24) и (16, 24), в полуклетках.
+## The base is in column 12, rows 24 and 25. Players are at (8, 24) and (16, 24), in half tiles.
 const SPEED: int = 12
 const SLOW: int = 32
 const FAST: int = 64
@@ -25,7 +25,7 @@ static func make_stage() -> Stage:
 	return result
 
 
-## Заполняет прямоугольник в полуклетках.
+## Fills a rectangle given in half tiles.
 static func fill(target: Stage, symbol: String, area: Rect2i) -> void:
 	for row: int in range(area.position.y, area.end.y):
 		for column: int in range(area.position.x, area.end.x):
@@ -36,7 +36,7 @@ func put(symbol: String, column: int, row: int, width: int = 1, height: int = 1)
 	fill(stage, symbol, Rect2i(column, row, width, height))
 
 
-## Создаёт симуляцию и ставит первого игрока в `position` (доли клетки).
+## Creates a simulation and puts the first player at `position` (tile units).
 func start(position: Vector2i, direction: int, stars: int = 0, player_count: int = 1) -> Tank:
 	simulation = Simulation.new(stage, balance, player_count)
 	var tank: Tank = simulation.tanks[0]
@@ -52,13 +52,13 @@ func add_enemy(position: Vector2i, direction: int, stars: int = 0) -> Tank:
 	return tank
 
 
-## Одна и та же команда первому танку `ticks` раз.
+## The same command to the first tank `ticks` times.
 func drive(direction: int, ticks: int = 1, fire: bool = false) -> void:
 	for tick: int in ticks:
 		simulation.tick({0: TankCommand.new(direction, fire)})
 
 
-## Танки с этими номерами стреляют в одном тике, стоя на месте.
+## Tanks with these ids fire in one tick while standing still.
 func shoot(ids: Array[int] = [0]) -> void:
 	var commands: Dictionary[int, TankCommand] = {}
 	for id: int in ids:
@@ -66,7 +66,7 @@ func shoot(ids: Array[int] = [0]) -> void:
 	simulation.tick(commands)
 
 
-## Ждёт, пока все снаряды исчезнут, и возвращает все попадания, включая попадания текущего тика.
+## Waits until all bullets are gone and returns all hits, including those of the current tick.
 func wait_for_hits() -> Array[GameEvent]:
 	var hits: Array[GameEvent] = events_of(GameEvent.Type.BULLET_HIT)
 	for tick: int in 1000:
@@ -85,7 +85,7 @@ func surfaces(hits: Array[GameEvent]) -> Array:
 	return hits.map(func(event: GameEvent) -> int: return event.surface)
 
 
-## Прямоугольник поля в ячейках: символ на ячейку, строки сверху вниз.
+## A rectangle of the field in cells: one symbol per cell, rows from top to bottom.
 func cells(column: int, row: int, width: int, height: int) -> PackedStringArray:
 	var result: PackedStringArray = []
 	for y: int in range(row, row + height):
@@ -96,7 +96,7 @@ func cells(column: int, row: int, width: int, height: int) -> PackedStringArray:
 	return result
 
 
-## Полное состояние для сравнения двух прогонов.
+## Full state for comparing two runs.
 static func snapshot(source: Simulation) -> Array:
 	var result: Array = [source.state, source.field.cells.duplicate(), source.field.base_alive]
 	for tank: Tank in source.tanks:

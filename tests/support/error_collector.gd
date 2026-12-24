@@ -1,11 +1,11 @@
 extends Logger
-## Собирает ошибки движка и скриптов: сам GDScript перехватить их не может.
+## Collects engine and script errors: GDScript itself cannot catch them.
 
 var _mutex: Mutex = Mutex.new()
 var _errors: PackedStringArray = []
 
 
-## Возвращает накопленные ошибки и очищает список.
+## Returns the collected errors and clears the list.
 func take() -> PackedStringArray:
 	_mutex.lock()
 	var result: PackedStringArray = _errors.duplicate()
@@ -14,7 +14,7 @@ func take() -> PackedStringArray:
 	return result
 
 
-# Движок может вызвать этот метод из любого потока.
+# The engine may call this method from any thread.
 func _log_error(
 	_function: String,
 	file: String,

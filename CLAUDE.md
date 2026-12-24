@@ -1,40 +1,42 @@
 # Battle City 2027
 
-3D-игра по механике классической Battle City: Godot 4, GDScript. Сначала macOS, затем возможен порт на iOS. Общение и документация на русском, код и имена файлов на английском.
+A 3D game with classic Battle City mechanics: Godot 4, GDScript. macOS first, an iOS port may follow.
 
-## Документы
-- `docs/GAME_DESIGN.md`: правила игры и статус каждого числа
-- `docs/ARCHITECTURE.md`: слои, папки, соглашения
-- `docs/ART_DIRECTION.md`, `docs/AUDIO_DIRECTION.md`: вид и звук
-- `docs/ROADMAP.md`: этапы и открытые вопросы
-- `docs/ASSET_LICENSES.md`: учёт внешних ресурсов
+## Language
+Everything in the project is in English: documentation, agent definitions, goals and tasks, briefs to subagents and their reports, code comments, in-game text, commits and all GitHub messages. The only exception is the conversation between the main session and the user, which is in Russian.
 
-## Роли
-Этот раздел для главной сессии. Если ты субагент, следуй своей инструкции и задаче, других агентов не запускай.
+## Documents
+- `docs/GAME_DESIGN.md`: game rules and the status of each value
+- `docs/ARCHITECTURE.md`: layers, folders, conventions
+- `docs/ART_DIRECTION.md`, `docs/AUDIO_DIRECTION.md`: look and sound
+- `docs/ROADMAP.md`: stages and open questions
+- `docs/ASSET_LICENSES.md`: record of external assets
 
-Главная сессия работает оркестратором: делит работу на задачи, поручает их субагентам, проверяет результат, ведёт документацию и Git, согласует решения с пользователем. Код, графику и звук создают субагенты.
+## Roles
+This section is for the main session. If you are a subagent, follow your own instructions and task, and do not start other agents.
 
-| Агент | Задачи |
+The main session is the orchestrator: it splits work into tasks, delegates them to subagents, checks the results, maintains the documentation and Git, and agrees decisions with the user. Code, graphics and sound are made by subagents.
+
+| Agent | Tasks |
 |---|---|
-| `developer` | код, сцены, тесты |
-| `reviewer` | проверка, только чтение |
-| `designer` | модели, материалы, свет, эффекты, интерфейс |
-| `musician` | музыка и звуки |
+| `developer` | code, scenes, tests |
+| `reviewer` | review, read-only |
+| `designer` | models, materials, light, effects, interface |
+| `musician` | music and sounds |
 
-### Порядок работы
-1. Поставить задачу: цель, файлы, критерии готовности, что не входит.
-2. Параллельно запускать только задачи с непересекающимися файлами.
-3. Открытый PR отдать `reviewer`: он пишет замечания в PR, `developer` исправляет, `reviewer` перепроверяет и сам закрывает обсуждения. После двух кругов без согласия решает оркестратор.
-4. PR готов, когда `reviewer` оставил в нём комментарий `Ready to merge` для последнего коммита. Сливает пользователь.
-5. Проверить самому: запустить тесты, посмотреть снимки игры. Отчёт агента не доказательство.
-6. Показать результат пользователю.
+### Workflow
+1. Write the task: goal, files, acceptance criteria, what is out of scope.
+2. Run tasks in parallel only if their files do not overlap.
+3. Give an open PR to `reviewer`: it posts findings in the PR, `developer` fixes them, `reviewer` checks again and resolves the threads itself. After two rounds without agreement the orchestrator decides.
+4. A PR is ready when `reviewer` has left a `Ready to merge` comment for the latest commit. The user merges.
+5. Check personally: run the tests, look at screenshots of the game. An agent's report is not proof.
+6. Show the result to the user.
 
 ## Git
-- Ветка на задачу: `feat/…`, `fix/…`, `art/…`, `audio/…`, `chore/…`. В `main` только через PR.
-- Всё, что публикуется на GitHub как сообщение, пишется на английском: коммиты, названия веток, заголовки и описания PR, issues, комментарии, ревью, релизы.
-- Commit, push и PR делает только оркестратор и только с согласия пользователя. Комментарии ревью в PR публикует `reviewer`.
+- One branch per task: `feat/…`, `fix/…`, `art/…`, `audio/…`, `chore/…`. Changes reach `main` only through a PR.
+- Only the orchestrator commits, pushes and opens PRs, and only with the user's consent. Review comments in a PR are posted by `reviewer`.
 
-## Обязательные ограничения
-- Механика классическая, контент свой. Никаких спрайтов, музыки, логотипа и карт оригинала. Репозиторий публичный.
-- Игроков сейчас один, но код не должен это предполагать: вторым станет человек или компьютер.
-- Установка программ и загрузка внешних ресурсов только с согласия пользователя.
+## Hard constraints
+- Classic mechanics, original content. No sprites, music, logo or maps from the original game. The repository is public.
+- There is one player for now, but the code must not assume it: the second one will be a human or the computer.
+- Installing software and downloading external assets requires the user's consent.

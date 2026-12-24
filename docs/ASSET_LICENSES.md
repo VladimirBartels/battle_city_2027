@@ -1,9 +1,9 @@
-# Внешние ресурсы
+# External assets
 
-Каждый файл не собственного производства записывается сюда до добавления в репозиторий. Подходят CC0 и лицензии, разрешающие публичное распространение.
+Every file we did not make ourselves is recorded here before it is added to the repository. CC0 and licenses that allow public redistribution are acceptable.
 
-| Файл | Источник | Автор | Лицензия |
+| File | Source | Author | License |
 |---|---|---|---|
-| пока нет | | | |
+| none yet | | | |
 
-Страница `docs/style-concepts/index.html` загружает Three.js (MIT) с jsDelivr. В игру эта библиотека не входит.
+The page `docs/style-concepts/index.html` loads Three.js (MIT) from jsDelivr. The library is not part of the game.

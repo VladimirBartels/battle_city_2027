@@ -1,17 +1,17 @@
 class_name BulletMotion
 extends RefCounted
-## Путь снарядов за тик и последствия попаданий. Пока снаряды летят, поле не меняется:
-## попадания применяются после, поэтому порядок снарядов в списке на результат не влияет.
+## Bullet paths within a tick and the effects of hits. The field does not change while bullets fly:
+## hits are applied afterwards, so the order of bullets in the list does not affect the result.
 
 
-## Проверяет весь путь каждого снаряда за тик. Снаряды не сдвигает.
+## Checks the full path of every bullet for the tick. Does not move the bullets.
 static func find_contacts(bullets: Array[Bullet], field: Field, tanks: Array[Tank]) -> Array[BulletContact]:
 	var contacts: Array[BulletContact] = []
 	for bullet: Bullet in bullets:
 		var contact: BulletContact = BulletContact.new(bullet)
 		_touch_terrain(contact, field)
 		for tank: Tank in tanks:
-			# Выравнивание при повороте может сдвинуть танк вперёд, на его же медленный снаряд.
+			# Snapping on a turn can push a tank forward onto its own slow bullet.
 			if tank.id != bullet.owner_id:
 				_touch_tank(contact, tank)
 		contacts.append(contact)
@@ -19,7 +19,7 @@ static func find_contacts(bullets: Array[Bullet], field: Field, tanks: Array[Tan
 	return contacts
 
 
-## Меняет поле. Снаряд снимает кирпич полосой, остальное получает попадание только в первом слое.
+## Changes the field. A bullet removes brick in a strip, everything else is hit only in the first layer.
 static func apply(contact: BulletContact, field: Field) -> void:
 	var bullet: Bullet = contact.bullet
 	if contact.touches_base:
@@ -81,7 +81,7 @@ static func _touch_tank(contact: BulletContact, tank: Tank) -> void:
 	if distance >= bullet.speed or distance > contact.distance:
 		return
 	if distance < contact.distance:
-		# Танк ближе местности: до неё снаряд не долетит.
+		# The tank is closer than the terrain, so the bullet will not reach the terrain.
 		contact.distance = distance
 		contact.touches_brick = false
 		contact.touches_base = false
@@ -89,8 +89,8 @@ static func _touch_tank(contact: BulletContact, tank: Tank) -> void:
 	contact.add_surface(GameEvent.Surface.TANK)
 
 
-# Снаряды разных команд уничтожают друг друга. Путь за тик проходится мелкими шагами одновременно
-# для всех, самый быстрый снаряд сдвигается за шаг на одну долю клетки.
+# Bullets of different teams destroy each other. The path of a tick is walked in small steps, all bullets
+# at once; the fastest bullet moves one tile unit per step.
 static func _touch_bullets(contacts: Array[BulletContact]) -> void:
 	var pairs: Array[Array] = []
 	var steps: int = 0
@@ -120,7 +120,7 @@ static func _path(bullet: Bullet) -> Rect2i:
 	return bullet.body(0).merge(bullet.body(bullet.speed))
 
 
-# Долетел ли снаряд до этого шага, не встретив препятствия или другого снаряда.
+# Whether the bullet got as far as this step without meeting an obstacle or another bullet.
 static func _is_flying(contact: BulletContact, step: int, steps: int) -> bool:
 	return contact.surface != GameEvent.Surface.BULLET and contact.bullet.speed * step <= contact.distance * steps
 
@@ -133,7 +133,7 @@ static func _cancel(contact: BulletContact, distance: int) -> void:
 	contact.steel_cells.clear()
 
 
-# Номера ячеек слоя, которых касается снаряд с такой половиной ширины.
+# Indices of the layer cells touched by a bullet with this half width.
 static func _lanes(bullet: Bullet, half_width: int) -> Array:
 	var center: int = bullet.position.y if Direction.is_horizontal(bullet.direction) else bullet.position.x
 	return range(maxi(0, (center - half_width) / Field.CELL), mini(Field.GRID, (center + half_width - 1) / Field.CELL + 1))

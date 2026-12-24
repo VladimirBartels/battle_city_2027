@@ -1,5 +1,5 @@
 extends RefCounted
-## Проверяет загрузку скриптов игры, находит тестовые файлы и выполняет их методы `test_*`.
+## Checks that the game scripts load, finds test files and runs their `test_*` methods.
 
 const BaseTest: GDScript = preload("res://tests/support/base_test.gd")
 const ErrorCollector: GDScript = preload("res://tests/support/error_collector.gd")
@@ -17,8 +17,8 @@ func _init(tree: SceneTree, timeout_seconds: float) -> void:
 	_timeout_ms = int(timeout_seconds * 1000.0)
 
 
-## Загружает все скрипты из source_directory, затем выполняет тесты из directory.
-## Возвращает true, если тесты нашлись и ошибок нет.
+## Loads all scripts from source_directory, then runs the tests from directory.
+## Returns true if tests were found and there are no failures.
 func run(directory: String, source_directory: String) -> bool:
 	OS.add_logger(_errors)
 	for path: String in find_scripts(source_directory):
@@ -27,8 +27,8 @@ func run(directory: String, source_directory: String) -> bool:
 		await _run_file(path)
 	OS.remove_logger(_errors)
 	if test_count == 0:
-		print("Тесты не найдены: ", directory)
-	print("Тестов: %d, ошибок: %d" % [test_count, failure_count])
+		print("No tests found: ", directory)
+	print("Tests: %d, failures: %d" % [test_count, failure_count])
 	return test_count > 0 and failure_count == 0
 
 
@@ -43,13 +43,13 @@ static func find_scripts(directory: String, prefix: String = "") -> PackedString
 	return result
 
 
-# Скрипт, который не нужен ни одному тесту, иначе остался бы непроверенным: --import ошибок не возвращает.
+# Otherwise a script that no test needs would stay unchecked: --import does not return errors.
 func _check_source(path: String) -> void:
-	# Мимо кэша: autoload загружается раньше сборщика ошибок, а повторный load() о поломке уже не сообщает.
+	# Bypasses the cache: an autoload is loaded before the error collector, and a repeated load() no longer reports the failure.
 	var script: GDScript = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as GDScript
 	var problems: PackedStringArray = _errors.take()
 	if problems.is_empty() and script == null:
-		problems.append("файл не загружается")
+		problems.append("file does not load")
 	if not problems.is_empty():
 		_report(path, problems)
 
@@ -59,9 +59,9 @@ func _run_file(path: String) -> void:
 	var problems: PackedStringArray = _errors.take()
 	if problems.is_empty():
 		if script == null or not script.can_instantiate():
-			problems.append("файл не загружается")
+			problems.append("file does not load")
 		elif not _extends_base_test(script):
-			problems.append("файл не наследует res://tests/support/base_test.gd")
+			problems.append("file does not extend res://tests/support/base_test.gd")
 	if not problems.is_empty():
 		_report(path, problems)
 		return
@@ -71,7 +71,7 @@ func _run_file(path: String) -> void:
 		if method_name.begins_with("test_") and not names.has(method_name):
 			names.append(method_name)
 	if names.is_empty():
-		_report(path, ["в файле нет методов test_*"])
+		_report(path, ["file has no test_* methods"])
 	for method_name: String in names:
 		await _run_test(script, path, method_name)
 
@@ -80,7 +80,7 @@ func _run_test(script: GDScript, path: String, method_name: String) -> void:
 	test_count += 1
 	var test: BaseTest = script.new()
 	test.tree = _tree
-	# Массив, а не bool: лямбда захватывает простые значения по копии.
+	# An array, not a bool: a lambda captures simple values by copy.
 	var finished: Array[bool] = [false]
 	var body: Callable = func() -> void:
 		await test.call(method_name)
@@ -89,12 +89,12 @@ func _run_test(script: GDScript, path: String, method_name: String) -> void:
 	var deadline: int = Time.get_ticks_msec() + _timeout_ms
 	while not finished[0] and Time.get_ticks_msec() < deadline:
 		await _tree.process_frame
-	# Отложенные вызовы (call_deferred, queue_free) выполняются в конце кадра, пока экземпляр теста ещё жив.
+	# Deferred calls (call_deferred, queue_free) run at the end of the frame, while the test instance is still alive.
 	await _tree.process_frame
 	var problems: PackedStringArray = test.failures.duplicate()
 	problems.append_array(_errors.take())
 	if not finished[0]:
-		problems.append("тест не завершился за %d мс" % _timeout_ms)
+		problems.append("test did not finish within %d ms" % _timeout_ms)
 	_report("%s :: %s" % [path, method_name], problems)
 
 

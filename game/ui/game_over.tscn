@@ -26,12 +26,12 @@ alignment = 1
 
 [node name="Title" type="Label" parent="Lines"]
 layout_mode = 2
-text = "База уничтожена"
+text = "Base destroyed"
 label_settings = SubResource("title")
 horizontal_alignment = 1
 
 [node name="Hint" type="Label" parent="Lines"]
 layout_mode = 2
-text = "R: начать заново"
+text = "Press R to restart"
 label_settings = SubResource("hint")
 horizontal_alignment = 1

@@ -1,65 +1,65 @@
-# Архитектура
+# Architecture
 
-## Технологии
-Godot 4.8 stable, обычная версия без Mono, и GDScript с типами. Рендерер Mobile: рассчитан на мобильные GPU, один и тот же на macOS и iOS (на iOS ещё не проверяли). Одного источника света с тенью ему достаточно.
+## Technology
+Godot 4.8 stable, the standard build without Mono, and typed GDScript. The Mobile renderer is designed for mobile GPUs and is the same on macOS and iOS (not tested on iOS yet). It is sufficient for a single light with a shadow.
 
-## Слои
+## Layers
 ```
-источники команд -> core (симуляция) -> события -> view / audio / ui
+command sources -> core (simulation) -> events -> view / audio / ui
 ```
-- **core**: правила, поле, танки, снаряды, волны, счёт. Не знает об узлах сцены, графике, звуке и клавиатуре. Фиксированный шаг 60 тиков в секунду, случайность через seed. Тестируется без окна.
-- **Источник команд**: выдаёт танку направление и выстрел на каждый тик. Реализации: клавиатура, геймпад, компьютер, позже сенсорный экран. Второй игрок добавляется новым источником, core не меняется.
-- **view, audio, ui**: читают состояние и события, правила не меняют.
+- **core**: rules, field, tanks, bullets, waves, score. Knows nothing about scene nodes, graphics, sound or the keyboard. Fixed step of 60 ticks per second, randomness through a seed. Tested without a window.
+- **Command source**: gives a tank its direction and shot for each tick. Implementations: keyboard, gamepad, computer, later a touch screen. A second player is added as a new source, core does not change.
+- **view, audio, ui**: read the state and events, never change the rules.
 
-Игроки хранятся списком. Враги и компьютерный напарник используют один и тот же интерфейс команд.
+Players are stored in a list. Enemies and a computer ally use the same command interface.
 
-## Папки
+## Folders
 ```
 project.godot
 game/
-  core/      правила и симуляция
-  input/     источники команд
-  audio/     воспроизведение по событиям
-  view/      3D-представление, камера
-  ui/        меню, счёт
-  data/      баланс и карты
+  core/      rules and simulation
+  input/     command sources
+  audio/     event-driven playback
+  view/      3D presentation, camera
+  ui/        menu, score
+  data/      balance and maps
   assets/    models, materials, vfx, environment, ui, audio, themes
-tests/       автоматические тесты
-tools/       art, audio: генераторы ресурсов
+tests/       automated tests
+tools/       art, audio: asset generators
 docs/
 ```
-Папки создаются вместе с первым содержимым.
+Folders are created together with their first content.
 
-## Соглашения
-- Начало координат в левом верхнем углу поля, столбцы идут по +X, строки по +Z.
-- Клетка 1 × 1 м. Ось Y вверх, «вперёд» у моделей −Z, точка привязки в центре основания.
-- Карта: ресурс Godot в текстовом формате, `game/data/stages/stage_01.tres`. Такие ресурсы попадают в сборку без отдельной настройки экспорта, обычные `.txt` нет.
-- Поле карты `rows`: 26 строк по 26 символов, один символ на полклетки (`B` кирпич, `S` сталь, `W` вода, `F` лес, `I` лёд, `E` база, `.` пусто). База занимает блок 2 × 2. Точки появления лежат в том же ресурсе: списки `enemy_spawns` и `player_spawns`, левый верхний угол танка в полуклетках (столбец, строка). Загрузчик отклоняет карту с неверным размером или символом, без единственной базы 2 × 2, без точек появления врагов или игроков, с точкой вне поля, занятой или пересекающейся с другой. Лес и лёд точку не занимают.
-- Координаты в core целые: клетка = 256 долей, скорости в долях за тик. Поэтому результат не зависит от округления. Плавность между тиками даёт встроенная интерполяция физики Godot, узлы двигаются только в `_physics_process`.
-- Событие core: `GameEvent` с типом из списка ниже, список последнего тика лежит в `Simulation.events`. Типы добавляются вместе с механикой.
-- Файлы `*.import` и `*.uid` из `game/` коммитятся, `*.uid` из `tests/` тоже. В `docs/` и `tools/` лежит `.gdignore`, чтобы Godot их не импортировал.
-- Файлы и переменные `snake_case`, классы `PascalCase`.
+## Conventions
+- The origin is the top left corner of the field, columns run along +X, rows along +Z.
+- A tile is 1 × 1 m. Y is up, models face −Z, the pivot is at the center of the bottom.
+- A map is a Godot resource in text format, `game/data/stages/stage_01.tres`. Such resources are included in a build without extra export settings, plain `.txt` files are not.
+- The map field `rows` has 26 rows of 26 characters, one per half tile (`B` brick, `S` steel, `W` water, `F` forest, `I` ice, `E` base, `.` empty). The base takes up a 2 × 2 block. Spawn points are in the same resource: the lists `enemy_spawns` and `player_spawns` hold the top left corner of the tank in half tiles (column, row). The loader rejects a map with a wrong size or character, without exactly one 2 × 2 base, without enemy or player spawn points, or with a point that is off the field, blocked or overlapping another one. Forest and ice do not block a point.
+- Coordinates in core are integers: a tile is 256 units, speeds are in units per tick. The result therefore does not depend on rounding. Smooth motion between ticks comes from Godot's built-in physics interpolation, and nodes move only in `_physics_process`.
+- A core event is a `GameEvent` with a type from the list below. The events of the last tick are in `Simulation.events`. Types are added together with the mechanics.
+- `*.import` and `*.uid` files from `game/` are committed, and so are `*.uid` files from `tests/`. `docs/` and `tools/` contain a `.gdignore` so that Godot does not import them.
+- Files and variables use `snake_case`, classes use `PascalCase`.
 
-## Ресурсы
-- Модели `.glb`, эффекты `.wav`, музыка `.ogg`. Имена: `tank_player_0.glb`, `sfx_shot_player.wav`, `mus_stage_start.ogg`.
-- Набор оформления в `game/assets/themes/` хранит ссылки на модели, материалы и окружение. `view` обращается только к нему. Это ресурс `VisualTheme`, в его полях сцены (`.glb` подходит): местность рисуется через MultiMesh, из её сцен берутся только меши. Сейчас подключена заглушка `game/assets/themes/placeholder/`.
-- Свет и камеру дизайнер делает отдельными сценами в `game/assets/environment/`, тему интерфейса в `game/assets/ui/`. Подключает их разработчик.
-- События core для звука и эффектов: `tank_spawned`, `tank_hit`, `tank_destroyed`, `shot_fired`, `bullet_hit` (с типом местности), `bonus_spawned`, `bonus_taken`, `life_gained`, `base_destroyed`, `stage_started`, `stage_won`, `game_over`.
+## Assets
+- Models are `.glb`, effects `.wav`, music `.ogg`. Names: `tank_player_0.glb`, `sfx_shot_player.wav`, `mus_stage_start.ogg`.
+- A visual theme in `game/assets/themes/` holds references to models, materials and the environment. `view` uses nothing else. It is a `VisualTheme` resource whose fields are scenes (a `.glb` works): terrain is drawn through MultiMesh, and only meshes are taken from its scenes. The placeholder theme `game/assets/themes/placeholder/` is connected for now.
+- The designer makes light and camera as separate scenes in `game/assets/environment/` and the interface theme in `game/assets/ui/`. The developer connects them.
+- Core events for sound and effects: `tank_spawned`, `tank_hit`, `tank_destroyed`, `shot_fired`, `bullet_hit` (with the terrain type), `bonus_spawned`, `bonus_taken`, `life_gained`, `base_destroyed`, `stage_started`, `stage_won`, `game_over`.
 
-## Тесты
-Свой небольшой запускатель без внешних аддонов. Команда из любого каталога:
+## Tests
+Our own small runner without external add-ons. The command works from any folder:
 ```
 tools/test.sh
 ```
-Она импортирует изменения и запускает `tests/run_tests.gd`. Godot ищет `tools/godot.sh`: переменная `GODOT`, затем `PATH`, затем `/Applications/Godot.app`.
+It imports changes and runs `tests/run_tests.gd`. Godot is located by `tools/godot.sh`: the `GODOT` variable, then `PATH`, then `/Applications/Godot.app`.
 
-- Перед тестами загружаются все `.gd` из `game/`: ошибка разбора ловится и в скрипте, который не нужен ни одному тесту. Нетипизированное объявление считается ошибкой.
-- Тесты лежат в `tests/**/test_*.gd`, наследуют `res://tests/support/base_test.gd` и проверяют через `check` и `check_eq`. Каждый метод `test_*` получает новый экземпляр и может использовать `await`.
-- Код выхода не 0: проваленная проверка, ошибка загрузки или разбора, любая ошибка движка или скрипта во время теста (в том числе `push_error`), `await` дольше 10 секунд, преждевременный выход, файл `test_*.gd` без методов `test_*`, ноль найденных тестов.
-- Не обнаруживаются: ошибки выполнения в `_ready()` скриптов автозагрузки (autoload), их запуск опережает тесты; бесконечный цикл без `await` (процесс зависнет), утечки, о которых Godot сообщает при выходе, и предупреждения.
+- All `.gd` files in `game/` are loaded before the tests, so a parse error is caught even in a script that no test needs. An untyped declaration counts as an error.
+- Tests live in `tests/**/test_*.gd`, extend `res://tests/support/base_test.gd` and use `check` and `check_eq`. Each `test_*` method gets a new instance and may use `await`.
+- The exit code is not 0 on: a failed check, a load or parse error, any engine or script error during a test (including `push_error`), an `await` longer than 10 seconds, an early exit, a `test_*.gd` file without `test_*` methods, no tests found.
+- Not detected: runtime errors in `_ready()` of autoload scripts, because they run before the tests; an infinite loop without `await` (the process hangs); leaks that Godot reports on exit; warnings.
 
-## Задел под iOS
-- Только альбомная ориентация, в обе стороны (sensor landscape). Кадр рассчитан на пропорции от 4:3, минимальное окно на Mac 960 × 720. Если окно вытянуто по высоте, камера сохраняет ширину кадра 4:3, и поле остаётся видно целиком.
-- Интерфейс учитывает безопасные зоны и разные пропорции экрана.
-- Нет обязательных действий, доступных только с клавиатуры.
-- Цель 60 кадров в секунду, без тяжёлых экранных эффектов.
+## Preparing for iOS
+- Landscape orientation only, both ways (sensor landscape). The view is designed for aspect ratios from 4:3, the minimum window on a Mac is 960 × 720. If the window is taller than that, the camera keeps the 4:3 frame width and the whole field stays visible.
+- The interface respects safe areas and different aspect ratios.
+- No required action is available only from the keyboard.
+- The target is 60 frames per second, without heavy screen effects.
