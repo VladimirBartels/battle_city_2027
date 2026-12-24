@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the models of the diorama theme: .glb files, their scenes and the wood texture.
+"""Generates the models and effects of the diorama theme: .glb files, their scenes and the wood texture.
 
     python3 tools/art/build.py
 
@@ -13,6 +13,8 @@ import random
 import struct
 import zlib
 
+import bonuses
+import effects
 import scenery
 import tanks
 from mesh_kit import write_glb
@@ -23,8 +25,9 @@ PAINT, GLOW = "toy_paint.tres", "glow.tres"
 MATERIALS = {
     "Brick": "brick.tres", "Steel": "steel.tres", "Water": "water.tres", "Ice": "ice.tres", "Tree": "forest.tres",
     "Glow": GLOW, "Ground": "ground.tres", "Wood": "wood.tres", "Brass": "steel.tres",
+    "Burst": "burst.tres", "Plates": "burst.tres", "Outline": "burst.tres", "Stand": "burst.tres", "Bubble": "protection.tres",
 }
-NO_SHADOW = {"Water", "Ice", "Glow", "Ground"}
+NO_SHADOW = {"Water", "Ice", "Glow", "Ground", "Burst", "Plates", "Outline", "Stand", "Bubble", "Frost"}
 MODEL_IMPORT = """[remap]
 
 importer="scene"
@@ -81,10 +84,27 @@ def write_import(path, template):
         target.write_text(template % ("uid://" + text, resource_path(path)))
 
 
-def write_scene(model, meshes):
+def animation(length, tracks, loop=False):
+    """Sub-resources with one animation. `tracks`: property path -> {time: value as Godot text}."""
+    lines = ['\n[sub_resource type="Animation" id="animation"]', 'resource_name = "play"', "length = %s" % length]
+    if loop:
+        lines.append("loop_mode = 1")
+    for i, (path, keys) in enumerate(tracks.items()):
+        head = "tracks/%d/" % i
+        lines += [head + 'type = "value"', head + "imported = false", head + "enabled = true", head + 'path = NodePath("%s")' % path,
+                  head + "interp = 1", head + "loop_wrap = true", head + "keys = {",
+                  '"times": PackedFloat32Array(%s),' % ", ".join("%g" % t for t in keys),
+                  '"transitions": PackedFloat32Array(%s),' % ", ".join("1" for _ in keys),
+                  '"update": 0,', '"values": [%s]' % ", ".join(keys.values()), "}"]
+    return lines + ['\n[sub_resource type="AnimationLibrary" id="library"]', "_data = {", '&"play": SubResource("animation")', "}"]
+
+
+def write_scene(model, meshes, motion=None, in_physics=False, box=None):
+    """`motion`: result of `animation`, played at once. `in_physics`: it moves nodes, which must happen in physics ticks."""
     used = sorted({MATERIALS.get(name, PAINT) for name in meshes})
     lines = ["[gd_scene format=3]\n", '[ext_resource type="PackedScene" path="%s" id="model"]' % resource_path(model)]
     lines += ['[ext_resource type="Material" path="res://game/assets/materials/%s" id="%s"]' % (m, m.split(".")[0]) for m in used]
+    lines += motion or []
     title = "".join(word.capitalize() for word in model.stem.split("_"))
     lines.append('\n[node name="%s" instance=ExtResource("model")]' % title)
     for index, name in enumerate(meshes):
@@ -92,6 +112,13 @@ def write_scene(model, meshes):
         lines.append('material_override = ExtResource("%s")' % MATERIALS.get(name, PAINT).split(".")[0])
         if name in NO_SHADOW:
             lines.append("cast_shadow = 0")
+        if box and name == "Burst":
+            # The shader moves the pieces far from their places in the mesh.
+            lines.append("custom_aabb = AABB(%g, 0, %g, %g, %g, %g)" % (-box[0], -box[0], 2 * box[0], box[1], 2 * box[0]))
+            lines.append("instance_shader_parameters/progress = 0.0")
+    if motion:
+        lines += ['\n[node name="AnimationPlayer" type="AnimationPlayer" parent="."]', 'libraries = {\n&"": SubResource("library")\n}',
+                  'autoplay = &"play"'] + (["callback_mode_process = 0"] if in_physics else [])
     model.with_suffix(".tscn").write_text("\n".join(lines) + "\n")
 
 
@@ -116,6 +143,37 @@ def write_wood(path, size=512):
     write_import(path, TEXTURE_IMPORT)
 
 
+def write_effects(folder):
+    folder.mkdir(parents=True, exist_ok=True)
+
+    def write(name, meshes, *scene):
+        path = folder / (name + ".glb")
+        write_glb(path, meshes)
+        write_import(path, MODEL_IMPORT)
+        write_scene(path, meshes, *scene)
+        report(name, meshes)
+
+    for name, (make, seconds, reach, height) in effects.ALL.items():
+        play = animation(seconds, {"Burst:instance_shader_parameters/progress": {0: "0.0", seconds: "1.0"}})
+        write(name, make(), play, False, (reach, height))
+    turn = {t * 4 / 4: "Vector3(0, %g, 0)" % (t * math.tau / 4) for t in range(5)}
+    write("protection", effects.protection(), animation(4, {"Plates:rotation": turn}, True), True)
+    write("frozen", effects.frozen())
+
+
+def bonus_motion():
+    """The figure swings and floats, its two meshes together. It never turns edge-on."""
+    steps, seconds = 16, 2.4
+    wave = lambda k: math.sin(k * math.tau / steps)
+    turn = {seconds * k / steps: "Vector3(0, %.4f, 0)" % (0.38 * wave(k)) for k in range(steps + 1)}
+    rise = {seconds * k / steps: "Vector3(0, %.4f, 0)" % (0.045 * wave(2 * k)) for k in range(steps + 1)}
+    return animation(seconds, {"%s:%s" % (n, p): keys for n in ("Body", "Outline") for p, keys in (("rotation", turn), ("position", rise))}, True)
+
+
+def report(name, meshes):
+    print("%-24s %5d triangles" % (name, sum(len(m.triangles) for m in meshes.values())))
+
+
 def main():
     models, environment = ASSETS / "models", ASSETS / "environment"
     models.mkdir(parents=True, exist_ok=True)
@@ -126,7 +184,14 @@ def main():
         write_glb(path, meshes)
         write_import(path, MODEL_IMPORT)
         write_scene(path, meshes)
-        print("%-24s %5d triangles" % (name, sum(len(m.triangles) for m in meshes.values())))
+        report(name, meshes)
+    for name, make in bonuses.ALL.items():
+        meshes, path = make(), models / (name + ".glb")
+        write_glb(path, meshes)
+        write_import(path, MODEL_IMPORT)
+        write_scene(path, meshes, bonus_motion(), True)
+        report(name, meshes)
+    write_effects(ASSETS / "vfx")
     write_wood(environment / "wood.png")
 
 

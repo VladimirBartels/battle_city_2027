@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://game/assets/materials/overlay.gdshader" id="shader"]
+
+[resource]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.05, 0.4, 1, 1)
+shader_parameter/top_color = Color(0.1, 0.5, 1, 1)
+shader_parameter/light = 1.7
+shader_parameter/cover = 0.0
+shader_parameter/edge_cover = 1.0
+shader_parameter/edge_power = 2.2

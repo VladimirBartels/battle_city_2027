@@ -87,6 +87,8 @@ class Mesh:
         self.points, self.normals, self.colors, self.uvs, self.triangles = [], [], [], [], []
         self.parts = []
         self.unshaded = set()
+        # Effects only: eight more numbers and a second UV set per vertex, see effects.py.
+        self.motion = []
 
     def add(self, points, normals, triangles, color, at=(0, 0, 0), turn=None, uv=(0.0, 0.0), solid=True):
         first = len(self.points)
@@ -163,6 +165,48 @@ class Mesh:
         """Cylinder along -Z from z = start to z = end (end < start)."""
         self.prism(circle(radius, sides), 0.0, start - end, bevel, color, top=(top, top), at=(x, y, start), turn=rot(-90), **options)
 
+    def lathe(self, profile, color, sides=16, at=(0, 0, 0), turn=None, solid=True):
+        """Smooth body of revolution around Y. `profile`: (radius, y) from the bottom up."""
+        points, normals, triangles = [], [], []
+        for k, (r, y) in enumerate(profile):
+            a, b = profile[max(k - 1, 0)], profile[min(k + 1, len(profile) - 1)]
+            for i in range(sides):
+                c, s = math.cos(i * math.tau / sides), math.sin(i * math.tau / sides)
+                points.append((r * c, y, r * s))
+                normals.append(_norm(((b[1] - a[1]) * c, a[0] - b[0], (b[1] - a[1]) * s)))
+        for k in range(len(profile) - 1):
+            for i in range(sides):
+                a, b = k * sides + i, k * sides + (i + 1) % sides
+                triangles += [(a, b, b + sides), (a, b + sides, a + sides)]
+        self.add(points, normals, triangles, color, at, turn, solid=solid)
+
+    def arc(self, r0, r1, y0, y1, a0, a1, color, steps=8, **options):
+        """Curved bar around Y between two angles in degrees. A full circle has no end faces."""
+        full = a1 - a0 >= 360
+        spots = [math.radians(a0 + (a1 - a0) * i / steps) for i in range(steps + 1)]
+        section = [(r0, y0), (r1, y0), (r1, y1), (r0, y1)]
+        points, normals, triangles = [], [], []
+        for k, side in enumerate(((0, -1), (1, 0), (0, 1), (-1, 0))):
+            first = len(points)
+            for a in spots:
+                for r, y in (section[k], section[(k + 1) % 4]):
+                    points.append((r * math.cos(a), y, r * math.sin(a)))
+                    normals.append((side[0] * math.cos(a), side[1], side[0] * math.sin(a)))
+            for i in range(first, first + 2 * steps, 2):
+                triangles += [(i, i + 1, i + 3), (i, i + 3, i + 2)]
+        for a, sign in () if full else ((spots[0], 1), (spots[-1], -1)):
+            first = len(points)
+            points += [(r * math.cos(a), y, r * math.sin(a)) for r, y in section]
+            normals += [(sign * math.sin(a), 0, -sign * math.cos(a))] * 4
+            triangles += [(first, first + 1, first + 2), (first, first + 2, first + 3)]
+        self.add(points, normals, triangles, color, **options)
+
+    def place(self, turn=None, at=(0, 0, 0), scale=1.0):
+        """Moves everything built so far: size, then turn, then place."""
+        turn = turn or rot()
+        self.points = [tuple(c + at[i] for i, c in enumerate(_apply(turn, tuple(scale * c for c in p)))) for p in self.points]
+        self.normals = [_apply(turn, n) for n in self.normals]
+
     def bake_occlusion(self, strength=0.75, reach=0.45, rays=48):
         """Darkens vertices that are blocked by the boxes around other solids or by the ground.
 
@@ -237,7 +281,8 @@ def write_glb(path, meshes):
         for triangle in mesh.triangles:
             for i in triangle:
                 key = (tuple(round(c, 5) + 0.0 for c in mesh.points[i]), tuple(round(c, 4) + 0.0 for c in mesh.normals[i]),
-                       tuple(round(65535 * _linear(c)) for c in mesh.colors[i]), tuple(round(c, 5) + 0.0 for c in mesh.uvs[i]))
+                       tuple(round(65535 * _linear(c)) for c in mesh.colors[i]), tuple(round(c, 5) + 0.0 for c in mesh.uvs[i]),
+                       tuple(round(c, 5) + 0.0 for c in mesh.motion[i]) if mesh.motion else ())
                 if key not in lookup:
                     lookup[key] = len(order)
                     order.append(key)
@@ -252,6 +297,11 @@ def write_glb(path, meshes):
             "COLOR_0": store(b"".join(struct.pack("<4H", *k[2], 65535) for k in order), 5123, "VEC4", count, 34962, normalized=True),
             "TEXCOORD_0": store(pack(3, 2, "f"), 5126, "VEC2", count, 34962),
         }
+        if mesh.motion:
+            # Godot reads sets 2 and 3 as CUSTOM0, 4 and 5 as CUSTOM1.
+            for k in range(5):
+                attributes["TEXCOORD_%d" % (k + 1)] = store(
+                    b"".join(struct.pack("<2f", *key[4][2 * k:2 * k + 2]) for key in order), 5126, "VEC2", count, 34962)
         index = store(struct.pack("<%dH" % len(indices), *indices), 5123, "SCALAR", len(indices), 34963)
         items.append({"name": name, "primitives": [{"attributes": attributes, "indices": index, "material": 0}]})
         nodes.append({"name": name, "mesh": len(items) - 1})
