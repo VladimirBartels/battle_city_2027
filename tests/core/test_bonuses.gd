@@ -65,6 +65,24 @@ func test_next_flashing_enemy_removes_old_bonus() -> void:
 		simulation.tanks.erase(_enemies()[0])
 
 
+func test_new_bonus_survives_flashing_arrival_in_same_tick() -> void:
+	balance.enemy_limit = 1
+	balance.enemy_interval = 1
+	balance.flashing_enemies = [1, 2, 3]
+	# With this seed no bonus appears right at the player.
+	_start_seeded(2, 1)
+	wait(1)
+	# The first time there is no bonus on the field, the second time an old one is replaced.
+	for number: int in [2, 3]:
+		var old: Bonus = simulation.bonus
+		aim_at(_enemies()[0])
+		wait(1)
+		check(_enemies()[0].is_flashing, "flashing enemy %d arrives" % number)
+		check_eq(events_of(GameEvent.Type.BONUS_SPAWNED).size(), 1, "in the tick of the new bonus")
+		check(events_of(GameEvent.Type.BONUS_TAKEN).is_empty(), "nobody takes it")
+		check(simulation.bonus != null and simulation.bonus != old, "the new bonus stays")
+
+
 func test_two_flashing_hits_leave_one_bonus() -> void:
 	start(Vector2i(0, 24) * HALF, Direction.UP)
 	var first: Tank = _add_flashing(PLACE)
@@ -424,6 +442,39 @@ func test_shovel_end_restores_steel_shot_away() -> void:
 	simulation.field.fill(Vector2i(12, 23), Field.Terrain.EMPTY)
 	wait(balance.shovel_time)
 	check_eq(_wall_cells(), _wall_of("B"), "intact brick everywhere")
+
+
+func test_wall_is_rebuilt_under_bonus() -> void:
+	stage = load(REAL_STAGE)
+	var spawn: Vector2i = stage.player_spawns[0] * HALF
+	var ring: Rect2i = Rect2i(11 * HALF, 23 * HALF, 4 * HALF, 3 * HALF)
+	var tested: int = 0
+	start(spawn, Direction.UP)
+	# Every place a bonus can have when the whole steel wall is shot away.
+	for place: Vector2i in simulation.wall:
+		simulation.field.fill(place, Field.Terrain.EMPTY)
+	for place: Vector2i in Bonus.find_places(simulation.field, [spawn]):
+		if not Rect2i(place, Vector2i.ONE * TILE).intersects(ring):
+			continue
+		tested += 1
+		var tank: Tank = start(Vector2i.ZERO, Direction.UP)
+		for half_tile: Vector2i in simulation.wall:
+			simulation.field.fill(half_tile, Field.Terrain.EMPTY)
+		_put_bonus(Bonus.Type.STAR, place)
+		simulation.steel_wall_left = 1
+		wait(1)
+		check_eq(_wall_cells(), _wall_of("B"), "the wall is complete, bonus at %s" % place)
+		check(simulation.bonus != null and simulation.bonus.position == place, "the bonus stays at %s" % place)
+		# From outside, without a shot at the wall.
+		var touching: Array[Vector2i] = Bonus.find_places(simulation.field, [spawn]).filter(
+			func(other: Vector2i) -> bool: return Rect2i(other, Vector2i.ONE * TILE).intersects(simulation.bonus.rect())
+		)
+		check(not touching.is_empty(), "it can be reached at %s" % place)
+		if not touching.is_empty():
+			tank.position = touching[0]
+			wait(1)
+			check_eq(tank.stars, 1, "and taken at %s" % place)
+	check_eq(tested, 9, "five places above the base and two on each side")
 
 
 func test_shovel_leaves_other_terrain_alone() -> void:

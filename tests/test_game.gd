@@ -120,7 +120,11 @@ func test_battle_repeats_from_its_seed() -> void:
 		main.call("_physics_process", 0.0)
 		again.tick(commands.next_commands())
 		if tick == 20:
-			check(again.bonus != null, "there is a bonus")
+			# Not `again.bonus`: it may appear right at the player and be taken in the same tick.
+			check(
+				again.events.any(func(event: GameEvent) -> bool: return event.type == GameEvent.Type.BONUS_SPAWNED),
+				"there is a bonus"
+			)
 	check_eq(CoreTest.snapshot(main.simulation), CoreTest.snapshot(again), "the same battle")
 	await _close()
 
