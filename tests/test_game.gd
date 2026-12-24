@@ -70,6 +70,11 @@ func test_battle_runs_and_restarts() -> void:
 	var origin: Vector2i = first.tanks[1].position
 	await _wait_ticks(20)
 	check(first.tanks[1].position != origin, "it drives by itself")
+	_check_hud("Lives: 3", "Enemies: 20", "during the battle")
+	first.players[0].lives = 2
+	first.tanks.remove_at(1)
+	await _wait_ticks(2)
+	_check_hud("Lives: 2", "Enemies: 19", "after a lost life and a destroyed enemy")
 	first.field.base_alive = false
 	await _wait_ticks(2)
 	check_eq(first.state, Simulation.State.GAME_OVER, "defeat")
@@ -80,7 +85,13 @@ func test_battle_runs_and_restarts() -> void:
 	check_eq(main.simulation.players[0].lives, 3, "all lives are back")
 	check_eq(main.simulation.enemies_left(), 20, "all enemies are back")
 	check_eq(main.simulation.state, Simulation.State.PLAYING, "in progress")
+	_check_hud("Lives: 3", "Enemies: 20", "after the restart")
 	await _close()
+
+
+func _check_hud(lives: String, enemies: String, title: String) -> void:
+	check_eq((main.get_node("Hud/Lives") as Label).text, lives, "lives " + title)
+	check_eq((main.get_node("Hud/Enemies") as Label).text, enemies, "enemies " + title)
 
 
 func _open(peaceful: bool = true) -> void:

@@ -130,6 +130,39 @@ func test_keeps_shooting_at_brick_for_set_time() -> void:
 		check(enemy.position != Vector2i(10, 10) * HALF, "gives up in the end, attempt %d" % attempt)
 
 
+func test_stays_and_shoots_at_player_in_front() -> void:
+	_no_random_turns()
+	balance.enemy_behavior.min_hold_time = 60
+	balance.enemy_behavior.max_hold_time = 60
+	balance.enemy_behavior.min_shot_interval = 20
+	balance.enemy_behavior.max_shot_interval = 20
+	for attempt: int in 20:
+		var player: Tank = start(Vector2i(10, 12) * HALF, Direction.LEFT)
+		player.protection_left = 1000
+		var enemy: Tank = add_enemy(Vector2i(10, 10) * HALF, Direction.DOWN)
+		_open(attempt)
+		var hits: int = 0
+		for tick: int in 60:
+			_step()
+			hits += surfaces(events_of(GameEvent.Type.BULLET_HIT)).count(GameEvent.Surface.TANK)
+			if enemy.direction != Direction.DOWN:
+				check(false, "turned away in tick %d, attempt %d" % [tick, attempt])
+				break
+		check_eq(enemy.position, Vector2i(10, 10) * HALF, "stays, attempt %d" % attempt)
+		check_eq(hits, 3, "shots at the player, attempt %d" % attempt)
+
+
+func test_turns_at_once_from_enemy_in_front() -> void:
+	_no_random_turns()
+	for attempt: int in 20:
+		start(Vector2i(0, 24) * HALF, Direction.UP)
+		var enemy: Tank = add_enemy(Vector2i(10, 10) * HALF, Direction.DOWN)
+		add_enemy(Vector2i(10, 12) * HALF, Direction.LEFT)
+		_open(attempt)
+		_step()
+		check(enemy.direction != Direction.DOWN, "turns in the first tick, attempt %d" % attempt)
+
+
 func test_what_counts_as_breakable() -> void:
 	# The layer above the tank, two half tiles.
 	for row: Array in [["BB", true], ["B.", true], [".B", true], ["BS", false], ["BW", false], ["SS", false], ["..", false], ["FI", false]]:
