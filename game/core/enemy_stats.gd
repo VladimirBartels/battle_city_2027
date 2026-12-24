@@ -1,0 +1,11 @@
+class_name EnemyStats
+extends Resource
+## Balance numbers of one enemy type. Units are the same as in `Balance`.
+
+@export var speed: int
+@export var bullet_speed: int
+@export var bullet_limit: int
+## Depth of the removed brick strip, in cells.
+@export var brick_depth: int
+## Hits needed to destroy the tank.
+@export var hits: int

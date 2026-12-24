@@ -5,7 +5,8 @@
 [ext_resource type="Script" path="res://game/view/game_view.gd" id="view_script"]
 [ext_resource type="Resource" path="res://game/assets/themes/placeholder/placeholder.tres" id="theme"]
 [ext_resource type="Resource" path="res://game/data/balance.tres" id="balance"]
-[ext_resource type="PackedScene" path="res://game/ui/game_over.tscn" id="game_over"]
+[ext_resource type="PackedScene" path="res://game/ui/hud.tscn" id="hud"]
+[ext_resource type="PackedScene" path="res://game/ui/outcome.tscn" id="outcome"]
 
 [sub_resource type="Environment" id="environment"]
 background_mode = 1
@@ -71,4 +72,6 @@ mesh = SubResource("field_mesh")
 script = ExtResource("view_script")
 theme = ExtResource("theme")
 
-[node name="GameOver" parent="." instance=ExtResource("game_over")]
+[node name="Hud" parent="." instance=ExtResource("hud")]
+
+[node name="Outcome" parent="." instance=ExtResource("outcome")]

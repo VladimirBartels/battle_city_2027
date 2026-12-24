@@ -3,7 +3,9 @@
 - [x] **0. Preparation**: agents, rules, architecture, style samples
 - [x] **1. Skeleton**: Godot 4.8, empty project, test runner. Done when the project opens, a sample test passes and a deliberately broken one fails
 - [x] **2. Playable prototype** with simple shapes: map, movement, shooting, destruction, base
-- [ ] **3. Full loop**: 4 enemy types, waves, bonuses, lives, score, victory and defeat
+- [ ] **3. Full loop**
+  - [x] 4 enemy types, waves, lives, victory and defeat
+  - [ ] bonuses and score
 - [ ] **4. Graphics** in style A (diorama)
 - [ ] **5. Sound and music**
 - [ ] **6. Polish**: menu, balance, macOS build (needs export templates, 1.35 GB)

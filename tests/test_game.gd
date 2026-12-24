@@ -27,8 +27,9 @@ func test_play_lose_and_restart() -> void:
 	await _open()
 	var view: GameView = main.get_node("View")
 	var origin_nodes: int = view.get_child_count()
-	var game_over: CanvasLayer = main.get_node("GameOver")
+	var outcome: CanvasLayer = main.get_node("Outcome")
 	var first: Simulation = main.simulation
+	var first_seed: int = main.battle_seed
 	var origin: Vector2i = first.tanks[0].position
 	var origin_cells: PackedByteArray = first.field.cells.duplicate()
 	check_eq(first.tanks.size(), 1, "one player")
@@ -46,23 +47,48 @@ func test_play_lose_and_restart() -> void:
 	await _wait_ticks(2)
 	check_eq(first.state, Simulation.State.GAME_OVER, "base destroyed through the wall")
 	check(first.field.cells != origin_cells, "brick destroyed")
-	check(game_over.visible, "defeat text is visible")
+	check(outcome.visible, "defeat text is visible")
 
 	_press(KEY_R, true)
 	_press(KEY_R, false)
 	await _wait_ticks(3)
 	check(main.simulation != first, "a new game started")
+	check(main.battle_seed != first_seed, "with a new seed")
 	check_eq(main.simulation.tanks[0].position, origin, "tank is at its start position")
 	check_eq(main.simulation.field.cells, origin_cells, "field is intact")
 	check(main.simulation.field.base_alive, "base is intact")
-	check(not game_over.visible, "text is hidden")
+	check(not outcome.visible, "text is hidden")
 	check_eq(view.get_child_count(), origin_nodes, "nodes of the previous game are removed")
 	await _close()
 
 
-func _open() -> void:
+func test_battle_runs_and_restarts() -> void:
+	await _open(false)
+	await _wait_ticks(5)
+	var first: Simulation = main.simulation
+	check_eq(first.tanks.size(), 2, "the first enemy has arrived")
+	var origin: Vector2i = first.tanks[1].position
+	await _wait_ticks(20)
+	check(first.tanks[1].position != origin, "it drives by itself")
+	first.field.base_alive = false
+	await _wait_ticks(2)
+	check_eq(first.state, Simulation.State.GAME_OVER, "defeat")
+	_press(KEY_R, true)
+	_press(KEY_R, false)
+	await _wait_ticks(3)
+	check(main.simulation != first, "a new battle")
+	check_eq(main.simulation.players[0].lives, 3, "all lives are back")
+	check_eq(main.simulation.enemies_left(), 20, "all enemies are back")
+	check_eq(main.simulation.state, Simulation.State.PLAYING, "in progress")
+	await _close()
+
+
+func _open(peaceful: bool = true) -> void:
 	var packed: PackedScene = load("res://game/main.tscn")
 	main = packed.instantiate()
+	# The seed is new every time, so enemies would make these tests random.
+	main.balance = main.balance.duplicate()
+	main.balance.enemy_limit = 0 if peaceful else 4
 	tree.root.add_child(main)
 	await tree.physics_frame
 

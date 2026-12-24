@@ -3,17 +3,25 @@ extends RefCounted
 ## Tank. Position is the top left corner in tile units.
 
 enum Team { PLAYER, ENEMY }
+## The order matches Stage.ENEMY_SYMBOLS and Balance.enemies.
+enum EnemyType { NONE = -1, BASIC, FAST, RAPID_FIRE, ARMORED }
 
 const MAX_STARS: int = 3
 
 var id: int
 var team: Team
+## NONE for a player.
+var enemy_type: EnemyType = EnemyType.NONE
 var position: Vector2i
 var direction: int
 ## Tile units per tick.
 var speed: int
-## Star level from 0 to MAX_STARS.
+## Star level from 0 to MAX_STARS. Only for players.
 var stars: int = 0
+## Hits until the tank is destroyed.
+var hits_left: int = 1
+## Ticks during which bullets stop at the tank without harm.
+var protection_left: int = 0
 ## Whether there was a movement command in the last tick.
 var is_driving: bool = false
 ## Remaining slide distance on ice.

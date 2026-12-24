@@ -71,6 +71,25 @@ func free_distance(position: Vector2i, direction: int, distance: int) -> int:
 	return distance
 
 
+## Whether a bullet can help a tank that stands right before an obstacle: only brick or the base is in its way.
+func is_breakable_ahead(position: Vector2i, direction: int) -> bool:
+	var horizontal: bool = Direction.is_horizontal(direction)
+	var side: int = position.y if horizontal else position.x
+	var edge: int = position.x if horizontal else position.y
+	if Direction.is_forward(direction):
+		edge += TILE
+	var layer: int = first_layer(edge, direction)
+	if not has_layer(layer):
+		return false
+	var found: bool = false
+	for lane: int in range(side / CELL, (side + TILE - 1) / CELL + 1):
+		var terrain: Terrain = cells[layer_cell(layer, lane, direction)] as Terrain
+		if terrain == Terrain.STEEL or terrain == Terrain.WATER:
+			return false
+		found = found or terrain == Terrain.BRICK or terrain == Terrain.BASE
+	return found
+
+
 ## Layer that the edge `edge` enters when moving in `direction`.
 static func first_layer(edge: int, direction: int) -> int:
 	return edge / CELL if Direction.is_forward(direction) else (edge + CELL - 1) / CELL - 1

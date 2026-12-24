@@ -26,11 +26,14 @@ Sliding (O): if the center of the tank is on ice and the player releases the dir
 - Destroy 20 enemy tanks and protect the base (C).
 - Defeat: the base is destroyed by any bullet, including the player's own, or the player runs out of lives (K).
 - The base is surrounded by a brick wall half a tile thick (K).
-- If the base and the last enemy are destroyed in the same tick, it is a defeat (O).
+- If the last enemy is destroyed in the same tick as the base or the player's last tank, it is a defeat (O).
 
 ## Enemies
 - Four types (C): basic, fast, rapid-fire, armored (names and roles K). The armored tank takes 4 hits and changes color (number of hits K, color change C).
 - Points per type: 100, 200, 300, 400 (K).
+- What sets the types apart: fast moves faster, rapid-fire has a fast bullet, armored takes more hits (K). All other values are the same as for the basic tank (O).
+- The stage lists its 20 enemies in order of appearance. They use the three spawn points in turn, with a set interval between them (O).
+- Behavior (O): an enemy drives straight and picks a new direction when it is blocked and from time to time at half-tile borders. In front of brick, the base or a player's tank it stays for a while and shoots. The choice is random with a preference for heading towards the base. It shoots at random intervals. The same seed always gives the same battle.
 - Up to 4 enemies on the field at once in a single-player game, three spawn points at the top (K).
 - Tanks number 4, 11 and 18 flash, and hitting one creates a bonus. An old bonus disappears when the next flashing tank appears (C).
 
@@ -54,6 +57,12 @@ Clarifications made during implementation (all O):
 - A slide starts in the tick when the direction is released. The edge of the ice counts as ice.
 - On a 180° turn with both half tiles equally close, the smaller coordinate is used.
 - All tanks turn first, then move in list order.
+- The first enemy arrives in the first tick. If the field was full for longer than the interval, a replacement arrives as soon as an enemy is destroyed.
+- If all spawn points are occupied, the enemy waits. The turn continues from the point that was used.
+- Protection also applies to the player's first tank in a battle. A new enemy can act and be hit at once.
+- A bullet that touches two tanks at the same distance damages both.
+- A bullet of a destroyed tank keeps flying and does not count towards the limit of the player's new tank.
+- A bullet of one player stops at the other player's tank without harm until the rule for allies is decided.
 
 ## Bonuses
 Picking one up gives 500 points (C).
@@ -71,10 +80,11 @@ Duration of the clock, shovel and helmet: O.
 
 ## Lives and score
 - 3 lives at the start (K). An extra one at 20,000 points (C).
+- Any enemy bullet destroys the player's tank and takes a life. After a short delay the player reappears at their spawn point, or waits until it is free (O). The tank in play counts as one of the lives (O).
 - Upgrades are lost on death, and a new tank gets brief protection (K).
 
 ## Our values
-Tank and bullet speeds, spawn interval, enemy behavior probabilities, slide distance and bonus durations: O. All of them live in `game/data/`.
+Tank and bullet speeds, spawn interval, respawn delay, length of the protection after respawning, enemy behavior probabilities, slide distance and bonus durations: O. All of them live in `game/data/`.
 
 ## Second player (later)
 A human or the computer. The rule for hitting an ally will be decided when the mode is added.

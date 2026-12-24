@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="mat_t"]
+albedo_color = Color(0.235, 0.149, 0.212, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="mat_h"]
+albedo_color = Color(0.369, 0.122, 0.306, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="mat_u"]
+albedo_color = Color(0.514, 0.188, 0.427, 1)
+roughness = 0.85
+
+[sub_resource type="BoxMesh" id="mesh_0"]
+material = SubResource("mat_t")
+size = Vector3(0.22, 0.3, 0.98)
+
+[sub_resource type="BoxMesh" id="mesh_1"]
+material = SubResource("mat_t")
+size = Vector3(0.22, 0.3, 0.98)
+
+[sub_resource type="BoxMesh" id="mesh_2"]
+material = SubResource("mat_h")
+size = Vector3(0.94, 0.2, 0.84)
+
+[sub_resource type="CylinderMesh" id="mesh_3"]
+material = SubResource("mat_u")
+top_radius = 0.28
+bottom_radius = 0.33
+height = 0.2
+radial_segments = 16
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh_4"]
+material = SubResource("mat_h")
+top_radius = 0.15
+bottom_radius = 0.15
+height = 0.1
+radial_segments = 16
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh_5"]
+material = SubResource("mat_u")
+top_radius = 0.09
+bottom_radius = 0.09
+height = 0.42
+radial_segments = 16
+rings = 1
+
+[node name="EnemyArmored4" type="Node3D"]
+
+[node name="TrackLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.38, 0.15, 0)
+mesh = SubResource("mesh_0")
+
+[node name="TrackRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 0.15, 0)
+mesh = SubResource("mesh_1")
+
+[node name="Hull" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, 0.02)
+mesh = SubResource("mesh_2")
+
+[node name="Turret" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.58, 0.08)
+mesh = SubResource("mesh_3")
+
+[node name="Hatch" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.73, 0.08)
+mesh = SubResource("mesh_4")
+
+[node name="Barrel" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.58, -0.3)
+mesh = SubResource("mesh_5")
