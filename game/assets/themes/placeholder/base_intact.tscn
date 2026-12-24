@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="mat_0"]
+albedo_color = Color(0.682, 0.733, 0.776, 1)
+roughness = 0.85
+
+[sub_resource type="BoxMesh" id="mesh_0"]
+material = SubResource("mat_0")
+size = Vector3(0.8, 0.2, 0.8)
+
+[sub_resource type="StandardMaterial3D" id="mat_1"]
+albedo_color = Color(0.604, 0.416, 0.259, 1)
+roughness = 0.85
+
+[sub_resource type="CylinderMesh" id="mesh_1"]
+material = SubResource("mat_1")
+top_radius = 0.03
+bottom_radius = 0.03
+height = 0.8
+radial_segments = 16
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="mat_2"]
+albedo_color = Color(0.949, 0.714, 0.196, 1)
+roughness = 0.85
+
+[sub_resource type="BoxMesh" id="mesh_2"]
+material = SubResource("mat_2")
+size = Vector3(0.46, 0.28, 0.04)
+
+[node name="BaseIntact" type="Node3D"]
+
+[node name="Stand" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+mesh = SubResource("mesh_0")
+
+[node name="Pole" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.6, 0)
+mesh = SubResource("mesh_1")
+
+[node name="Flag" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 0.84, 0)
+mesh = SubResource("mesh_2")

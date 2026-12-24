@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="mat_0"]
+albedo_color = Color(0.357, 0.314, 0.282, 1)
+roughness = 0.85
+
+[sub_resource type="BoxMesh" id="mesh_0"]
+material = SubResource("mat_0")
+size = Vector3(0.8, 0.1, 0.8)
+
+[sub_resource type="StandardMaterial3D" id="mat_1"]
+albedo_color = Color(0.478, 0.431, 0.392, 1)
+roughness = 0.85
+
+[sub_resource type="BoxMesh" id="mesh_1"]
+material = SubResource("mat_1")
+size = Vector3(0.3, 0.16, 0.24)
+
+[sub_resource type="BoxMesh" id="mesh_2"]
+material = SubResource("mat_1")
+size = Vector3(0.2, 0.12, 0.26)
+
+[sub_resource type="StandardMaterial3D" id="mat_2"]
+albedo_color = Color(0.851, 0.604, 0.118, 1)
+roughness = 0.85
+
+[sub_resource type="BoxMesh" id="mesh_3"]
+material = SubResource("mat_2")
+size = Vector3(0.4, 0.04, 0.26)
+
+[node name="BaseDestroyed" type="Node3D"]
+
+[node name="Stand" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+mesh = SubResource("mesh_0")
+
+[node name="DebrisA" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 0.18, 0.1)
+mesh = SubResource("mesh_1")
+
+[node name="DebrisB" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.16, -0.15)
+mesh = SubResource("mesh_2")
+
+[node name="FallenFlag" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0.26, 0.12)
+mesh = SubResource("mesh_3")

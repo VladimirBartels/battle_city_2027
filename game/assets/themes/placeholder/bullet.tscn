@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="mat_0"]
+albedo_color = Color(0.29, 0.18, 0.118, 1)
+roughness = 0.85
+
+[sub_resource type="CapsuleMesh" id="mesh_0"]
+material = SubResource("mat_0")
+radius = 0.1
+height = 0.32
+radial_segments = 12
+rings = 4
+
+[node name="Bullet" type="Node3D"]
+
+[node name="Shell" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0.16)
+mesh = SubResource("mesh_0")
