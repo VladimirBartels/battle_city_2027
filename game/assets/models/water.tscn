@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/assets/models/water.glb" id="model"]
+[ext_resource type="Material" path="res://game/assets/materials/water.tres" id="water"]
+
+[node name="Water" instance=ExtResource("model")]
+
+[node name="Water" parent="." index="0"]
+material_override = ExtResource("water")
+cast_shadow = 0

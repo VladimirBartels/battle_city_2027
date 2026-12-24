@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/assets/models/tank_enemy_armored_0.glb" id="model"]
+[ext_resource type="Material" path="res://game/assets/materials/toy_paint.tres" id="toy_paint"]
+
+[node name="TankEnemyArmored0" instance=ExtResource("model")]
+
+[node name="Body" parent="." index="0"]
+material_override = ExtResource("toy_paint")
