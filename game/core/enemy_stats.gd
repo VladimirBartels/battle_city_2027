@@ -9,3 +9,5 @@ extends Resource
 @export var brick_depth: int
 ## Hits needed to destroy the tank.
 @export var hits: int
+## For the player whose bullet destroys the tank.
+@export var points: int

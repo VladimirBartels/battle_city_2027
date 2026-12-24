@@ -34,12 +34,14 @@ func terrain_at(column: int, row: int) -> Terrain:
 
 
 ## Whether a tank with its top left corner at `position` fits there. Other tanks are ignored.
-func is_free(position: Vector2i) -> bool:
+## With `through_brick`, brick does not count as an obstacle.
+func is_free(position: Vector2i, through_brick: bool = false) -> bool:
 	if position.x < 0 or position.y < 0 or position.x > SIZE - TILE or position.y > SIZE - TILE:
 		return false
 	for row: int in range(position.y / CELL, (position.y + TILE - 1) / CELL + 1):
 		for column: int in range(position.x / CELL, (position.x + TILE - 1) / CELL + 1):
-			if _blocks_tank(terrain_at(column, row)):
+			var terrain: Terrain = terrain_at(column, row)
+			if _blocks_tank(terrain) and not (through_brick and terrain == Terrain.BRICK):
 				return false
 	return true
 
@@ -116,11 +118,21 @@ func remove_brick(cell: int) -> void:
 
 ## Steel is removed by whole half tiles.
 func remove_steel(cell: int) -> void:
-	var column: int = cell % GRID & ~1
-	var row: int = cell / GRID & ~1
-	for index: int in [row * GRID + column, row * GRID + column + 1, (row + 1) * GRID + column, (row + 1) * GRID + column + 1]:
+	for index: int in half_tile_cells(Vector2i(cell % GRID, cell / GRID) / 2):
 		if cells[index] == Terrain.STEEL:
 			cells[index] = Terrain.EMPTY
+
+
+## Fills a whole half tile, whatever was there. `place` is in half tiles.
+func fill(place: Vector2i, terrain: Terrain) -> void:
+	for index: int in half_tile_cells(place):
+		cells[index] = terrain
+
+
+## Indices in `cells` of the four cells of a half tile.
+static func half_tile_cells(place: Vector2i) -> PackedInt32Array:
+	var first: int = place.y * 2 * GRID + place.x * 2
+	return [first, first + 1, first + GRID, first + GRID + 1]
 
 
 static func _blocks_tank(terrain: Terrain) -> bool:

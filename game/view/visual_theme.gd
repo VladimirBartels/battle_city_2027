@@ -39,6 +39,28 @@ extends Resource
 @export var explosion_seconds: float
 ## Shown around a tank for as long as it cannot be harmed.
 @export var protection: PackedScene
+## Text that shows points where they are gained: the root is a `Label3D`, `view` sets its text.
+@export var points_popup: PackedScene
+@export var points_popup_seconds: float
+
+@export_group("Bonuses, one tile")
+@export var bonus_star: PackedScene
+@export var bonus_grenade: PackedScene
+@export var bonus_clock: PackedScene
+@export var bonus_shovel: PackedScene
+@export var bonus_tank: PackedScene
+@export var bonus_helmet: PackedScene
+
+## Overlay materials are drawn over all meshes of a tank. Blinking alternates two looks, each lasts for the given time.
+@export_group("Special states")
+## An enemy that brings a bonus alternates its usual look with this overlay.
+@export var flashing_overlay: Material
+@export var flashing_seconds: float
+## Enemies stopped by the clock.
+@export var frozen_overlay: Material
+## The steel wall around the base blinks for this long before it turns into brick.
+@export var wall_warning_seconds: float
+@export var wall_blink_seconds: float
 
 
 func player_tank(stars: int) -> PackedScene:
@@ -51,3 +73,13 @@ func enemy_tank(type: Tank.EnemyType, hits_left: int) -> PackedScene:
 		Tank.EnemyType.RAPID_FIRE: return enemy_rapid_fire
 		Tank.EnemyType.ARMORED: return enemy_armored[hits_left - 1]
 	return enemy_basic
+
+
+func bonus(type: Bonus.Type) -> PackedScene:
+	match type:
+		Bonus.Type.GRENADE: return bonus_grenade
+		Bonus.Type.CLOCK: return bonus_clock
+		Bonus.Type.SHOVEL: return bonus_shovel
+		Bonus.Type.TANK: return bonus_tank
+		Bonus.Type.HELMET: return bonus_helmet
+	return bonus_star

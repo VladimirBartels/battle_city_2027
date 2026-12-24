@@ -26,6 +26,12 @@ static func make_stage() -> Stage:
 	return result
 
 
+static func make_generator(generator_seed: int = 1) -> RandomNumberGenerator:
+	var generator: RandomNumberGenerator = RandomNumberGenerator.new()
+	generator.seed = generator_seed
+	return generator
+
+
 ## Fills a rectangle given in half tiles.
 static func fill(target: Stage, symbol: String, area: Rect2i) -> void:
 	for row: int in range(area.position.y, area.end.y):
@@ -39,7 +45,7 @@ func put(symbol: String, column: int, row: int, width: int = 1, height: int = 1)
 
 ## Creates a simulation and puts the first player at `position` (tile units), without protection.
 func start(position: Vector2i, direction: int, stars: int = 0, player_count: int = 1) -> Tank:
-	simulation = Simulation.new(stage, balance, player_count)
+	simulation = Simulation.new(stage, balance, make_generator(), player_count)
 	var tank: Tank = simulation.tanks[0]
 	tank.position = position
 	tank.direction = direction
@@ -125,14 +131,18 @@ func cells(column: int, row: int, width: int, height: int) -> PackedStringArray:
 static func snapshot(source: Simulation) -> Array:
 	var result: Array = [source.state, source.field.cells.duplicate(), source.field.base_alive, source.enemies_left()]
 	for player: Player in source.players:
-		result.append([player.lives, player.respawn_left])
+		result.append([player.lives, player.respawn_left, player.score, player.has_extra_life])
+	result.append([source.freeze_left, source.steel_wall_left])
+	if source.bonus != null:
+		result.append([source.bonus.id, source.bonus.type, source.bonus.position])
 	for tank: Tank in source.tanks:
 		result.append([tank.id, tank.position, tank.direction, tank.stars, tank.is_driving, tank.slide_left])
 		result.append([tank.team, tank.enemy_type, tank.hits_left, tank.protection_left])
+		result.append([tank.is_flashing, tank.shot_pause_left])
 	for bullet: Bullet in source.bullets:
 		result.append([bullet.id, bullet.owner_id, bullet.position, bullet.direction, bullet.speed])
 	for event: GameEvent in source.events:
-		result.append([event.type, event.position, event.tank_id, event.surface])
+		result.append([event.type, event.position, event.tank_id, event.surface, event.points])
 	return result
 
 
@@ -143,14 +153,22 @@ static func _make_balance() -> Balance:
 	result.start_lives = 3
 	result.respawn_delay = 20
 	result.protection_time = 10
-	# Speed, bullet speed, hits.
-	for values: Array in [[SPEED, SLOW, 1], [SPEED * 2, SLOW, 1], [SPEED, FAST, 1], [SPEED, SLOW, 4]]:
+	result.bonus_points = 500
+	result.extra_life_score = 20000
+	result.flashing_enemies = [4, 11, 18]
+	result.clock_time = 40
+	result.shovel_time = 50
+	result.helmet_time = 30
+	result.shot_pause = 6
+	# Speed, bullet speed, hits, points.
+	for values: Array in [[SPEED, SLOW, 1, 100], [SPEED * 2, SLOW, 1, 200], [SPEED, FAST, 1, 300], [SPEED, SLOW, 4, 400]]:
 		var stats: EnemyStats = EnemyStats.new()
 		stats.speed = values[0]
 		stats.bullet_speed = values[1]
 		stats.bullet_limit = 1
 		stats.brick_depth = 1
 		stats.hits = values[2]
+		stats.points = values[3]
 		result.enemies.append(stats)
 	# No enemies arrive by themselves, a test that needs them raises the limit.
 	result.enemy_limit = 0

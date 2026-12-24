@@ -1,0 +1,71 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="blue"]
+albedo_color = Color(0.25, 0.5, 0.85, 1)
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="red"]
+albedo_color = Color(0.85, 0.2, 0.15, 1)
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="cream"]
+albedo_color = Color(1, 0.965, 0.875, 1)
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="dark"]
+albedo_color = Color(0.2, 0.17, 0.15, 1)
+roughness = 0.6
+
+[sub_resource type="CylinderMesh" id="pad"]
+material = SubResource("blue")
+top_radius = 0.46
+bottom_radius = 0.5
+height = 0.08
+radial_segments = 24
+rings = 1
+
+[sub_resource type="CylinderMesh" id="rim"]
+material = SubResource("red")
+top_radius = 0.32
+bottom_radius = 0.32
+height = 0.1
+radial_segments = 24
+rings = 1
+
+[sub_resource type="CylinderMesh" id="face"]
+material = SubResource("cream")
+top_radius = 0.26
+bottom_radius = 0.26
+height = 0.04
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxMesh" id="minute"]
+material = SubResource("dark")
+size = Vector3(0.05, 0.2, 0.03)
+
+[sub_resource type="BoxMesh" id="hour"]
+material = SubResource("dark")
+size = Vector3(0.15, 0.05, 0.03)
+
+[node name="BonusClock" type="Node3D"]
+
+[node name="Pad" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+mesh = SubResource("pad")
+
+[node name="Rim" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.8192, -0.5736, 0, 0.5736, 0.8192, 0, 0.4, 0)
+mesh = SubResource("rim")
+
+[node name="Face" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.8192, -0.5736, 0, 0.5736, 0.8192, 0, 0.441, 0.0287)
+mesh = SubResource("face")
+
+[node name="Minute" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.5736, 0.8192, 0, -0.8192, 0.5736, 0, 0.5212, -0.025)
+mesh = SubResource("minute")
+
+[node name="Hour" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.5736, 0.8192, 0, -0.8192, 0.5736, 0.065, 0.4696, 0.0488)
+mesh = SubResource("hour")

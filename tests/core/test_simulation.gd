@@ -2,7 +2,7 @@ extends "res://tests/support/core_test.gd"
 
 
 func test_start_events() -> void:
-	simulation = Simulation.new(stage, balance, 2)
+	simulation = Simulation.new(stage, balance, make_generator(), 2)
 	check_eq(events_of(GameEvent.Type.STAGE_STARTED).size(), 1, "stage started")
 	check_eq(events_of(GameEvent.Type.TANK_SPAWNED).size(), 2, "two players spawned")
 
@@ -38,8 +38,8 @@ func test_same_commands_give_same_result() -> void:
 	var real_stage: Stage = load("res://game/data/stages/stage_01.tres")
 	var generator: RandomNumberGenerator = RandomNumberGenerator.new()
 	generator.seed = 2027
-	var first: Simulation = Simulation.new(real_stage, balance, 2)
-	var second: Simulation = Simulation.new(real_stage, balance, 2)
+	var first: Simulation = Simulation.new(real_stage, balance, make_generator(), 2)
+	var second: Simulation = Simulation.new(real_stage, balance, make_generator(), 2)
 	var origin: Array = snapshot(first)
 	var directions: Array[int] = [Direction.UP, Direction.UP]
 	for tick: int in 1500:
@@ -61,7 +61,7 @@ func test_same_commands_give_same_result() -> void:
 			check(false, "tanks overlap in tick %d" % tick)
 			return
 	check(snapshot(first) != origin, "something happened during the run")
-	check_eq(snapshot(Simulation.new(real_stage, balance, 2)), origin, "a new game starts from the initial state")
+	check_eq(snapshot(Simulation.new(real_stage, balance, make_generator(), 2)), origin, "a new game starts from the initial state")
 
 
 func test_enemy_balance_file() -> void:

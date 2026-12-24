@@ -87,7 +87,7 @@ func test_protected_tank_stops_bullets_without_harm() -> void:
 
 func test_new_player_tank_is_protected_for_set_time() -> void:
 	for last_tick: bool in [true, false]:
-		simulation = Simulation.new(stage, balance)
+		simulation = Simulation.new(stage, balance, make_generator())
 		var tank: Tank = simulation.tanks[0]
 		wait(balance.protection_time - (1 if last_tick else 0))
 		aim_at(tank)

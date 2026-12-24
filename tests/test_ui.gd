@@ -7,19 +7,22 @@ func test_hud_shows_lives_and_enemies() -> void:
 	balance.enemy_limit = 4
 	start(Vector2i(0, 24) * HALF, Direction.UP)
 	hud.refresh(simulation)
-	check_eq(_text(hud, "Lives"), "Lives: 3", "lives")
+	check_eq(_text(hud, "Numbers/Lives"), "Lives: 3", "lives")
+	check_eq(_text(hud, "Numbers/Score"), "Score: 0", "score")
 	check_eq(_text(hud, "Enemies"), "Enemies: 20", "enemies")
 	wait(1)
 	aim_at(simulation.players[0].tank)
 	aim_at(simulation.tanks[1])
 	wait(1)
 	hud.refresh(simulation)
-	check_eq(_text(hud, "Lives"), "Lives: 2", "a life lost")
+	check_eq(_text(hud, "Numbers/Lives"), "Lives: 2", "a life lost")
 	check_eq(_text(hud, "Enemies"), "Enemies: 19", "an enemy destroyed")
 	start(Vector2i(0, 24) * HALF, Direction.UP, 0, 2)
 	simulation.players[1].lives = 1
+	simulation.players[1].score = 700
 	hud.refresh(simulation)
-	check_eq(_text(hud, "Lives"), "Lives P1: 3\nLives P2: 1", "two players")
+	check_eq(_text(hud, "Numbers/Lives"), "Lives P1: 3\nLives P2: 1", "two players")
+	check_eq(_text(hud, "Numbers/Score"), "Score P1: 0\nScore P2: 700", "scores of two players")
 	hud.free()
 
 
@@ -29,6 +32,7 @@ func test_outcome_says_why() -> void:
 	outcome.refresh(simulation)
 	check(not outcome.visible, "hidden during the battle")
 	simulation.state = Simulation.State.WON
+	simulation.players[0].score = 1300
 	_check_outcome(outcome, "Victory", "All enemies destroyed")
 	simulation.state = Simulation.State.GAME_OVER
 	_check_outcome(outcome, "Defeat", "No lives left")
@@ -45,6 +49,7 @@ func _check_outcome(outcome: Outcome, title: String, reason: String) -> void:
 	check(outcome.visible, "visible: " + reason)
 	check_eq(_text(outcome, "Plate/Lines/Title"), title, "title")
 	check_eq(_text(outcome, "Plate/Lines/Reason"), reason, "reason")
+	check_eq(_text(outcome, "Plate/Lines/Score"), "Score: 1300", "score")
 
 
 func _open(path: String) -> Node:

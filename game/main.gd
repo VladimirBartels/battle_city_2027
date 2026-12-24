@@ -56,9 +56,11 @@ func _physics_process(_delta: float) -> void:
 
 
 func _start() -> void:
-	simulation = Simulation.new(_stage, balance, _sources.size())
 	var generator: RandomNumberGenerator = RandomNumberGenerator.new()
 	generator.randomize()
 	battle_seed = generator.seed
+	var bonus_generator: RandomNumberGenerator = RandomNumberGenerator.new()
+	bonus_generator.seed = battle_seed + 1
+	simulation = Simulation.new(_stage, balance, bonus_generator, _sources.size())
 	_commands = BattleCommands.new(simulation, _sources, balance.enemy_behavior, generator)
 	_view.show_simulation(simulation)

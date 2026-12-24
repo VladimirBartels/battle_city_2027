@@ -7,13 +7,16 @@ extends Resource
 ## How far a tank slides on ice after the direction is released.
 @export var slide_distance: int
 
-@export_group("Lives")
+@export_group("Lives and score")
 ## The tank in play counts as one of them.
 @export var start_lives: int
 ## From the loss of a tank to the next one.
 @export var respawn_delay: int
 ## How long a new player tank cannot be harmed.
 @export var protection_time: int
+@export var bonus_points: int
+## A player who reaches this score gets a life, once per battle.
+@export var extra_life_score: int
 
 @export_group("Enemies")
 ## By `Tank.EnemyType`.
@@ -24,9 +27,21 @@ extends Resource
 @export var enemy_interval: int
 @export var enemy_behavior: EnemyBehavior
 
+@export_group("Bonuses")
+## Which enemies flash and bring a bonus, by order of arrival, counted from 1.
+@export var flashing_enemies: PackedInt32Array
+## How long the enemies stand still.
+@export var clock_time: int
+## How long the wall around the base is made of steel.
+@export var shovel_time: int
+## How long a helmet protects.
+@export var helmet_time: int
+
 @export_group("By star level, 0 to 3")
 @export var bullet_speed: PackedInt32Array
 @export var bullet_limit: PackedInt32Array
+## Shortest time between two shots while the first bullet is still in flight.
+@export var shot_pause: int
 ## Depth of the removed brick strip, in cells.
 @export var brick_depth: PackedInt32Array
 @export var pierces_steel: Array[bool]

@@ -9,14 +9,25 @@ var players: Array[Player] = []
 ## Every tank on the field, players and enemies.
 var tanks: Array[Tank] = []
 var bullets: Array[Bullet] = []
+## The only bonus on the field or null.
+var bonus: Bonus = null
+## Ticks during which the enemies stand still.
+var freeze_left: int = 0
+## Half tiles of the wall around the base.
+var wall: Array[Vector2i] = []
+## Ticks during which the wall is made of steel.
+var steel_wall_left: int = 0
 var state: State = State.PLAYING
 ## Events of the last tick, or the start events before the first tick.
 var events: Array[GameEvent] = []
 
 var _stage: Stage
 var _balance: Balance
+## Chooses bonuses and nothing else.
+var _generator: RandomNumberGenerator
 var _next_tank_id: int = 0
 var _next_bullet_id: int = 0
+var _next_bonus_id: int = 0
 ## How many enemies have arrived so far, also the index of the next one in `Stage.enemies`.
 var _arrived_enemies: int = 0
 ## Ticks until the next enemy may arrive.
@@ -26,10 +37,13 @@ var _next_enemy_spawn: int = 0
 
 
 ## `stage` must have passed the `StageLoader` check, `player_count` must not exceed the number of player spawn points.
-func _init(stage: Stage, balance: Balance, player_count: int = 1) -> void:
+## `generator` is for bonuses only: if the enemies shared it, a bonus would change how they drive.
+func _init(stage: Stage, balance: Balance, generator: RandomNumberGenerator, player_count: int = 1) -> void:
 	_stage = stage
 	_balance = balance
+	_generator = generator
 	field = Field.new(stage)
+	wall = stage.find_wall()
 	_emit(GameEvent.Type.STAGE_STARTED)
 	for index: int in player_count:
 		var player: Player = Player.new(stage.player_spawns[index] * Field.HALF_TILE, balance.start_lives)
@@ -51,22 +65,28 @@ func enemies_left() -> int:
 	return _stage.enemies.length() - _arrived_enemies + _count_enemies()
 
 
+## A frozen tank keeps its place and direction and ignores commands.
+func is_frozen(tank: Tank) -> bool:
+	return freeze_left > 0 and tank.team == Tank.Team.ENEMY
+
+
 ## Commands by `Tank.id`. A tank without a command stands still. Nothing changes after the outcome.
 func tick(commands: Dictionary[int, TankCommand]) -> void:
 	events = []
 	if state != State.PLAYING:
 		return
-	for tank: Tank in tanks:
+	var active: Array[Tank] = tanks.filter(func(tank: Tank) -> bool: return not is_frozen(tank))
+	for tank: Tank in active:
 		var direction: int = commands[tank.id].direction if commands.has(tank.id) else Direction.NONE
 		TankMotion.steer(tank, direction, field, tanks, _balance.slide_distance)
-	for tank: Tank in tanks:
+	for tank: Tank in active:
 		TankMotion.move(tank, field, tanks)
-	for tank: Tank in tanks:
+	for tank: Tank in active:
 		if commands.has(tank.id) and commands[tank.id].fire:
 			_fire(tank)
 	_move_bullets()
-	for tank: Tank in tanks:
-		tank.protection_left = maxi(0, tank.protection_left - 1)
+	_count_down()
+	_take_bonus()
 	_respawn_players()
 	_bring_enemy()
 	_check_outcome()
@@ -92,13 +112,17 @@ func _fire(tank: Tank) -> void:
 	for bullet: Bullet in bullets:
 		if bullet.owner_id == tank.id:
 			in_flight += 1
-	if in_flight >= (stats.bullet_limit if is_enemy else _balance.bullet_limit[tank.stars]):
+	var limit: int = stats.bullet_limit if is_enemy else _balance.bullet_limit[tank.stars]
+	if in_flight >= limit or (in_flight > 0 and tank.shot_pause_left > 0):
 		return
+	# Set even with a limit of one: a star may raise it before the next shot.
+	tank.shot_pause_left = _balance.shot_pause
 	var bullet: Bullet = Bullet.new()
 	bullet.id = _next_bullet_id
 	_next_bullet_id += 1
 	bullet.owner_id = tank.id
 	bullet.team = tank.team
+	bullet.player = _player_of(tank)
 	bullet.position = tank.muzzle()
 	bullet.direction = tank.direction
 	bullet.speed = stats.bullet_speed if is_enemy else _balance.bullet_speed[tank.stars]
@@ -111,6 +135,7 @@ func _fire(tank: Tank) -> void:
 func _move_bullets() -> void:
 	var contacts: Array[BulletContact] = BulletMotion.find_contacts(bullets, field, tanks)
 	var was_base_alive: bool = field.base_alive
+	var brings_bonus: bool = false
 	bullets = []
 	for contact: BulletContact in contacts:
 		if contact.surface == GameEvent.Surface.NONE:
@@ -120,27 +145,123 @@ func _move_bullets() -> void:
 		BulletMotion.apply(contact, field)
 		_emit(GameEvent.Type.BULLET_HIT, contact.position(), contact.bullet.owner_id, contact.surface)
 		for tank: Tank in contact.tanks:
-			if tank.team != contact.bullet.team:
-				_damage(tank)
+			if tank.team != contact.bullet.team and _damage(tank, contact.bullet.player):
+				brings_bonus = true
 	if was_base_alive and not field.base_alive:
 		_emit(GameEvent.Type.BASE_DESTROYED, field.base_position + Vector2i.ONE * Field.HALF_TILE)
+	# After all hits: the place depends on the field, but must not depend on the order of bullets.
+	if brings_bonus:
+		_spawn_bonus()
 
 
-func _damage(tank: Tank) -> void:
+# Returns whether the hit brings a bonus.
+func _damage(tank: Tank, shooter: Player) -> bool:
 	# Another bullet of the same tick may have destroyed the tank already.
 	if tank.protection_left > 0 or tank.hits_left == 0:
-		return
+		return false
+	var was_flashing: bool = tank.is_flashing
+	tank.is_flashing = false
 	tank.hits_left -= 1
 	if tank.hits_left > 0:
 		_emit(GameEvent.Type.TANK_HIT, tank.center(), tank.id)
-		return
+	else:
+		_destroy(tank, shooter)
+	return was_flashing
+
+
+# Without a `shooter` nobody gets the points.
+func _destroy(tank: Tank, shooter: Player = null) -> void:
 	tanks.erase(tank)
-	_emit(GameEvent.Type.TANK_DESTROYED, tank.center(), tank.id)
+	var event: GameEvent = _emit(GameEvent.Type.TANK_DESTROYED, tank.center(), tank.id)
+	var player: Player = _player_of(tank)
+	if player != null:
+		player.tank = null
+		player.lives -= 1
+		player.respawn_left = _balance.respawn_delay
+	elif shooter != null:
+		event.points = _balance.enemies[tank.enemy_type].points
+		_add_score(shooter, event.points)
+
+
+func _add_score(player: Player, points: int) -> void:
+	player.score += points
+	if player.score >= _balance.extra_life_score and not player.has_extra_life:
+		player.has_extra_life = true
+		_add_life(player)
+
+
+func _add_life(player: Player) -> void:
+	player.lives += 1
+	if player.tank != null:
+		_emit(GameEvent.Type.LIFE_GAINED, player.tank.center(), player.tank.id)
+	else:
+		_emit(GameEvent.Type.LIFE_GAINED, player.spawn + Vector2i.ONE * Field.HALF_TILE)
+
+
+# Replaces the bonus that is still on the field.
+func _spawn_bonus() -> void:
+	var starts: Array[Vector2i] = []
 	for player: Player in players:
-		if player.tank == tank:
-			player.tank = null
-			player.lives -= 1
-			player.respawn_left = _balance.respawn_delay
+		if player.lives > 0:
+			starts.append(player.spawn)
+	var places: Array[Vector2i] = Bonus.find_places(field, starts)
+	if places.is_empty():
+		return
+	var type: Bonus.Type = _generator.randi_range(0, Bonus.Type.size() - 1) as Bonus.Type
+	bonus = Bonus.new(_next_bonus_id, type, places[_generator.randi_range(0, places.size() - 1)])
+	_next_bonus_id += 1
+	_emit(GameEvent.Type.BONUS_SPAWNED, bonus.center())
+
+
+# Before new effects start, so that each of them lasts for its full number of ticks.
+func _count_down() -> void:
+	for tank: Tank in tanks:
+		tank.protection_left = maxi(0, tank.protection_left - 1)
+		tank.shot_pause_left = maxi(0, tank.shot_pause_left - 1)
+	freeze_left = maxi(0, freeze_left - 1)
+	if steel_wall_left > 0:
+		steel_wall_left -= 1
+		if steel_wall_left == 0:
+			_build_wall(Field.Terrain.BRICK)
+
+
+# If several players touch the bonus in one tick, the first in `players` gets it.
+func _take_bonus() -> void:
+	for player: Player in players:
+		if bonus != null and player.tank != null and player.tank.rect().intersects(bonus.rect()):
+			var type: Bonus.Type = bonus.type
+			var event: GameEvent = _emit(GameEvent.Type.BONUS_TAKEN, bonus.center(), player.tank.id)
+			event.points = _balance.bonus_points
+			bonus = null
+			_add_score(player, event.points)
+			_apply_bonus(type, player)
+
+
+func _apply_bonus(type: Bonus.Type, player: Player) -> void:
+	match type:
+		Bonus.Type.STAR:
+			player.tank.stars = mini(player.tank.stars + 1, Tank.MAX_STARS)
+		Bonus.Type.GRENADE:
+			for tank: Tank in tanks.duplicate():
+				if tank.team == Tank.Team.ENEMY:
+					_destroy(tank)
+		Bonus.Type.CLOCK:
+			freeze_left = _balance.clock_time
+		Bonus.Type.SHOVEL:
+			steel_wall_left = _balance.shovel_time
+			_build_wall(Field.Terrain.STEEL)
+		Bonus.Type.TANK:
+			_add_life(player)
+		Bonus.Type.HELMET:
+			player.tank.protection_left = maxi(player.tank.protection_left, _balance.helmet_time)
+
+
+# Half tiles touched by a tank stay as they are.
+func _build_wall(terrain: Field.Terrain) -> void:
+	for place: Vector2i in wall:
+		var area: Rect2i = Rect2i(place * Field.HALF_TILE, Vector2i.ONE * Field.HALF_TILE)
+		if not tanks.any(func(tank: Tank) -> bool: return tank.rect().intersects(area)):
+			field.fill(place, terrain)
 
 
 func _respawn_players() -> void:
@@ -163,8 +284,11 @@ func _bring_enemy() -> void:
 		var index: int = (_next_enemy_spawn + step) % count
 		var place: Vector2i = _stage.enemy_spawns[index] * Field.HALF_TILE
 		if not TankMotion.is_taken(place, tanks):
-			add_enemy(Stage.ENEMY_SYMBOLS.find(_stage.enemies[_arrived_enemies]) as Tank.EnemyType, place)
+			var enemy: Tank = add_enemy(Stage.ENEMY_SYMBOLS.find(_stage.enemies[_arrived_enemies]) as Tank.EnemyType, place)
 			_arrived_enemies += 1
+			if _balance.flashing_enemies.has(_arrived_enemies):
+				enemy.is_flashing = true
+				bonus = null
 			_arrival_left = _balance.enemy_interval
 			_next_enemy_spawn = (index + 1) % count
 			return
@@ -180,6 +304,14 @@ func _check_outcome() -> void:
 		_emit(GameEvent.Type.STAGE_WON)
 
 
+# null for an enemy.
+func _player_of(tank: Tank) -> Player:
+	for player: Player in players:
+		if player.tank == tank:
+			return player
+	return null
+
+
 func _count_enemies() -> int:
 	var count: int = 0
 	for tank: Tank in tanks:
@@ -191,5 +323,7 @@ func _count_enemies() -> int:
 func _emit(
 	type: GameEvent.Type, position: Vector2i = Vector2i.ZERO, tank_id: int = -1,
 	surface: GameEvent.Surface = GameEvent.Surface.NONE
-) -> void:
-	events.append(GameEvent.new(type, position, tank_id, surface))
+) -> GameEvent:
+	var event: GameEvent = GameEvent.new(type, position, tank_id, surface)
+	events.append(event)
+	return event

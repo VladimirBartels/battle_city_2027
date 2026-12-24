@@ -11,9 +11,11 @@ command sources -> core (simulation) -> events -> view / audio / ui
 - **Command source**: gives a tank its direction and shot for each tick. Implementations: keyboard and the computer driving enemies, later a gamepad and a touch screen. A second player is added as a new source, core does not change.
 - **view, audio, ui**: read the state and events, never change the rules.
 
-`Simulation.players` holds what outlives a tank: lives, the spawn point, the wait for a new tank. A respawned tank is a new `Tank` with a new id. `BattleCommands` collects the commands of a tick: from one source per player and from an `EnemySource` for every enemy.
+`Simulation.players` holds what outlives a tank: lives, score, the spawn point, the wait for a new tank. A respawned tank is a new `Tank` with a new id. `BattleCommands` collects the commands of a tick: from one source per player and from an `EnemySource` for every enemy.
 
-An `EnemySource` reads the simulation and takes chance only from the generator it is given. The main scene creates a generator with a new seed for every battle (`battle_seed`), so a battle can be repeated from its seed and the player's commands.
+An `EnemySource` reads the simulation and takes chance only from the generator it is given. The main scene creates a generator with a new seed for every battle (`battle_seed`), so a battle can be repeated from its seed and the player's commands. Bonuses have a generator of their own, given to `Simulation` and seeded with `battle_seed + 1`: bonuses therefore do not change how enemies choose. A frozen enemy is not asked for commands, so after the clock it goes on where it stopped.
+
+The steps of a tick in `Simulation.tick`: commands and turns, movement, shots, bullets, hits (a hit on a flashing enemy creates the bonus after all hits), timers, taking the bonus with its effect, respawning, arrival of an enemy, outcome. A tank destroyed in a tick therefore takes nothing in it, and an effect lasts for its full number of ticks after the one it was taken in.
 
 ## Folders
 ```
@@ -44,10 +46,12 @@ Folders are created together with their first content.
 
 ## Assets
 - Models are `.glb`, effects `.wav`, music `.ogg`. Names: `tank_player_0.glb`, `sfx_shot_player.wav`, `mus_stage_start.ogg`.
-- A visual theme in `game/assets/themes/` holds references to models, materials and the environment. `view` uses nothing else. It is a `VisualTheme` resource whose fields are scenes (a `.glb` works): terrain is drawn through MultiMesh, and only meshes are taken from its scenes. The player's tank has one scene per star level, the armored tank one per number of hits left (the first is for the last hit, while the diorama models are named by hits taken). When the stars or hits change, `GameView` replaces the model without interrupting its motion. An effect scene starts by itself when it is added to the tree, `view` removes it after the time set in the theme. The active theme is set on the `View` node in `game/main.tscn`: `game/assets/themes/diorama/diorama.tres`. The placeholder theme `game/assets/themes/placeholder/` stays complete as well.
+- A visual theme in `game/assets/themes/` holds references to models, materials and the environment. `view` uses nothing else. It is a `VisualTheme` resource whose fields are scenes (a `.glb` works): terrain is drawn through MultiMesh, and only meshes are taken from its scenes. The player's tank has one scene per star level, the armored tank one per number of hits left (the first is for the last hit, while the diorama models are named by hits taken). When the stars or hits change, `GameView` replaces the model without interrupting its motion. A blinking or frozen enemy keeps its model and gets an overlay material from the theme on all its meshes. An effect scene starts by itself when it is added to the tree, `view` removes it after the time set in the theme. The active theme is set on the `View` node in `game/main.tscn`: `game/assets/themes/diorama/diorama.tres`. The placeholder theme `game/assets/themes/placeholder/` stays complete as well. The bonus models, overlays and effects of both themes are still placeholders from its folder.
 - The environment of a theme (light, sky, table, ground, stand) is a scene in field coordinates. `GameView` adds it, keeps it on a restart and replaces it when `show_simulation` is called with another theme. The camera belongs to `game/main.tscn`. `View` stays at the world origin, because the terrain shaders use world position.
 - The designer makes light and surroundings as separate scenes in `game/assets/environment/` and the interface theme in `game/assets/ui/`. The developer connects them.
 - `tank_hit` means damage that the tank survived. A bullet that stops at a tank without harm gives only `bullet_hit`.
+- `TerrainLayer` can show again what it has hidden, but only at places known when it was created. The wall around the base (`Simulation.wall`: the brick of the map that touches the base) is always among them, for brick and for steel.
+- `bonus_taken` and `tank_destroyed` carry the points a player got. A bonus replaced or removed without being taken gives no event: `view` compares `Simulation.bonus`.
 - Core events for sound and effects: `tank_spawned`, `tank_hit`, `tank_destroyed`, `shot_fired`, `bullet_hit` (with the terrain type), `bonus_spawned`, `bonus_taken`, `life_gained`, `base_destroyed`, `stage_started`, `stage_won`, `game_over`.
 
 ## Tests
