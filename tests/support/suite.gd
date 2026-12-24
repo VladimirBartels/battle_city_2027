@@ -45,7 +45,8 @@ static func find_scripts(directory: String, prefix: String = "") -> PackedString
 
 # Скрипт, который не нужен ни одному тесту, иначе остался бы непроверенным: --import ошибок не возвращает.
 func _check_source(path: String) -> void:
-	var script: GDScript = load(path) as GDScript
+	# Мимо кэша: autoload загружается раньше сборщика ошибок, а повторный load() о поломке уже не сообщает.
+	var script: GDScript = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as GDScript
 	var problems: PackedStringArray = _errors.take()
 	if problems.is_empty() and script == null:
 		problems.append("файл не загружается")
