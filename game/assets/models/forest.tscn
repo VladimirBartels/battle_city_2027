@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/assets/models/forest.glb" id="model"]
+[ext_resource type="Material" path="res://game/assets/materials/forest.tres" id="forest"]
+
+[node name="Forest" instance=ExtResource("model")]
+
+[node name="Tree" parent="." index="0"]
+material_override = ExtResource("forest")

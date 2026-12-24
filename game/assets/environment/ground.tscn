@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/assets/environment/ground.glb" id="model"]
+[ext_resource type="Material" path="res://game/assets/materials/ground.tres" id="ground"]
+
+[node name="Ground" instance=ExtResource("model")]
+
+[node name="Ground" parent="." index="0"]
+material_override = ExtResource("ground")
+cast_shadow = 0

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="VisualTheme" format=3]
+
+[ext_resource type="Script" path="res://game/view/visual_theme.gd" id="theme"]
+[ext_resource type="PackedScene" path="res://game/assets/models/tank_player_0.tscn" id="player_tank"]
+[ext_resource type="PackedScene" path="res://game/assets/models/bullet.tscn" id="bullet"]
+[ext_resource type="PackedScene" path="res://game/assets/models/brick.tscn" id="brick"]
+[ext_resource type="PackedScene" path="res://game/assets/models/steel.tscn" id="steel"]
+[ext_resource type="PackedScene" path="res://game/assets/models/water.tscn" id="water"]
+[ext_resource type="PackedScene" path="res://game/assets/models/forest.tscn" id="forest"]
+[ext_resource type="PackedScene" path="res://game/assets/models/ice.tscn" id="ice"]
+[ext_resource type="PackedScene" path="res://game/assets/models/base_intact.tscn" id="base_intact"]
+[ext_resource type="PackedScene" path="res://game/assets/models/base_destroyed.tscn" id="base_destroyed"]
+
+[resource]
+script = ExtResource("theme")
+player_tank = ExtResource("player_tank")
+bullet = ExtResource("bullet")
+brick = ExtResource("brick")
+steel = ExtResource("steel")
+water = ExtResource("water")
+forest = ExtResource("forest")
+ice = ExtResource("ice")
+base_intact = ExtResource("base_intact")
+base_destroyed = ExtResource("base_destroyed")

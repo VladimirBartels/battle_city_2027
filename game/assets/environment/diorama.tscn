@@ -1,0 +1,59 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/assets/environment/ground.tscn" id="ground"]
+[ext_resource type="PackedScene" path="res://game/assets/environment/stand.tscn" id="stand"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_material"]
+sky_top_color = Color(0.78, 0.89, 1, 1)
+sky_horizon_color = Color(0.93, 0.9, 0.85, 1)
+ground_bottom_color = Color(0.62, 0.47, 0.33, 1)
+ground_horizon_color = Color(0.85, 0.74, 0.6, 1)
+sun_angle_max = 0.0
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_material")
+radiance_size = 1
+process_mode = 1
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 1
+background_color = Color(0.878, 0.82, 0.749, 1)
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_energy = 0.38
+reflected_light_source = 2
+tonemap_mode = 3
+tonemap_exposure = 0.68
+tonemap_white = 6.0
+
+[sub_resource type="StandardMaterial3D" id="table_material"]
+albedo_color = Color(0.8, 0.67, 0.53, 1)
+roughness = 1.0
+metallic_specular = 0.0
+
+[sub_resource type="PlaneMesh" id="table_mesh"]
+material = SubResource("table_material")
+size = Vector2(200, 200)
+
+[node name="Diorama" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.658505, 0.599376, -0.455104, 0.000000, 0.604728, 0.796432, 0.752577, -0.524454, 0.398216, 0, 10, 0)
+light_color = Color(1, 0.93, 0.82, 1)
+light_energy = 1.75
+shadow_enabled = true
+shadow_blur = 1.2
+directional_shadow_mode = 0
+directional_shadow_max_distance = 32.0
+
+[node name="Table" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, -0.62, 6.5)
+cast_shadow = 0
+mesh = SubResource("table_mesh")
+
+[node name="Ground" parent="." instance=ExtResource("ground")]
+
+[node name="Stand" parent="." instance=ExtResource("stand")]

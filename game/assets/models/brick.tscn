@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/assets/models/brick.glb" id="model"]
+[ext_resource type="Material" path="res://game/assets/materials/brick.tres" id="brick"]
+
+[node name="Brick" instance=ExtResource("model")]
+
+[node name="Brick" parent="." index="0"]
+material_override = ExtResource("brick")

@@ -1,0 +1,7 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://game/assets/materials/brick.gdshader" id="shader"]
+
+[resource]
+shader = ExtResource("shader")
+shader_parameter/colors = PackedColorArray(0.851, 0.38, 0.227, 1, 0.77, 0.306, 0.18, 1, 0.898, 0.459, 0.278, 1, 0.71, 0.259, 0.157, 1)
