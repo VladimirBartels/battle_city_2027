@@ -111,7 +111,7 @@ func test_effects_appear_and_end() -> void:
 
 
 func test_protection_is_visible_while_it_lasts() -> void:
-	simulation = Simulation.new(stage, balance)
+	simulation = Simulation.new(stage, balance, make_generator())
 	_open()
 	for tick: int in balance.protection_time:
 		check_eq(_nodes_of(view.theme.protection).size(), 1, "protected before tick %d" % tick)
@@ -183,11 +183,133 @@ func test_new_look_keeps_smooth_motion() -> void:
 	await _close()
 
 
+func test_every_bonus_has_own_look() -> void:
+	start(Vector2i(0, 24) * HALF, Direction.UP)
+	_open()
+	wait(1)
+	var theme: VisualTheme = view.theme
+	var scenes: Array[PackedScene] = [
+		theme.bonus_star, theme.bonus_grenade, theme.bonus_clock, theme.bonus_shovel, theme.bonus_tank, theme.bonus_helmet,
+	]
+	var nodes: int = view.get_child_count()
+	for type: int in Bonus.Type.size():
+		simulation.bonus = Bonus.new(type, type as Bonus.Type, Vector2i(10, type) * HALF)
+		view.refresh()
+		await tree.process_frame
+		check_eq(view.get_child_count(), nodes + 1, "only one bonus is shown")
+		var shown: Array[Node3D] = _nodes_of(scenes[type])
+		check_eq(shown.size(), 1, "look of bonus %d" % type)
+		check_eq(shown[0].position, GameView.to_world(simulation.bonus.center()), "its place")
+	simulation.bonus = null
+	view.refresh()
+	await tree.process_frame
+	check_eq(view.get_child_count(), nodes, "the bonus is gone")
+	await _close()
+
+
+func test_points_are_shown_where_they_are_gained() -> void:
+	start(Vector2i(0, 24) * HALF, Direction.UP)
+	var enemy: Tank = add_enemy(Vector2i(10, 10) * HALF, Direction.UP, Tank.EnemyType.FAST)
+	_open()
+	aim_at(enemy)
+	simulation.bullets[0].player = simulation.players[0]
+	simulation.bonus = Bonus.new(0, Bonus.Type.GRENADE, simulation.players[0].tank.position)
+	add_enemy(Vector2i(20, 10) * HALF, Direction.UP)
+	wait(1)
+	view.refresh()
+	var popups: Array[Node3D] = _nodes_of(view.theme.points_popup)
+	check_eq(popups.map(func(popup: Label3D) -> String: return popup.text), ["+200", "+500"], "nothing for the grenade")
+	check_eq(popups[0].position, GameView.to_world(enemy.center(), GameView.POPUP_HEIGHT), "at the enemy")
+	for tick: int in 60:
+		wait(1)
+		view.refresh()
+	await tree.process_frame
+	check_eq(_nodes_of(view.theme.points_popup).size(), 0, "gone after a while")
+	await _close()
+
+
+func test_flashing_and_frozen_enemies() -> void:
+	for path: String in [PLACEHOLDER, DIORAMA]:
+		start(Vector2i(0, 24) * HALF, Direction.UP)
+		var flashing: Tank = add_enemy(Vector2i(10, 10) * HALF, Direction.UP, Tank.EnemyType.ARMORED)
+		flashing.is_flashing = true
+		var usual: Tank = add_enemy(Vector2i(20, 10) * HALF, Direction.UP)
+		_open(path)
+		var theme: VisualTheme = view.theme
+		check_eq(_overlays_in_blink(flashing), [null, theme.flashing_overlay], "flashes: " + path)
+		check_eq(_overlays_in_blink(usual), [null], "a usual one does not: " + path)
+		simulation.freeze_left = 1000
+		check_eq(_overlays_in_blink(flashing), [theme.frozen_overlay, theme.flashing_overlay], "frozen and flashing: " + path)
+		check_eq(_overlays_in_blink(usual), [theme.frozen_overlay], "frozen: " + path)
+		check_eq(_overlays_in_blink(simulation.players[0].tank), [null], "the player is not: " + path)
+		aim_at(flashing)
+		wait(1)
+		check_eq(_overlays_in_blink(flashing), [theme.frozen_overlay], "the hit ends the flashing, new model: " + path)
+		simulation.freeze_left = 0
+		check_eq(_overlays_in_blink(flashing), [null], "usual again: " + path)
+		await _close()
+
+
+func test_steel_wall_blinks_and_turns_into_brick() -> void:
+	put("B", 11, 23, 4, 3)
+	put("E", 12, 24, 2, 2)
+	balance.shovel_time = 200
+	start(Vector2i(4, 10) * HALF, Direction.UP)
+	# Broken before the battle is shown: the view has to know the wall anyway.
+	simulation.field.fill(Vector2i(11, 23), Field.Terrain.EMPTY)
+	_open()
+	_check_terrain("broken wall")
+	simulation.field.remove_brick(47 * Field.GRID + 28)
+	view.refresh()
+	simulation.bonus = Bonus.new(0, Bonus.Type.SHOVEL, simulation.players[0].tank.position)
+	wait(1)
+	view.refresh()
+	check_eq(cells(22, 46, 2, 2), PackedStringArray(["SS", "SS"]), "steel wall")
+	_check_terrain("steel wall")
+	var steel: TerrainLayer = view.get("_steel")
+	var bricks: TerrainLayer = view.get("_bricks")
+	var warning: int = ceili(view.theme.wall_warning_seconds * 60)
+	var changes: int = 0
+	var was_steel: bool = true
+	while simulation.steel_wall_left > 1:
+		wait(1)
+		view.refresh()
+		var shows_steel: bool = steel.has(Vector2i(11, 23))
+		check(shows_steel != bricks.has(Vector2i(22, 46)), "either steel or brick")
+		if simulation.steel_wall_left > warning:
+			check(shows_steel, "steady with %d ticks left" % simulation.steel_wall_left)
+		elif shows_steel != was_steel:
+			changes += 1
+		was_steel = shows_steel
+	check(changes >= 4, "blinks before the end: %d changes" % changes)
+	wait(1)
+	view.refresh()
+	check_eq(cells(22, 46, 2, 2), PackedStringArray(["BB", "BB"]), "brick again")
+	_check_terrain("restored brick")
+	await _close()
+
+
+func test_restored_items_get_their_place_back() -> void:
+	# The dummy renderer keeps no transforms, so the layer's own list is checked.
+	var theme: VisualTheme = load(PLACEHOLDER)
+	var layer: TerrainLayer = TerrainLayer.new(theme.steel, [Vector2i(1, 2)], 0.5, [], [Vector2i(1, 2), Vector2i(3, 4)])
+	check(layer.has(Vector2i(1, 2)) and not layer.has(Vector2i(3, 4)), "a spare place is hidden at first")
+	layer.restore(Vector2i(3, 4))
+	layer.remove(Vector2i(1, 2))
+	check(layer.has(Vector2i(3, 4)) and not layer.has(Vector2i(1, 2)), "shown and hidden")
+	var transforms: Array[Array] = layer.get("_transforms")
+	var place: Transform3D = transforms[0][1]
+	check_eq([place.origin.x, place.origin.z], [1.75, 2.25], "place of the spare item")
+	layer.free()
+
+
 func test_restart_in_battle_leaves_nothing() -> void:
 	put("B", 10, 10, 2, 2)
+	put("B", 11, 23, 4, 3)
+	put("E", 12, 24, 2, 2)
 	var player: Tank = start(Vector2i(10, 16) * HALF, Direction.UP, 2)
 	_open(DIORAMA)
-	var fresh: Simulation = Simulation.new(stage, balance)
+	var fresh: Simulation = Simulation.new(stage, balance, make_generator())
 	view.show_simulation(fresh)
 	var origin: Array[String] = _looks()
 	view.show_simulation(simulation)
@@ -202,15 +324,21 @@ func test_restart_in_battle_leaves_nothing() -> void:
 	aim_at(basic)
 	wait(1)
 	view.refresh()
+	simulation.bonus = Bonus.new(0, Bonus.Type.SHOVEL, player.position)
+	add_enemy(Vector2i(20, 18) * HALF, Direction.UP).is_flashing = true
+	simulation.freeze_left = 1000
+	wait(1)
+	view.refresh()
+	simulation.bonus = Bonus.new(1, Bonus.Type.STAR, Vector2i(2, 2) * HALF)
 	simulation.field.base_alive = false
 	shoot()
 	view.refresh()
 	for scene: PackedScene in [
 		view.theme.player_tanks[2], view.theme.enemy_armored[2], view.theme.explosion, view.theme.protection,
-		view.theme.bullet, view.theme.base_destroyed,
+		view.theme.bullet, view.theme.base_destroyed, view.theme.points_popup, view.theme.bonus_star,
 	]:
 		check(not _nodes_of(scene).is_empty(), "in the battle: " + scene.resource_path)
-	fresh = Simulation.new(stage, balance)
+	fresh = Simulation.new(stage, balance, make_generator())
 	view.show_simulation(fresh)
 	check_eq(_looks(), origin, "the same nodes as in a new battle")
 	check_eq(_nodes_of(view.theme.environment), [environment] as Array[Node3D], "the environment stays")
@@ -234,6 +362,21 @@ func test_theme_brings_its_environment() -> void:
 	for look: String in _looks():
 		check(not look.contains("placeholder") or look.contains("spawn_effect") or look.contains("protection"), "left behind: " + look)
 	await _close()
+
+
+## The different overlays a tank gets while its blinking goes through both phases, without the simulation going on.
+func _overlays_in_blink(tank: Tank) -> Array:
+	var nodes: Dictionary[int, Node3D] = view.get("_tanks")
+	var result: Array = []
+	view.set("_ticks", -1)
+	for tick: int in 2 * ceili(view.theme.flashing_seconds * 60):
+		view.refresh()
+		for mesh: MeshInstance3D in nodes[tank.id].find_children("*", "MeshInstance3D", true, false):
+			# An empty property is not the same as null for typeof().
+			var overlay: Variant = mesh.material_overlay if mesh.material_overlay != null else null
+			if not result.has(overlay):
+				result.append(overlay)
+	return result
 
 
 func _open(theme_path: String = PLACEHOLDER) -> void:

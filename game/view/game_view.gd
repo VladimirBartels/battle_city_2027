@@ -4,6 +4,7 @@ extends Node3D
 ## Godot's built-in interpolation (physics/common/physics_interpolation).
 
 const BULLET_HEIGHT: float = 0.4
+const POPUP_HEIGHT: float = 1.0
 
 @export var theme: VisualTheme
 
@@ -13,11 +14,15 @@ var _tanks: Dictionary[int, Node3D] = {}
 var _bullets: Dictionary[int, Node3D] = {}
 ## Protection around tanks, by `Tank.id`.
 var _protections: Dictionary[int, Node3D] = {}
+## At most one, by `Bonus.id`.
+var _bonuses: Dictionary[int, Node3D] = {}
 ## Ticks left for every effect on screen.
 var _effects: Dictionary[Node3D, int] = {}
 var _bricks: TerrainLayer
 var _steel: TerrainLayer
 var _base: Node3D
+## Ticks shown since the start, for blinking.
+var _ticks: int
 # Terrain currently on screen.
 var _shown_cells: PackedByteArray = []
 var _shown_base_alive: bool
@@ -32,13 +37,22 @@ func show_simulation(simulation: Simulation) -> void:
 	_tanks.clear()
 	_bullets.clear()
 	_protections.clear()
+	_bonuses.clear()
 	_effects.clear()
+	_ticks = 0
 	_simulation = simulation
 	var field: Field = simulation.field
 	_shown_cells = field.cells.duplicate()
-	_bricks = TerrainLayer.new(theme.brick, _find_places(Field.Terrain.BRICK, 1), 0.25, theme.brick_colors)
+	# The shovel can put steel and brick around the base where there is none now.
+	var wall_cells: Array[Vector2i] = []
+	for place: Vector2i in simulation.wall:
+		for index: int in Field.half_tile_cells(place):
+			wall_cells.append(Vector2i(index % Field.GRID, index / Field.GRID))
+	_bricks = TerrainLayer.new(
+		theme.brick, _find_places(Field.Terrain.BRICK, 1), 0.25, theme.brick_colors, wall_cells
+	)
 	add_child(_bricks)
-	_steel = _add_layer(theme.steel, Field.Terrain.STEEL)
+	_steel = _add_layer(theme.steel, Field.Terrain.STEEL, simulation.wall)
 	_add_layer(theme.water, Field.Terrain.WATER)
 	_add_layer(theme.forest, Field.Terrain.FOREST)
 	_add_layer(theme.ice, Field.Terrain.ICE)
@@ -48,8 +62,10 @@ func show_simulation(simulation: Simulation) -> void:
 
 ## Called once after every simulation tick: the events of a tick start effects.
 func refresh() -> void:
-	if _shown_cells != _simulation.field.cells:
-		_remove_destroyed_cells()
+	_ticks += 1
+	var cells: PackedByteArray = _cells_to_show()
+	if _shown_cells != cells:
+		_update_cells(cells)
 	if _shown_base_alive != _simulation.field.base_alive:
 		_base.free()
 		_show_base()
@@ -60,6 +76,7 @@ func refresh() -> void:
 		tank_ids.append(tank.id)
 		var place: Vector3 = to_world(tank.center())
 		_place(_tanks, tank.id, _tank_scene(tank), place, tank.direction)
+		_set_overlay(_tanks[tank.id], _tank_overlay(tank))
 		if tank.protection_left > 0:
 			protected_ids.append(tank.id)
 			_place(_protections, tank.id, theme.protection, place, tank.direction)
@@ -70,6 +87,12 @@ func refresh() -> void:
 		bullet_ids.append(bullet.id)
 		_place(_bullets, bullet.id, theme.bullet, to_world(bullet.position, BULLET_HEIGHT), bullet.direction)
 	_remove_missing(_bullets, bullet_ids)
+	var bonus: Bonus = _simulation.bonus
+	var bonus_ids: Array[int] = []
+	if bonus != null:
+		bonus_ids.append(bonus.id)
+		_place(_bonuses, bonus.id, theme.bonus(bonus.type), to_world(bonus.center()), Direction.UP)
+	_remove_missing(_bonuses, bonus_ids)
 
 
 static func to_world(point: Vector2i, height: float = 0.0) -> Vector3:
@@ -107,6 +130,31 @@ func _tank_scene(tank: Tank) -> PackedScene:
 	return theme.enemy_tank(tank.enemy_type, tank.hits_left)
 
 
+func _tank_overlay(tank: Tank) -> Material:
+	if tank.is_flashing and _is_second_phase(_ticks, theme.flashing_seconds):
+		return theme.flashing_overlay
+	return theme.frozen_overlay if _simulation.is_frozen(tank) else null
+
+
+# Remembered on the node: a tank that changes its look gets a new node.
+func _set_overlay(node: Node3D, overlay: Material) -> void:
+	var current: Material = node.get_meta("overlay") if node.has_meta("overlay") else null
+	if current == overlay:
+		return
+	node.set_meta("overlay", overlay)
+	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		mesh.material_overlay = overlay
+
+
+# Blinking: phases of the given length take turns.
+func _is_second_phase(ticks: int, seconds: float) -> bool:
+	return ticks / _to_ticks(seconds) % 2 == 1
+
+
+static func _to_ticks(seconds: float) -> int:
+	return ceili(seconds * Engine.physics_ticks_per_second)
+
+
 func _update_effects() -> void:
 	for effect: Node3D in _effects.keys():
 		_effects[effect] -= 1
@@ -118,13 +166,17 @@ func _update_effects() -> void:
 			_add_effect(theme.spawn_effect, theme.spawn_effect_seconds, event.position)
 		elif event.type == GameEvent.Type.TANK_DESTROYED:
 			_add_effect(theme.explosion, theme.explosion_seconds, event.position)
+		if event.points > 0:
+			var popup: Label3D = _add_effect(theme.points_popup, theme.points_popup_seconds, event.position, POPUP_HEIGHT)
+			popup.text = "+%d" % event.points
 
 
-func _add_effect(scene: PackedScene, seconds: float, point: Vector2i) -> void:
+func _add_effect(scene: PackedScene, seconds: float, point: Vector2i, height: float = 0.0) -> Node3D:
 	var effect: Node3D = scene.instantiate()
-	effect.position = to_world(point)
-	_effects[effect] = ceili(seconds * Engine.physics_ticks_per_second)
+	effect.position = to_world(point, height)
+	_effects[effect] = _to_ticks(seconds)
 	add_child(effect)
+	return effect
 
 
 func _remove_missing(nodes: Dictionary[int, Node3D], present: Array[int]) -> void:
@@ -134,8 +186,10 @@ func _remove_missing(nodes: Dictionary[int, Node3D], present: Array[int]) -> voi
 			nodes.erase(id)
 
 
-func _add_layer(scene: PackedScene, terrain: Field.Terrain) -> TerrainLayer:
-	var layer: TerrainLayer = TerrainLayer.new(scene, _find_places(terrain, 2), 0.5)
+func _add_layer(
+	scene: PackedScene, terrain: Field.Terrain, spare_places: Array[Vector2i] = []
+) -> TerrainLayer:
+	var layer: TerrainLayer = TerrainLayer.new(scene, _find_places(terrain, 2), 0.5, [], spare_places)
 	add_child(layer)
 	return layer
 
@@ -150,15 +204,31 @@ func _find_places(terrain: Field.Terrain, cells_per_step: int) -> Array[Vector2i
 	return places
 
 
-func _remove_destroyed_cells() -> void:
-	var cells: PackedByteArray = _simulation.field.cells
+# The field as it is, only the steel wall blinks as brick before its end.
+func _cells_to_show() -> PackedByteArray:
+	var left: int = _simulation.steel_wall_left
+	if left == 0 or left > _to_ticks(theme.wall_warning_seconds) or _is_second_phase(left, theme.wall_blink_seconds):
+		return _simulation.field.cells
+	var cells: PackedByteArray = _simulation.field.cells.duplicate()
+	for place: Vector2i in _simulation.wall:
+		for index: int in Field.half_tile_cells(place):
+			if cells[index] == Field.Terrain.STEEL:
+				cells[index] = Field.Terrain.BRICK
+	return cells
+
+
+func _update_cells(cells: PackedByteArray) -> void:
 	for index: int in cells.size():
 		if cells[index] != _shown_cells[index]:
 			var place: Vector2i = Vector2i(index % Field.GRID, index / Field.GRID)
 			if _shown_cells[index] == Field.Terrain.BRICK:
 				_bricks.remove(place)
-			else:
+			elif _shown_cells[index] == Field.Terrain.STEEL:
 				_steel.remove(place / 2)
+			if cells[index] == Field.Terrain.BRICK:
+				_bricks.restore(place)
+			elif cells[index] == Field.Terrain.STEEL:
+				_steel.restore(place / 2)
 	_shown_cells = cells.duplicate()
 
 

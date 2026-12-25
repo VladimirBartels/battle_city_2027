@@ -2,6 +2,7 @@ extends "res://tests/support/base_test.gd"
 ## The whole main scene: real Godot input, simulation and view.
 
 const Main: GDScript = preload("res://game/main.gd")
+const CoreTest: GDScript = preload("res://tests/support/core_test.gd")
 
 var main: Main
 
@@ -75,6 +76,10 @@ func test_battle_runs_and_restarts() -> void:
 	first.tanks.remove_at(1)
 	await _wait_ticks(2)
 	_check_hud("Lives: 2", "Enemies: 19", "after a lost life and a destroyed enemy")
+	first.bonus = Bonus.new(0, Bonus.Type.CLOCK, first.players[0].tank.position)
+	await _wait_ticks(2)
+	check_eq((main.get_node("Hud/Numbers/Score") as Label).text, "Score: 500", "score after a bonus")
+	check(first.freeze_left > 0, "the clock works")
 	first.field.base_alive = false
 	await _wait_ticks(2)
 	check_eq(first.state, Simulation.State.GAME_OVER, "defeat")
@@ -84,13 +89,54 @@ func test_battle_runs_and_restarts() -> void:
 	check(main.simulation != first, "a new battle")
 	check_eq(main.simulation.players[0].lives, 3, "all lives are back")
 	check_eq(main.simulation.enemies_left(), 20, "all enemies are back")
+	check_eq([main.simulation.players[0].score, main.simulation.freeze_left], [0, 0], "no score, no clock")
+	check_eq((main.get_node("Hud/Numbers/Score") as Label).text, "Score: 0", "score after the restart")
 	check_eq(main.simulation.state, Simulation.State.PLAYING, "in progress")
 	_check_hud("Lives: 3", "Enemies: 20", "after the restart")
 	await _close()
 
 
+func test_battle_repeats_from_its_seed() -> void:
+	await _open(false)
+	main.set_physics_process(false)
+	# The first enemy brings a bonus, so chance for bonuses matters from the start.
+	main.balance.flashing_enemies = [1]
+	main.call("_start")
+	var again: Simulation = Simulation.new(
+		load(main.stage_path) as Stage, main.balance, CoreTest.make_generator(main.battle_seed + 1)
+	)
+	var commands: BattleCommands = BattleCommands.new(
+		again, [KeyboardSource.new()] as Array[CommandSource], main.balance.enemy_behavior,
+		CoreTest.make_generator(main.battle_seed)
+	)
+	for tick: int in 600:
+		if tick == 20:
+			for simulation: Simulation in [main.simulation, again]:
+				_hit(simulation, simulation.tanks[1])
+		main.call("_physics_process", 0.0)
+		again.tick(commands.next_commands())
+		if tick == 20:
+			# Not `again.bonus`: it may appear right at the player and be taken in the same tick.
+			check(
+				again.events.any(func(event: GameEvent) -> bool: return event.type == GameEvent.Type.BONUS_SPAWNED),
+				"there is a bonus"
+			)
+	check_eq(CoreTest.snapshot(main.simulation), CoreTest.snapshot(again), "the same battle")
+	await _close()
+
+
+func _hit(simulation: Simulation, enemy: Tank) -> void:
+	var bullet: Bullet = Bullet.new()
+	bullet.owner_id = -1
+	bullet.team = Tank.Team.PLAYER
+	bullet.position = enemy.center()
+	bullet.direction = Direction.UP
+	bullet.speed = Field.CELL
+	simulation.bullets.append(bullet)
+
+
 func _check_hud(lives: String, enemies: String, title: String) -> void:
-	check_eq((main.get_node("Hud/Lives") as Label).text, lives, "lives " + title)
+	check_eq((main.get_node("Hud/Numbers/Lives") as Label).text, lives, "lives " + title)
 	check_eq((main.get_node("Hud/Enemies") as Label).text, enemies, "enemies " + title)
 
 

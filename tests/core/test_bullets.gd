@@ -291,8 +291,56 @@ func test_nearer_tank_protects_wall_beside_it() -> void:
 func test_bullet_limit_by_stars() -> void:
 	for stars: int in 4:
 		start(Vector2i(0, 12) * HALF, Direction.RIGHT, stars)
-		drive(Direction.NONE, 5, true)
+		drive(Direction.NONE, balance.shot_pause + 5, true)
 		check_eq(simulation.bullets.size(), 1 if stars < 2 else 2, "star level %d" % stars)
+
+
+func test_pause_between_shots_by_stars() -> void:
+	for stars: int in 4:
+		start(Vector2i(0, 12) * HALF, Direction.RIGHT, stars)
+		var shots: Array[int] = _shot_ticks(20)
+		check_eq(shots, ([0] if stars < 2 else [0, balance.shot_pause]) as Array[int], "in the open, star level %d" % stars)
+		# Right at the border every bullet is gone in the tick of its shot.
+		start(Vector2i(24, 12) * HALF, Direction.RIGHT, stars)
+		shots = _shot_ticks(4)
+		check_eq(shots, [0, 1, 2, 3] as Array[int], "point-blank, star level %d" % stars)
+
+
+func test_no_pause_after_bullet_is_gone() -> void:
+	# The border is 4 fast ticks away: the bullet is destroyed in tick 4, before the pause of 6 is over.
+	for stars: int in [1, 2, 3]:
+		start(Vector2i(22, 12) * HALF, Direction.RIGHT, stars)
+		check_eq(_shot_ticks(16), [0, 5, 10, 15] as Array[int], "star level %d" % stars)
+
+
+func test_pause_holds_while_older_bullet_is_in_flight() -> void:
+	start(Vector2i(24, 12) * HALF, Direction.RIGHT, 2)
+	add_bullet(Tank.Team.PLAYER, Vector2i(0, 4) * HALF, Direction.RIGHT)
+	simulation.bullets[0].owner_id = 0
+	check_eq(_shot_ticks(14), [0, 6, 12] as Array[int], "the newer bullet is gone at once, the older one is not")
+
+
+func test_enemy_shoots_without_pause() -> void:
+	start(Vector2i(0, 24) * HALF, Direction.UP)
+	for type: int in 4:
+		var enemy: Tank = add_enemy(Vector2i(24, type * 4) * HALF, Direction.RIGHT, type as Tank.EnemyType)
+		check_eq(_shot_ticks(4, enemy.id), [0, 1, 2, 3] as Array[int], "point-blank, type %d" % type)
+
+
+func test_pause_counts_from_shot_before_second_star() -> void:
+	var tank: Tank = start(Vector2i(0, 12) * HALF, Direction.RIGHT, 1)
+	shoot()
+	tank.stars = 2
+	check_eq(_shot_ticks(20), [balance.shot_pause - 1] as Array[int], "no double shot after the pickup")
+
+
+func _shot_ticks(ticks: int, id: int = 0) -> Array[int]:
+	var result: Array[int] = []
+	for tick: int in ticks:
+		shoot([id])
+		if not events_of(GameEvent.Type.SHOT_FIRED).is_empty():
+			result.append(tick)
+	return result
 
 
 func test_bullet_speed_by_stars() -> void:

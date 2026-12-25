@@ -31,12 +31,15 @@ func next_commands() -> Dictionary[int, TankCommand]:
 		var tank: Tank = _simulation.players[index].tank
 		if tank != null:
 			commands[tank.id] = command
+	var present: Dictionary[int, bool] = {}
 	for tank: Tank in _simulation.tanks:
-		if tank.team == Tank.Team.ENEMY:
+		present[tank.id] = true
+		# A frozen enemy is not asked, so afterwards it goes on exactly where it stopped.
+		if tank.team == Tank.Team.ENEMY and not _simulation.is_frozen(tank):
 			if not _enemy_sources.has(tank.id):
 				_enemy_sources[tank.id] = EnemySource.new(tank, _simulation, _behavior, _generator)
 			commands[tank.id] = _enemy_sources[tank.id].next_command()
 	for id: int in _enemy_sources.keys():
-		if not commands.has(id):
+		if not present.has(id):
 			_enemy_sources.erase(id)
 	return commands
