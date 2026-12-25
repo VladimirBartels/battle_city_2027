@@ -31,6 +31,19 @@ func test_files_loaded_by_path_are_in_the_build() -> void:
 		check(not _is_excluded(path, patterns), "%s is in the build" % path)
 
 
+## Scripts are used by class name, and the engine loads the audio buses itself. No resource shows that they are needed.
+func test_scripts_and_audio_buses_are_in_the_build() -> void:
+	var patterns: PackedStringArray = _exclude_patterns()
+	var paths: PackedStringArray = ["res://default_bus_layout.tres"]
+	for path: String in _resources("res://game"):
+		if path.get_extension() == "gd":
+			paths.append(path)
+	check(paths.size() > 1, "scripts found")
+	for path: String in paths:
+		check(ResourceLoader.exists(path), "%s exists" % path)
+		check(not _is_excluded(path, patterns), "%s is in the build" % path)
+
+
 func test_development_files_are_not_in_the_build() -> void:
 	var patterns: PackedStringArray = _exclude_patterns()
 	for path: String in ["res://tests/run_tests.gd", "res://game/assets/themes/placeholder/placeholder.tres"]:

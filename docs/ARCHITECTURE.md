@@ -103,7 +103,7 @@ It imports changes and runs `tests/run_tests.gd`. Godot is located by `tools/god
 
 - The version is set only in `project.godot` (`application/config/version`), the icon as well (`application/config/icon`). The fields in the preset stay empty and take them from there.
 - The app is universal (arm64 and x86_64). Godot then requires `import_etc2_astc`. No texture is compressed for the graphics card, so the setting changes nothing in the picture.
-- Everything in the project is in the build except what `exclude_filter` names: tests, the iOS icon and the placeholder theme without `points_popup.tscn`, which the diorama theme uses. `tests/test_export.gd` checks that nothing in the build refers to a file left out. A new file in the placeholder folder has to be added to the filter.
+- Everything in the project is in the build except what `exclude_filter` names: tests, the iOS icon and the placeholder theme without `points_popup.tscn`, which the diorama theme uses. `tests/test_export.gd` checks that the filter leaves out none of these: scripts in `game/`, the main scene, the stage it names, the icon, `default_bus_layout.tres`, and files that a resource in the build refers to. Other files loaded only by a path in code are not checked there. A new file in the placeholder folder has to be added to the filter.
 - The signature is ad hoc and there is no notarization, sandbox or entitlement.
 - `user://` is the same folder as in runs from source: `~/Library/Application Support/Godot/app_userdata/Battle City 2027`. It depends on `application/config/name`.
 - The app accepts `--audio-driver`, `--headless` and `--quit-after`, but refuses `--path`, `--scene` and `--main-pack`.
