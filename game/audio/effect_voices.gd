@@ -61,6 +61,12 @@ func fade_out(sound: SoundEffect, source: int) -> void:
 			voice.fade_step = voice.volume_linear / GameAudio.to_ticks(FADE_SECONDS)
 
 
+## Sounds that are playing wait and go on from the same place.
+func set_paused(is_paused: bool) -> void:
+	for voice: Voice in _voices:
+		voice.stream_paused = is_paused
+
+
 func stop() -> void:
 	for voice: Voice in _voices:
 		voice.release()

@@ -1,5 +1,5 @@
 class_name Notice
-extends CanvasLayer
+extends Control
 ## Short note in a corner that disappears by itself.
 
 @onready var _text: Label = $Plate/Text

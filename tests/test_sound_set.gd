@@ -2,11 +2,10 @@ extends "res://tests/support/base_test.gd"
 ## Contents of the sound set: a missing sound would show up only in the middle of a battle.
 
 const FOLDER: String = "res://game/assets/audio/"
-## There is no pause and no menu yet.
-const UNUSED: Array[String] = ["mus_menu.wav", "sfx_pause.wav", "sfx_resume.wav"]
 const ENGINES: Array[String] = [
 	"engine_player_idle", "engine_player_drive", "engine_enemy", "engine_enemy_fast", "engine_enemy_armored",
 ]
+const INTERFACE: Array[String] = ["pause", "resume"]
 const LIMITS: Dictionary[String, int] = {"hit_brick": 3, "hit_steel": 2, "shot_enemy": 2, "explosion_enemy": 2}
 const NOT_IMPORTANT: Array[String] = [
 	"player_spawn", "enemy_spawn", "ice_slide", "explosion_enemy", "shot_enemy", "hit_brick", "hit_steel", "hit_border",
@@ -28,12 +27,11 @@ func test_every_file_is_in_its_place() -> void:
 				check_eq(variants[index].resource_path, FOLDER + "sfx_%s%s.wav" % [field, suffix], field)
 				used.append(variants[index].resource_path.get_file())
 		elif value is AudioStream:
-			var prefix: String = "sfx_" if ENGINES.has(field) else "mus_"
+			var prefix: String = "sfx_" if ENGINES.has(field) or INTERFACE.has(field) else "mus_"
 			check_eq((value as AudioStream).resource_path, FOLDER + prefix + field + ".wav", field)
 			used.append((value as AudioStream).resource_path.get_file())
 		else:
 			check(false, field + " is not set")
-	used.append_array(UNUSED)
 	used.sort()
 	var files: Array[String] = []
 	for file: String in DirAccess.get_files_at(FOLDER):
@@ -63,16 +61,16 @@ func test_bonus_and_engine_by_type() -> void:
 
 
 ## Rendered without a player: two and a half rounds must neither stop nor fall silent.
-func test_only_engines_repeat() -> void:
+func test_only_engines_and_menu_theme_repeat() -> void:
 	for field: String in _fields():
 		var value: Variant = sounds.get(field)
 		var streams: Array = (value as SoundEffect).variants if value is SoundEffect else [value]
 		for stream: AudioStreamWAV in streams:
-			var is_engine: bool = ENGINES.has(field)
+			var is_loop: bool = ENGINES.has(field) or field == "menu"
 			check_eq(
-				stream.loop_mode, AudioStreamWAV.LOOP_FORWARD if is_engine else AudioStreamWAV.LOOP_DISABLED, "loop of " + field
+				stream.loop_mode, AudioStreamWAV.LOOP_FORWARD if is_loop else AudioStreamWAV.LOOP_DISABLED, "loop of " + field
 			)
-			if not is_engine:
+			if not is_loop:
 				continue
 			check_eq(stream.loop_begin, 0, "the loop of %s begins with the file" % field)
 			var playback: AudioStreamPlayback = stream.instantiate_playback()

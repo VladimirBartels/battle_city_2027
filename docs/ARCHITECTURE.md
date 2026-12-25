@@ -25,7 +25,7 @@ game/
   input/     command sources
   audio/     event-driven playback
   view/      3D presentation, camera
-  ui/        numbers during the battle, outcome messages, later a menu
+  ui/        numbers during the battle, main menu, pause, outcome
   data/      balance and maps
   assets/    models, materials, vfx, environment, ui, audio, themes
 tests/       automated tests
@@ -57,14 +57,25 @@ Folders are created together with their first content.
 - `bonus_taken` and `tank_destroyed` carry the points a player got. A bonus replaced or removed without being taken gives no event: `view` compares `Simulation.bonus`.
 - Core events for sound and effects: `tank_spawned`, `tank_hit`, `tank_destroyed`, `shot_fired`, `bullet_hit` (with the terrain type), `bonus_spawned`, `bonus_taken`, `life_gained`, `base_destroyed`, `stage_started`, `stage_won`, `game_over`.
 
+## Menu and pause
+- `game/main.gd` has four states: `MENU`, `BATTLE`, `PAUSE`, `OUTCOME`. `_enter` is the only place that changes them: it closes all windows, forgets held keys and sets the clock. The rules are in `GAME_DESIGN.md`.
+- Behind the menu stands a `Simulation` with 0 players that never ticks: the map without tanks. After the outcome the ticks go on, for the last effects and the delayed music.
+- A pause means no ticks and `Engine.time_scale = 0`. This stops animations and the `TIME` of shaders, so the whole picture stands still, water and trees as well. Whatever has to run in a pause must ignore the time scale, like the timer of `Notice`.
+- The windows in `game/ui/` are `Control` scenes with the theme on their root and `MenuWindow` as their base class. It keeps one selection for keyboard and pointer: the pointer selects only when it moves. A new window gets its first item selected.
+- `Main` holds back repeats of keys pressed before a window opened, and a click within 0.2 s after the window got its focus back. A button that is enabled after a delay has to forget earlier presses, see `Outcome`.
+- Built-in `ui_*` actions move the selection. `Main` adds `W A S D` to them by physical key. `Esc`, `P`, `R` and `M` are read by physical key too.
+- `GameSettings` keeps the volumes in `user://settings.cfg` and saves every change. It reads the file itself, because `ConfigFile` reports a damaged file as an engine error. Tests set `settings_path` of the main scene to a file of their own: extend `tests/support/main_test.gd`.
+
 ## Sound
 - `GameAudio` in `game/main.tscn` works like `GameView`: `show_simulation` starts from scratch, `refresh` follows every tick. It reads events and state and changes nothing. Its generator is its own, seeded with `battle_seed + 2`, so sound does not change a battle.
 - The sounds are a `SoundSet` resource, `game/assets/audio/sound_set.tres`. A `SoundEffect` in it holds the variants of a sound, how many of them may be heard at once, and whether it is important. Volume is not set there: it is part of the files.
 - `EffectVoices` plays all effects on 16 voices. At the limit of a sound its oldest voice starts anew. When all voices are busy, the oldest one without an important sound gives way. An important sound therefore always gets a voice. The shots and slides of a player are counted for each player separately.
 - Every engine is an `EngineLoop` that runs from the start of the battle and is only turned up and down: two per player (standing and driving), one per enemy sound, however many tanks it stands for.
 - Delays, fades and busy voices are counted in ticks, so that tests do not depend on an audio device.
-- Without window focus the engines and the music are paused and go on afterwards from the same place. The battle does not stop, and its effects are still heard.
-- The `M` key mutes the bus `Master`. The audio server keeps this until the game is closed.
+- `show_menu` plays the menu theme instead of a battle. Without window focus the music waits, in the menu and after the outcome.
+- `pause` holds music, engines and effects that are playing, `resume` lets them go on from the same place. Losing the focus during a battle pauses it. The sounds of the pause itself are on the bus `UI` and are not held.
+- Volumes: "Sounds" sets the buses `SFX` and `UI`, "Music" the bus `Music`. 10 is 0 dB, half the number is 10 dB less and sounds about half as loud, 0 mutes the bus.
+- The `M` key mutes the bus `Master`, independent of the volumes. The audio server keeps this until the game is closed.
 - When the main scene goes, it stops all sounds and waits 0.1 s: Godot reports sounds that still play on exit as leaks.
 - Without `--headless`, a run is silent with `--audio-driver Dummy`.
 
@@ -88,6 +99,6 @@ It imports changes and runs `tests/run_tests.gd`. Godot is located by `tools/god
 
 ## Preparing for iOS
 - Landscape orientation only, both ways (sensor landscape). The view is designed for aspect ratios from 4:3, see "Window" for the sizes on a Mac. If the window is narrower than 4:3, the camera keeps the 4:3 frame width and the whole field stays visible.
-- The interface respects safe areas and different aspect ratios.
+- The interface respects different aspect ratios. Safe areas (notch, rounded corners) are still to be done for the numbers and the pause button.
 - No required action is available only from the keyboard.
 - The target is 60 frames per second, without heavy screen effects.

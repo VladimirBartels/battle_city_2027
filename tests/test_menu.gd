@@ -1,0 +1,308 @@
+extends "res://tests/support/main_test.gd"
+## Windows and the way between them.
+
+const PLAY: String = "MainMenu/Center/Lines/Plate/Items/Play"
+const PAUSE_BUTTON: String = "Hud/Right/Pause"
+const FOCUS_OUT: Array[int] = [Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT, Node.NOTIFICATION_APPLICATION_FOCUS_OUT]
+
+
+func test_game_starts_in_menu() -> void:
+	await _open(false, true)
+	await _wait_ticks(5)
+	_check_state(Main.State.MENU, ["MainMenu"], "Play", "start")
+	check_eq(main.simulation.tanks.size(), 0, "no tanks")
+	check(main.simulation.field.cells.count(Field.Terrain.BRICK) > 0, "but the map")
+	check_eq(_music(), "mus_menu.wav", "theme")
+	check(not (main.get_node("Hud") as Control).visible, "no numbers")
+	for key: Key in [KEY_R, KEY_P, KEY_ESCAPE]:
+		await _tap(key)
+		_check_state(Main.State.MENU, ["MainMenu"], "Play", OS.get_keycode_string(key))
+	# The key that starts the battle must not fire in it.
+	_press(KEY_SPACE)
+	await _wait_for_input()
+	check_eq(main.state, Main.State.MENU, "only when released")
+	_press(KEY_SPACE, false)
+	await _wait_for_input()
+	_check_state(Main.State.BATTLE, [], "", "a battle")
+	check_eq(_music(), "mus_stage_start.wav", "intro")
+	check(main.simulation.players.size() == 1 and main.simulation.bullets.is_empty(), "no shot")
+	check((main.get_node("Hud") as Control).visible, "numbers")
+	await _close()
+
+
+func test_pause_and_back() -> void:
+	await _open()
+	for key: Key in [KEY_ESCAPE, KEY_P]:
+		await _tap(key)
+		_check_state(Main.State.PAUSE, ["PauseMenu"], "Continue", "pause")
+		check((main.get_node(PAUSE_BUTTON) as Button).disabled, "the pause button is off in a pause")
+		var paused: Simulation = main.simulation
+		await _tap(KEY_R)
+		check(main.simulation == paused and main.state == Main.State.PAUSE, "R does nothing in a pause")
+		await _tap(key)
+		_check_state(Main.State.BATTLE, [], "", "back")
+		check(main.simulation == paused, "the same battle")
+	var first: Simulation = main.simulation
+	await _tap(KEY_P)
+	await _tap(KEY_ENTER)
+	check(main.state == Main.State.BATTLE and main.simulation == first, "Continue")
+	await _tap(KEY_P)
+	await _tap(KEY_DOWN)
+	check_eq(_selected(), "Restart", "next item")
+	await _tap(KEY_ENTER)
+	_check_state(Main.State.BATTLE, [], "", "restarted")
+	check(main.simulation != first, "a new battle")
+	await _tap(KEY_P)
+	for step: int in 4:
+		await _tap(KEY_S)
+	check_eq(_selected(), "MainMenu", "last item")
+	await _tap(KEY_ENTER)
+	_check_state(Main.State.MENU, ["MainMenu"], "Play", "menu")
+	check_eq(main.simulation.tanks.size(), 0, "an empty field")
+	check_eq(Engine.time_scale, 1.0, "time runs")
+	await _close()
+
+
+func test_mouse_and_touch() -> void:
+	await _open(true, true)
+	await _wait_for_input()
+	await _click(main.get_node(PLAY) as Control)
+	_check_state(Main.State.BATTLE, [], "", "Play")
+	await _click(main.get_node(PAUSE_BUTTON) as Control)
+	_check_state(Main.State.PAUSE, ["PauseMenu"], "Continue", "pause button")
+	await _click(main.get_node("PauseMenu/Center/Plate/Items/Title") as Control)
+	_check_state(Main.State.PAUSE, ["PauseMenu"], "Continue", "a click beside the buttons keeps the selection")
+	var button: Control = main.get_node("PauseMenu/Center/Plate/Items/MainMenu")
+	for pressed: bool in [true, false]:
+		var touch: InputEventScreenTouch = InputEventScreenTouch.new()
+		touch.position = tree.root.get_final_transform() * button.get_global_rect().get_center()
+		touch.pressed = pressed
+		Input.parse_input_event(touch)
+		await _wait_for_input()
+	_check_state(Main.State.MENU, ["MainMenu"], "Play", "a touch")
+	await _close()
+
+
+## Only one item looks selected, and a pointer that nobody moves has no say in it.
+func test_pointer_and_keyboard_share_one_selection() -> void:
+	await _open(true, true)
+	var play: Button = main.get_node(PLAY)
+	await _move(main.get_node("PauseMenu/Center/Plate/Items/Restart") as Control)
+	var slider: HSlider = main.get_node("MainMenu/Center/Lines/Plate/Items/Volumes/Music/Slider")
+	await _move(slider)
+	check_eq(_selected(), "Music", "the pointer selects")
+	await _tap(KEY_UP)
+	check_eq(_selected(), "Sounds", "the keyboard goes on from there")
+	check_eq(tree.root.gui_get_hovered_control() == slider, false, "the pointer rests")
+	await _move(slider)
+	check_eq(_selected(), "Music", "until it moves")
+	await _move(play)
+	check_eq(_selected(), "Play", "button")
+	# In a battle the pointer is where a button of the pause window will be.
+	play.pressed.emit()
+	await _move(main.get_node("PauseMenu/Center/Plate/Items/MainMenu") as Control)
+	await _tap(KEY_P)
+	_check_state(Main.State.PAUSE, ["PauseMenu"], "Continue", "opened under a resting pointer")
+	await _tap(KEY_ENTER)
+	check_eq(main.state, Main.State.BATTLE, "Enter continues")
+	# Without any key: the battle pauses by itself.
+	await _move(main.get_node("PauseMenu/Center/Plate/Items/MainMenu") as Control)
+	main.propagate_notification(FOCUS_OUT[0])
+	await _wait_for_input()
+	_check_state(Main.State.PAUSE, ["PauseMenu"], "Continue", "paused under a resting pointer")
+	await _close()
+
+
+func test_focus_loss_pauses() -> void:
+	for what: int in FOCUS_OUT:
+		await _open()
+		main.propagate_notification(what)
+		_check_state(Main.State.PAUSE, ["PauseMenu"], "Continue", "without focus")
+		for other: int in FOCUS_OUT:
+			main.propagate_notification(other)
+		main.propagate_notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
+		main.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+		await _wait_ticks(5)
+		_check_state(Main.State.PAUSE, ["PauseMenu"], "Continue", "it does not go on by itself")
+		# The click that brought the window back.
+		var button: Control = main.get_node("PauseMenu/Center/Plate/Items/Restart")
+		main.propagate_notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
+		await _click(button)
+		check_eq(main.state, Main.State.PAUSE, "it presses nothing")
+		await tree.create_timer(0.25, true, false, true).timeout
+		await _click(button)
+		check_eq(main.state, Main.State.BATTLE, "the next one does")
+		await _close()
+	await _open(true, true)
+	main.propagate_notification(FOCUS_OUT[0])
+	check_eq(main.state, Main.State.MENU, "nothing to pause in the menu")
+	await _close()
+
+
+func test_held_keys_do_not_reach_a_window() -> void:
+	await _open()
+	_press(KEY_S)
+	_press(KEY_SPACE)
+	await _wait_for_input()
+	await _tap(KEY_ESCAPE)
+	for key: Key in [KEY_S, KEY_SPACE]:
+		for count: int in 3:
+			_press(key, true, true)
+			await _wait_for_input()
+	_check_state(Main.State.PAUSE, ["PauseMenu"], "Continue", "repeats of held keys")
+	_press(KEY_SPACE, false)
+	_press(KEY_S, false)
+	await _wait_for_input()
+	_check_state(Main.State.PAUSE, ["PauseMenu"], "Continue", "released")
+	_press(KEY_S)
+	_press(KEY_S, true, true)
+	_press(KEY_S, false)
+	await _wait_for_input()
+	check_eq(_selected(), "Sounds", "a new press repeats as usual")
+	await _close()
+
+
+func test_held_keys_do_not_reach_the_battle() -> void:
+	await _open()
+	_press(KEY_W)
+	await _wait_for_input()
+	var tank: Tank = main.simulation.tanks[0]
+	await _tap(KEY_P)
+	var place: Vector2i = tank.position
+	# Pressed in the pause and held over its end.
+	_press(KEY_D)
+	_press(KEY_SPACE)
+	await _wait_for_input()
+	await _tap(KEY_P)
+	check_eq(main.state, Main.State.BATTLE, "goes on")
+	for key: Key in [KEY_W, KEY_D, KEY_SPACE]:
+		_press(key, true, true)
+	await _wait_ticks(5)
+	check(tank.position == place and main.simulation.bullets.is_empty(), "the tank waits for a new press")
+	_press(KEY_W, false)
+	_press(KEY_W)
+	await _wait_for_input()
+	check(tank.position != place, "and drives after it")
+	for key: Key in [KEY_W, KEY_D, KEY_SPACE]:
+		_press(key, false)
+	await _close()
+
+
+func test_outcome_waits_a_second() -> void:
+	await _open()
+	check_eq((main.get_node("Outcome/Delay") as Timer).wait_time, 1.0, "delay")
+	_press(KEY_SPACE)
+	_press(KEY_S)
+	await _wait_for_input()
+	var first: Simulation = main.simulation
+	first.field.base_alive = false
+	await _wait_for_input()
+	_check_state(Main.State.OUTCOME, ["Outcome"], "PlayAgain", "defeat")
+	check((main.get_node(PAUSE_BUTTON) as Button).disabled, "the pause button is off")
+	_press(KEY_S, true, true)
+	_press(KEY_S, false)
+	_press(KEY_SPACE, false)
+	await _tap(KEY_SPACE)
+	await _mouse(main.get_node("Outcome/Center/Plate/Items/MainMenu") as Control, true)
+	await _tap(KEY_P)
+	main.propagate_notification(FOCUS_OUT[0])
+	main.propagate_notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
+	_check_state(Main.State.OUTCOME, ["Outcome"], "MainMenu", "too early, and no pause")
+	# Pressed too early and held until the buttons work.
+	_press(KEY_SPACE)
+	await tree.create_timer(1.1).timeout
+	_press(KEY_SPACE, false)
+	await _wait_for_input()
+	await _mouse(main.get_node("Outcome/Center/Plate/Items/MainMenu") as Control, false)
+	check_eq(main.state, Main.State.OUTCOME, "early presses of a key and of the mouse do not count")
+	await _tap(KEY_UP)
+	await _tap(KEY_SPACE)
+	_check_state(Main.State.BATTLE, [], "", "Play again")
+	check(main.simulation != first, "a new battle")
+	main.simulation.field.base_alive = false
+	await _wait_for_input()
+	await _tap(KEY_R)
+	_check_state(Main.State.BATTLE, [], "", "R does not wait")
+	main.simulation.field.base_alive = false
+	await _wait_for_input()
+	await tree.create_timer(1.1).timeout
+	await _tap(KEY_DOWN)
+	await _tap(KEY_ENTER)
+	_check_state(Main.State.MENU, ["MainMenu"], "Play", "main menu")
+	await _close()
+
+
+func test_volume_is_set_and_remembered() -> void:
+	await _open(true, true)
+	await _tap(KEY_S)
+	check_eq(_selected(), "Sounds", "sounds")
+	await _tap(KEY_A)
+	await _tap(KEY_LEFT)
+	await _tap(KEY_DOWN)
+	for step: int in 12:
+		await _tap(KEY_A)
+	await _tap(KEY_D)
+	_check_volumes("MainMenu/Center/Lines/Plate/Items/Volumes", "8", "1")
+	check(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("SFX")) < 0.0, "heard at once")
+	(main.get_node(PLAY) as Button).pressed.emit()
+	await _tap(KEY_P)
+	_check_volumes("PauseMenu/Center/Plate/Items/Volumes", "8", "1")
+	await _close(true)
+	await _open(true, true, true)
+	_check_volumes("MainMenu/Center/Lines/Plate/Items/Volumes", "8", "1")
+	await _close()
+	await _open(true, true)
+	check_eq(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("SFX")), 0.0, "without a file")
+	await _close()
+
+
+func test_sound_off_in_every_state() -> void:
+	await _open(true, true)
+	var audio: GameAudio = main.get_node("Audio")
+	await _tap(KEY_M)
+	check(audio.is_muted, "menu")
+	(main.get_node(PLAY) as Button).pressed.emit()
+	await _tap(KEY_P)
+	check(audio.is_muted, "stays off")
+	await _tap(KEY_M)
+	check(not audio.is_muted and main.state == Main.State.PAUSE, "pause")
+	check_eq(_music(), "mus_stage_start.wav", "music of the battle")
+	check((audio.get("_music") as AudioStreamPlayer).stream_paused, "which still waits")
+	var notice: Notice = main.get_node("Notice")
+	check(notice.visible, "note")
+	await tree.create_timer(1.6, true, false, true).timeout
+	check(not notice.visible, "the note goes in a pause as well")
+	await _close()
+
+
+## At the logical sizes of 640 x 480, the default window, 21:9 and an iPad.
+func test_windows_fit() -> void:
+	for size: Vector2 in [Vector2(1280, 960), Vector2(1280, 800), Vector2(1867, 800)]:
+		for name: String in ["main_menu", "pause_menu", "outcome", "hud"]:
+			var packed: PackedScene = load("res://game/ui/%s.tscn" % name)
+			var window: Control = packed.instantiate()
+			tree.root.add_child(window)
+			window.show()
+			window.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			window.size = size
+			await tree.process_frame
+			for control: Control in window.find_children("*", "Control", true, false):
+				check(window.get_global_rect().encloses(control.get_global_rect()), "%s: %s at %s" % [name, control.name, size])
+			window.free()
+
+
+func _check_state(state: Main.State, windows: Array[String], selected: String, title: String) -> void:
+	check_eq(main.state, state, "state: " + title)
+	check_eq(_windows(), windows, "windows: " + title)
+	check_eq(_selected(), selected, "selection: " + title)
+
+
+func _check_volumes(path: String, sounds: String, music: String) -> void:
+	var volumes: Node = main.get_node(path)
+	check_eq((volumes.get_node("Sounds/Value") as Label).text, sounds, "sounds in " + path)
+	check_eq((volumes.get_node("Music/Value") as Label).text, music, "music in " + path)
+	check_eq((volumes.get_node("Sounds/Slider") as HSlider).value, sounds.to_float(), "slider in " + path)
+
+
+func _music() -> String:
+	return ((main.get_node("Audio") as GameAudio).get("_music") as AudioStreamPlayer).stream.resource_path.get_file()

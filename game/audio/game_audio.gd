@@ -1,6 +1,7 @@
 class_name GameAudio
 extends Node
 ## Plays the sounds of a battle from the events and the state of the simulation. Delays and fades are counted in ticks.
+## Also the menu theme and the sounds of the pause.
 
 const VICTORY_DELAY: float = 0.5
 const DEFEAT_DELAY: float = 1.2
@@ -28,6 +29,8 @@ var is_muted: bool:
 var _simulation: Simulation
 var _effects: EffectVoices = EffectVoices.new()
 var _music: AudioStreamPlayer = AudioStreamPlayer.new()
+## Not part of the battle, so a pause does not stop it.
+var _interface: AudioStreamPlayer = AudioStreamPlayer.new()
 ## By index in `Simulation.players`.
 var _idle_engines: Array[EngineLoop] = []
 var _drive_engines: Array[EngineLoop] = []
@@ -35,6 +38,7 @@ var _drive_engines: Array[EngineLoop] = []
 var _enemy_engines: Dictionary[AudioStream, EngineLoop] = {}
 var _delayed: Array[Delayed] = []
 var _has_focus: bool = true
+var _is_paused: bool = false
 # State in the previous tick, slides by player.
 var _slides: PackedInt32Array = []
 var _freeze_left: int = 0
@@ -44,6 +48,8 @@ var _steel_wall_left: int = 0
 func _init() -> void:
 	_music.bus = &"Music"
 	add_child(_music)
+	_interface.bus = &"UI"
+	add_child(_interface)
 	add_child(_effects)
 
 
@@ -54,6 +60,34 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_WM_WINDOW_FOCUS_IN or what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_has_focus = true
 		_update_pause()
+
+
+## From 0 to `GameSettings.MAX_VOLUME`.
+func set_volumes(sounds_volume: int, music_volume: int) -> void:
+	_set_volume(&"SFX", sounds_volume)
+	_set_volume(&"UI", sounds_volume)
+	_set_volume(&"Music", music_volume)
+
+
+## Instead of a battle.
+func show_menu() -> void:
+	stop()
+	_play_music(sounds.menu)
+
+
+## The whole battle waits, `refresh` is not called meanwhile.
+func pause() -> void:
+	_is_paused = true
+	_update_pause()
+	_interface.stream = sounds.pause
+	_interface.play()
+
+
+func resume() -> void:
+	_is_paused = false
+	_update_pause()
+	_interface.stream = sounds.resume
+	_interface.play()
 
 
 ## Silences everything and starts from scratch: for a new game and for a restart. `generator` chooses between variants
@@ -81,10 +115,12 @@ func show_simulation(simulation: Simulation, generator: RandomNumberGenerator) -
 	refresh()
 
 
-## Everything at once, delayed sounds included.
+## Everything at once, delayed sounds included. Ends a pause.
 func stop() -> void:
+	_is_paused = false
 	_delayed.clear()
 	_music.stop()
+	_interface.stop()
 	_effects.stop()
 	for engine: EngineLoop in _engines():
 		engine.stop()
@@ -238,11 +274,22 @@ func _play_music(stream: AudioStream) -> void:
 	_update_pause()
 
 
-# Without focus the engines and the music wait. A player that is started later has to be paused again.
+# Without focus the engines and the music wait, during a pause the effects as well. A player that is started later has
+# to be paused again.
 func _update_pause() -> void:
-	_music.stream_paused = not _has_focus
+	var is_waiting: bool = _is_paused or not _has_focus
+	_music.stream_paused = is_waiting
 	for engine: EngineLoop in _engines():
-		engine.stream_paused = not _has_focus
+		engine.stream_paused = is_waiting
+	_effects.set_paused(_is_paused)
+
+
+# Sounds are about twice as loud with 10 dB more, so twice the number is heard as twice as loud.
+static func _set_volume(bus: StringName, volume: int) -> void:
+	var index: int = AudioServer.get_bus_index(bus)
+	AudioServer.set_bus_mute(index, volume == 0)
+	if volume > 0:
+		AudioServer.set_bus_volume_db(index, 10.0 * log(float(volume) / GameSettings.MAX_VOLUME) / log(2.0))
 
 
 func _delay(seconds: float, action: Callable) -> void:

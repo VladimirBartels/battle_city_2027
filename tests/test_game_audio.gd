@@ -474,12 +474,94 @@ func test_focus_pauses_engines_and_music() -> void:
 	_close()
 
 
+func test_pause_holds_everything() -> void:
+	start(FAR, Direction.UP)
+	_open()
+	_step([0])
+	var shot: AudioStreamPlayer = _started()[0]
+	audio.pause()
+	_check_paused(true, "in a pause")
+	check(shot.stream_paused, "the shot waits")
+	check_eq(_interface(), "pause", "sound of the pause")
+	# Focus comes and goes, the pause stays.
+	audio.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	audio.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	_check_paused(true, "focus is back")
+	audio.resume()
+	_check_paused(false, "after the pause")
+	check(not shot.stream_paused and shot.playing, "the shot goes on")
+	check_eq(_interface(), "resume", "sound of going on")
+	# Without focus going on is not enough.
+	audio.pause()
+	audio.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	audio.resume()
+	_check_paused(true, "without focus")
+	audio.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	_check_paused(false, "with focus again")
+	# A new battle out of a pause.
+	audio.pause()
+	start(FAR, Direction.UP)
+	audio.show_simulation(simulation, make_generator())
+	_check_paused(false, "restarted")
+	_step([0])
+	check(not _started()[0].stream_paused, "effects as well")
+	_close()
+
+
+func test_menu_theme() -> void:
+	start(FAR, Direction.UP)
+	_open()
+	_step([0])
+	audio.pause()
+	audio.show_menu()
+	check_eq(_music(), "menu", "theme")
+	var music: AudioStreamPlayer = audio.get("_music")
+	check(not music.stream_paused, "the pause is over")
+	for player: AudioStreamPlayer in audio.find_children("*", "AudioStreamPlayer", true, false):
+		check(player == music or not player.playing, "silent: " + player.name)
+	audio.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	check(music.stream_paused, "without focus")
+	audio.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
+	check(not music.stream_paused and music.playing, "with focus")
+	start(FAR, Direction.UP)
+	audio.show_simulation(simulation, make_generator())
+	check_eq(_music(), "stage_start", "gone in a battle")
+	_close()
+
+
+func test_volumes() -> void:
+	start(FAR, Direction.UP)
+	_open()
+	for case: Array in [[10, 0.0], [5, -10.0], [1, -33.2]]:
+		audio.set_volumes(case[0], 10)
+		for bus: String in ["SFX", "UI"]:
+			var index: int = AudioServer.get_bus_index(bus)
+			check(absf(AudioServer.get_bus_volume_db(index) - case[1]) < 0.05, "%s at %d" % [bus, case[0]])
+			check(not AudioServer.is_bus_mute(index), "%s is heard at %d" % [bus, case[0]])
+		check_eq(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")), 0.0, "music stays")
+	audio.is_muted = true
+	audio.set_volumes(0, 5)
+	check_eq(_muted_buses(), ["Master", "SFX", "UI"], "no sounds")
+	audio.set_volumes(5, 0)
+	check_eq(_muted_buses(), ["Master", "Music"], "no music")
+	audio.is_muted = false
+	check_eq(_muted_buses(), ["Music"], "sound on again keeps the volumes")
+	audio.set_volumes(10, 10)
+	check_eq(_muted_buses(), [], "all is heard")
+	_close()
+
+
 func test_buses() -> void:
 	start(FAR, Direction.UP)
 	_open()
 	for player: AudioStreamPlayer in audio.find_children("*", "AudioStreamPlayer", true, false):
-		check_eq(player.bus, &"Music" if player == audio.get("_music") else &"SFX", "bus of " + player.name)
-	for bus: String in ["Music", "SFX"]:
+		var expected: StringName = &"SFX"
+		if player == audio.get("_music"):
+			expected = &"Music"
+		elif player == audio.get("_interface"):
+			expected = &"UI"
+		check_eq(player.bus, expected, "bus of " + player.name)
+	for bus: String in ["Music", "SFX", "UI"]:
 		check(AudioServer.get_bus_index(bus) > 0, "there is a bus " + bus)
 	_close()
 
@@ -605,6 +687,16 @@ func _music() -> String:
 	# A paused player does not count as playing.
 	check(music.playing or music.stream_paused, "music plays")
 	return _name_of(music.stream)
+
+
+func _interface() -> String:
+	var player: AudioStreamPlayer = audio.get("_interface")
+	check(player.playing and not player.stream_paused, "the interface is heard")
+	return _name_of(player.stream)
+
+
+func _muted_buses() -> Array:
+	return range(AudioServer.bus_count).filter(AudioServer.is_bus_mute).map(AudioServer.get_bus_name)
 
 
 func _engine_players() -> Array:

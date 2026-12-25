@@ -6,12 +6,15 @@
 - [x] **3. Full loop**
   - [x] 4 enemy types, waves, lives, victory and defeat
   - [x] bonuses and score
-- [ ] **4. Graphics** in style A (diorama)
+- [x] **4. Graphics** in style A (diorama)
   - [x] tanks, terrain, base, environment
   - [x] effects and bonus models
-  - [ ] interface
+  - [x] interface
 - [x] **5. Sound and music**: first working version, to be tuned after longer play
-- [ ] **6. Polish**: menu, balance, macOS build (needs export templates, 1.35 GB)
+- [ ] **6. Polish**
+  - [x] main menu, volume, pause
+  - [ ] balance after longer play
+  - [ ] macOS build (needs export templates, 1.35 GB)
 - [ ] **Later**: second player (human or computer), new maps, visual theme D (realistic), iOS
 
 Assets for stages 4 and 5 can be created in parallel with stage 3. The developer connects them to the game as a separate task after stage 3.

@@ -33,6 +33,10 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=4
 
+[gui]
+
+common/show_focus_state_on_pointer_event=2
+
 [physics]
 
 common/physics_ticks_per_second=60

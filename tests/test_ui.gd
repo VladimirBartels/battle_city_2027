@@ -9,14 +9,14 @@ func test_hud_shows_lives_and_enemies() -> void:
 	hud.refresh(simulation)
 	check_eq(_text(hud, "Numbers/Lives"), "Lives: 3", "lives")
 	check_eq(_text(hud, "Numbers/Score"), "Score: 0", "score")
-	check_eq(_text(hud, "Enemies"), "Enemies: 20", "enemies")
+	check_eq(_text(hud, "Right/Enemies"), "Enemies: 20", "enemies")
 	wait(1)
 	aim_at(simulation.players[0].tank)
 	aim_at(simulation.tanks[1])
 	wait(1)
 	hud.refresh(simulation)
 	check_eq(_text(hud, "Numbers/Lives"), "Lives: 2", "a life lost")
-	check_eq(_text(hud, "Enemies"), "Enemies: 19", "an enemy destroyed")
+	check_eq(_text(hud, "Right/Enemies"), "Enemies: 19", "an enemy destroyed")
 	start(Vector2i(0, 24) * HALF, Direction.UP, 0, 2)
 	simulation.players[1].lives = 1
 	simulation.players[1].score = 700
@@ -28,9 +28,8 @@ func test_hud_shows_lives_and_enemies() -> void:
 
 func test_outcome_says_why() -> void:
 	var outcome: Outcome = _open("res://game/ui/outcome.tscn")
+	check(not outcome.visible, "hidden at first")
 	start(Vector2i(0, 24) * HALF, Direction.UP)
-	outcome.refresh(simulation)
-	check(not outcome.visible, "hidden during the battle")
 	simulation.state = Simulation.State.WON
 	simulation.players[0].score = 1300
 	_check_outcome(outcome, "Victory", "All enemies destroyed")
@@ -38,10 +37,38 @@ func test_outcome_says_why() -> void:
 	_check_outcome(outcome, "Defeat", "No lives left")
 	simulation.field.base_alive = false
 	_check_outcome(outcome, "Defeat", "Base destroyed")
-	simulation.state = Simulation.State.PLAYING
-	outcome.refresh(simulation)
-	check(not outcome.visible, "hidden again after a restart")
 	outcome.free()
+
+
+func test_no_quit_on_ios() -> void:
+	var menu: MainMenu = _open("res://game/ui/main_menu.tscn")
+	var quit: Button = menu.get_node("Center/Lines/Plate/Items/Quit")
+	menu.set_platform("macOS")
+	check(quit.visible, "macOS")
+	menu.set_platform("iOS")
+	check(not quit.visible, "iOS")
+	menu.free()
+
+
+## The designer's theme finds its styles by these names, and is set in one place per scene.
+func test_scenes_use_the_theme() -> void:
+	var expected: Dictionary[String, Dictionary] = {
+		"main_menu": {"Backdrop": "Backdrop", "Center/Lines/Plate/Items/Play": "PlayButton"},
+		"pause_menu": {"Backdrop": "Backdrop", "Center/Plate/Items/Title": "HeadingLabel", "Center/Plate/Items/Continue": "PlayButton"},
+		"outcome": {"Backdrop": "Backdrop", "Center/Plate/Items/Title": "HeadingLabel", "Center/Plate/Items/PlayAgain": "PlayButton"},
+		"hud": {
+			"Numbers/Lives": "HudLabel", "Numbers/Score": "HudLabel", "Right/Enemies": "HudLabel", "Right/Pause": "IconButton",
+		},
+		"notice": {"Plate": "NoticePanel"},
+	}
+	for scene: String in expected:
+		var root: Control = _open("res://game/ui/%s.tscn" % scene)
+		check_eq(root.theme.resource_path, "res://game/assets/ui/diorama_ui.tres", "theme of " + scene)
+		for path: String in expected[scene]:
+			check_eq(String((root.get_node(path) as Control).theme_type_variation), expected[scene][path], "%s: %s" % [scene, path])
+		for node: Node in root.find_children("*", "Control", true, false):
+			check((node as Control).theme == null, "%s: %s has a theme of its own" % [scene, node.name])
+		root.free()
 
 
 func test_notice_disappears() -> void:
@@ -58,11 +85,11 @@ func test_notice_disappears() -> void:
 
 
 func _check_outcome(outcome: Outcome, title: String, reason: String) -> void:
-	outcome.refresh(simulation)
+	outcome.open(simulation)
 	check(outcome.visible, "visible: " + reason)
-	check_eq(_text(outcome, "Plate/Lines/Title"), title, "title")
-	check_eq(_text(outcome, "Plate/Lines/Reason"), reason, "reason")
-	check_eq(_text(outcome, "Plate/Lines/Score"), "Score: 1300", "score")
+	check_eq(_text(outcome, "Center/Plate/Items/Title"), title, "title")
+	check_eq(_text(outcome, "Center/Plate/Items/Reason"), reason, "reason")
+	check_eq(_text(outcome, "Center/Plate/Items/Score"), "Score: 1300", "score")
 
 
 func _open(path: String) -> Node:

@@ -1,10 +1,12 @@
 class_name SoundSet
 extends Resource
-## All sounds of a battle, so that they can be replaced without touching code. Every sound is played as loud as
+## All sounds of the game, so that they can be replaced without touching code. Every sound is played as loud as
 ## it is in its file (0 dB), with two exceptions set in `GameAudio`: an enemy engine that stands for two tanks gets +2 dB,
 ## for three or more +3 dB, and the second explosion of a grenade is played at -4 dB.
 
 @export_group("Music")
+## A seamless loop.
+@export var menu: AudioStream
 @export var stage_start: AudioStream
 @export var victory: AudioStream
 @export var defeat: AudioStream
@@ -55,6 +57,10 @@ extends Resource
 @export var freeze_end: SoundEffect
 ## The steel wall around the base is about to turn into brick.
 @export var wall_warning: SoundEffect
+
+@export_group("Interface")
+@export var pause: AudioStream
+@export var resume: AudioStream
 
 
 func bonus(type: Bonus.Type) -> SoundEffect:
