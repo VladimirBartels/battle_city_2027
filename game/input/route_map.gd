@@ -42,6 +42,8 @@ var _new_costs: PackedInt32Array = []
 var _new_goals: PackedInt32Array = []
 var _new_extra: PackedInt32Array = []
 var _new_prices: Array[int] = [STEP, STEP, 0, 0]
+# Places before this one are closed.
+var _limit: int = 0
 var _levels: Array[Array] = []
 var _open_count: int = 0
 var _level: int = 0
@@ -132,8 +134,9 @@ func set_border(row: int, price: int) -> void:
 		_border[index] = mini(price, _MAX_PRICE)
 
 
-## Begins a new search. A price of 0 closes the ground.
-func begin(start: Vector2i, brick_price: int, steel_price: int) -> void:
+## Begins a new search. A price of 0 closes the ground. No way leads over places above `first_row`.
+func begin(start: Vector2i, brick_price: int, steel_price: int, first_row: int = 0) -> void:
+	_limit = to_index(Vector2i(-1, first_row))
 	_start = to_index(start)
 	_new_prices = [STEP, mini(brick_price, _MAX_PRICE), mini(steel_price, _MAX_PRICE), 0]
 	_new_costs.resize(COUNT)
@@ -163,12 +166,8 @@ func add_price(area: Rect2i, price: int) -> void:
 
 ## A place worth driving to. The lower the cost, the longer a way to it may be.
 func add_goal(place: Vector2i, cost: int, goal: int) -> void:
-	if is_inside(place) and _new_prices[_places[to_index(place)]] > 0:
+	if is_inside(place) and to_index(place) >= _limit and _new_prices[_places[to_index(place)]] > 0:
 		_seeds.append([maxi(0, cost), to_index(place), goal])
-
-
-func has_goals() -> bool:
-	return not _seeds.is_empty()
 
 
 ## Goes on with the search over at most `limit` places. Returns true when it is finished.
@@ -204,7 +203,7 @@ func search(limit: int) -> bool:
 			var cost: int = _level + _new_prices[_places[index]] + _new_extra[index]
 			for step: int in STEPS:
 				var other: int = index + step
-				if cost < _new_costs[other] and _new_prices[_places[other]] > 0:
+				if cost < _new_costs[other] and other >= _limit and _new_prices[_places[other]] > 0:
 					_new_costs[other] = cost
 					_new_goals[other] = _new_goals[index]
 					_levels[cost % _LEVELS].append(other)
@@ -212,6 +211,22 @@ func search(limit: int) -> bool:
 		if level.is_empty():
 			_level += 1
 	return false
+
+
+## Every place that can be reached from here without going above `first_row`, by index. Brick can be shot away.
+func region(start: Vector2i, opens_steel: bool, first_row: int) -> Dictionary[int, bool]:
+	var limit: int = to_index(Vector2i(-1, first_row))
+	var hardest: int = Ground.STEEL if opens_steel else Ground.BRICK
+	var result: Dictionary[int, bool] = {to_index(start): true}
+	var open: Array[int] = [to_index(start)]
+	while not open.is_empty():
+		var index: int = open.pop_back()
+		for step: int in STEPS:
+			var other: int = index + step
+			if other >= limit and _places[other] <= hardest and not result.has(other):
+				result[other] = true
+				open.append(other)
+	return result
 
 
 ## Cost of the way from here to a goal, or FAR.

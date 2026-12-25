@@ -57,6 +57,9 @@ extends Resource
 @export var border_range: int
 ## Longest time above that row.
 @export var finish_time: int
+## Its part may be cut in two. Longest time for changing to the other side, and shortest time from one change to the next.
+@export var cross_time: int
+@export var cross_pause: int
 ## Added to every half tile of a way above that row.
 @export var border_cost: int
 ## Farthest guard post from the base, across and up.
