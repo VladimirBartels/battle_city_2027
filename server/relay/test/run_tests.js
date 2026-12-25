@@ -1,6 +1,6 @@
 // Run by ../test.sh in this folder.
 
-import { World } from "./fake_runtime.js";
+import { SLEEP_MSEC, World } from "./fake_runtime.js";
 import worker, { Gate, Room } from "../src/index.js";
 import * as limits from "../src/limits.js";
 
@@ -248,6 +248,7 @@ const tests = {
 	},
 
 	"a taken code is not given again"() {
+		// From several addresses, so that only the taken code can be the reason for a refusal.
 		const world = newWorld();
 		const random = crypto.getRandomValues;
 		const values = [[0, 0, 0, 0], [0, 0, 0, 0], [32, 64, 0, 0], [1, 33, 255, 0]];
@@ -256,12 +257,12 @@ const tests = {
 		const second = create(world);
 		checkEqual([first.code, second.code], ["AAAA", "BB9A"], "codes");
 		crypto.getRandomValues = (array) => (array.length === limits.CODE_LENGTH ? [0, 0, 0, 0] : random(array));
-		checkEqual(world.connect("/create").inbox, ["refused busy"], "no free code found");
+		checkEqual(world.connect("/create", { address: "192.0.2.2" }).inbox, ["refused busy"], "no free code found");
 		checkEqual([first.inbox, first.closeCode], [[], 0], "the first one is not disturbed");
 		// Its connection is only being closed: the code stays taken, so that its end cannot end the next game.
 		first.receiveClose = () => {};
 		first.send("text");
-		checkEqual(world.connect("/create").inbox, ["refused busy"], "not yet free");
+		checkEqual(world.connect("/create", { address: "192.0.2.3" }).inbox, ["refused busy"], "not yet free");
 		checkEqual(world.connect("/join/AAAA").inbox, ["refused unknown"], "but nobody can enter");
 		crypto.getRandomValues = random;
 	},
@@ -331,7 +332,7 @@ const tests = {
 		const world = newWorld();
 		const creator = create(world);
 		const code = wrongCode(world);
-		for (let index = 0; index < limits.ATTEMPTS_PER_SOURCE.join; index++) {
+		for (let index = 0; index < limits.ATTEMPTS_PER_SOURCE; index++) {
 			checkEqual(world.connect(`/join/${code}`).inbox, ["refused unknown"], `attempt ${index}`);
 		}
 		const before = world.env.ROOMS.requests();
@@ -341,8 +342,10 @@ const tests = {
 		check(create(world).closeCode === 0, "but a new game is possible");
 		const other = world.connect(`/join/${creator.code}`, { address: "192.0.2.2" });
 		checkEqual(other.inbox, ["ready"], "others are not kept out");
-		world.wait(MINUTE);
-		checkEqual(world.connect(`/join/${code}`).inbox, ["refused unknown"], "after a minute it goes on");
+		world.wait(limits.WINDOW_MSEC - 1);
+		checkEqual(world.connect(`/join/${creator.code}`).inbox, ["refused busy"], "until the window is over");
+		world.wait(1);
+		checkEqual(world.connect(`/join/${code}`).inbox, ["refused unknown"], "then it goes on");
 	},
 
 	"many attempts at the same time"() {
@@ -351,29 +354,15 @@ const tests = {
 		const pending = Array.from({ length: 100 }, () => world.requestLater(`/join/${code}`));
 		world.pump();
 		const tried = pending.filter(({ answer }) => answer.webSocket.inbox[0] === "refused unknown");
-		checkEqual(tried.length, limits.ATTEMPTS_PER_SOURCE.join, "only the allowed ones get through");
+		checkEqual(tried.length, limits.ATTEMPTS_PER_SOURCE, "only the allowed ones get through");
 	},
 
 	"right codes do not count"() {
 		const world = newWorld();
-		for (let index = 0; index < 2 * limits.ATTEMPTS_PER_SOURCE.join; index++) {
+		for (let index = 0; index < 2 * limits.ATTEMPTS_PER_SOURCE; index++) {
 			const creator = create(world, { address: `198.51.100.${index}` });
 			checkEqual(world.connect(`/join/${creator.code}`).inbox, ["ready"], `game ${index}`);
 		}
-	},
-
-	"a gate that never sleeps forgets as well"() {
-		const world = newWorld();
-		const code = wrongCode(world);
-		const texts = [];
-		// Two attempts every five seconds, for two minutes.
-		for (let index = 0; index < 48; index++) {
-			texts.push(world.connect(`/join/${code}`).inbox[0]);
-			world.wait(index % 2 === 0 ? 0 : 5000);
-		}
-		const isTried = texts.map((text) => text === "refused unknown");
-		checkEqual([isTried.slice(0, 10), isTried.slice(24, 34)].flat().every(Boolean), true, "ten in every minute");
-		checkEqual(isTried.filter(Boolean).length, 20, "and no more");
 	},
 
 	"wrong codes from many sources"() {
@@ -384,22 +373,22 @@ const tests = {
 			const [text] = world.connect(`/join/${code}`, { address: `198.51.100.${index}` }).inbox;
 			refused += text === "refused busy" ? 1 : 0;
 		}
-		checkEqual(refused, 200 - limits.ATTEMPTS_IN_TOTAL.join, "limited together");
-		world.wait(MINUTE);
-		checkEqual(world.connect(`/join/${code}`).inbox, ["refused unknown"], "for a minute");
+		checkEqual(refused, 200 - limits.ATTEMPTS_IN_TOTAL, "limited together");
+		world.wait(limits.WINDOW_MSEC);
+		checkEqual(world.connect(`/join/${code}`).inbox, ["refused unknown"], "for a short time");
 	},
 
 	"rooms from one source and from many"() {
 		const world = newWorld();
-		for (let index = 0; index < limits.ATTEMPTS_PER_SOURCE.create; index++) {
+		for (let index = 0; index < limits.ATTEMPTS_PER_SOURCE; index++) {
 			create(world);
 		}
 		checkEqual(world.connect("/create").inbox, ["refused busy"], "one too many");
-		for (let index = 0; index < limits.ATTEMPTS_IN_TOTAL.create - limits.ATTEMPTS_PER_SOURCE.create; index++) {
+		for (let index = 0; index < limits.ATTEMPTS_IN_TOTAL - limits.ATTEMPTS_PER_SOURCE; index++) {
 			create(world, { address: `198.51.100.${index}` });
 		}
 		checkEqual(world.connect("/create", { address: "203.0.113.1" }).inbox, ["refused busy"], "too many of all");
-		world.wait(MINUTE);
+		world.wait(limits.WINDOW_MSEC);
 		create(world);
 		world.wait(limits.WAITING_MSEC);
 		checkNothingLeft(world);
@@ -419,7 +408,7 @@ const tests = {
 		for (const [pairs, expected] of [[same, "refused busy"], [different, "refused unknown"]]) {
 			for (const [first, second] of pairs) {
 				const world = newWorld();
-				for (let index = 0; index < limits.ATTEMPTS_PER_SOURCE.join; index++) {
+				for (let index = 0; index < limits.ATTEMPTS_PER_SOURCE; index++) {
 					world.connect("/join/ABCD", { address: first });
 				}
 				checkEqual(world.connect("/join/ABCD", { address: second }).inbox, [expected], `${first} and ${second}`);
@@ -444,21 +433,44 @@ const tests = {
 			return setEntry.call(this, key, value);
 		};
 		create(world, { address: "203.0.113.77" });
+		create(world, { address: "203.0.113.77" });
+		world.wait(limits.WINDOW_MSEC);
+		create(world, { address: "203.0.113.77" });
 		Map.prototype.set = setEntry;
 		checkEqual([...seen[0].headers.values.keys()], ["upgrade"], "headers for the room");
 		check(!keys.some((key) => key.includes("203.0.113")), "the gate remembers no address");
-		check(keys.length > 0, "but something");
+		// Others use maps as well: these are the hashes.
+		const hashes = keys.filter((key) => /^\d+(,\d+){7}$/.test(key));
+		checkEqual(hashes.length, 3, "but a hash");
+		checkEqual([hashes[0] === hashes[1], hashes[0] === hashes[2]], [true, false], "another one in every window");
 	},
 
-	"what a sleeping gate forgets"() {
-		const world = newWorld();
-		const code = wrongCode(world);
-		let tried = 0;
-		for (let second = 0; second < 600; second += 10) {
-			tried += world.connect(`/join/${code}`).inbox[0] === "refused unknown" ? 1 : 0;
-			world.wait(10_000);
+	"nobody gains by letting the gate sleep"() {
+		// Everything that is allowed at once, then a pause, for ten minutes. In some of the pauses the gate falls asleep.
+		for (const what of ["create", "join/ZZZZ"]) {
+			for (const sources of [1, 50]) {
+				for (const pause of [1000, 4000, SLEEP_MSEC - 1, SLEEP_MSEC, SLEEP_MSEC + 1000, 2 * SLEEP_MSEC]) {
+					const world = newWorld();
+					let allowed = 0;
+					for (let time = 0; time < 10 * MINUTE; time += pause) {
+						for (let index = 0; index < 50; index++) {
+							const client = world.connect(`/${what}`, { address: `198.51.100.${index % sources}` });
+							allowed += client.inbox[0] === "refused busy" ? 0 : 1;
+							client.leave();
+						}
+						world.wait(pause);
+					}
+					const title = `${what} from ${sources} with pauses of ${pause}`;
+					const most = sources === 1 ? limits.ATTEMPTS_PER_SOURCE : limits.ATTEMPTS_IN_TOTAL;
+					const windows = Math.ceil((10 * MINUTE) / limits.WINDOW_MSEC);
+					check(allowed <= most * windows, `${title}: ${allowed}, stated are ${most * windows}`);
+					check(allowed >= (most * windows) / 3, `${title}: the allowance was used up: ${allowed}`);
+					const { starts } = world.env.GATE.all()[0];
+					checkEqual(starts > 1, pause >= SLEEP_MSEC, `${title}: the gate was asleep: ${starts}`);
+				}
+			}
 		}
-		check(tried / 10 <= limits.ATTEMPTS_PER_SOURCE.join, `not more than allowed anyway: ${tried} in 10 minutes`);
+		check(limits.WINDOW_MSEC <= SLEEP_MSEC, "a window is over before the gate can fall asleep");
 	},
 
 	"the free plan is used up"() {
@@ -470,23 +482,19 @@ const tests = {
 		}
 	},
 
-	"no logs, and the same symbols as in the game"() {
+	"no logs, and the settings"() {
 		for (const file of ["../src/index.js", "../src/limits.js"]) {
-			check(!/console|cloudflare:/.test(readFile(file)), `${file} writes no logs and imports nothing of the runtime`);
+			check(!/console|cloudflare:/.test(readFile(file)), `${file} writes no logs and leaves the import to runtime.js`);
 		}
 		const config = JSON.parse(readFile("../wrangler.jsonc").replace(/^\s*\/\/.*$/gm, ""));
 		checkEqual(config.observability, { enabled: false }, "logs are off");
 		checkEqual(config.migrations[0].new_sqlite_classes, ["Room", "Gate"], "classes");
 		checkEqual(config.durable_objects.bindings.map((binding) => binding.name), ["ROOMS", "GATE"], "bindings");
-		check(config.compatibility_date < "2026-03-17", "binary messages arrive as ArrayBuffer");
 	},
 };
 
 const scenarios = loadScenarios();
 check(Object.keys(scenarios).length === 8, "all scenarios found");
-// tools/check_relay.sh makes one more room.
-const rooms = Object.values(scenarios).flat().filter((line) => line.endsWith("opens /create")).length;
-check(rooms < limits.ATTEMPTS_PER_SOURCE.create, "a check of a deployed relay stays below its limits");
 for (const [name, lines] of Object.entries(scenarios)) {
 	tests[name] = () => runScenario(lines, false);
 	tests[`${name} (forgotten after every event)`] = () => runScenario(lines, true);

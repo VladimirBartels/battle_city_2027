@@ -18,6 +18,7 @@ import {
 	WAITING_MSEC,
 	WINDOW_MSEC,
 } from "./limits.js";
+import { DurableObject } from "./runtime.js";
 
 const CREATE_PATH = "/create";
 const JOIN_PATH = "/join/";
@@ -82,7 +83,7 @@ async function join(code, source, env, ctx) {
 	if (answer.status === UNKNOWN || answer.status === TAKEN) {
 		return refuse(answer.status === UNKNOWN ? "unknown" : "full", ctx);
 	}
-	// If this fails, the right code goes on counting as a wrong one for up to a minute.
+	// If this fails, the right code goes on counting as a wrong one until the window is over.
 	ctx.waitUntil(askGate("joined", source, env).catch(() => {}));
 	return answer;
 }
@@ -159,14 +160,9 @@ function say(socket, message) {
 //   isIn   the player is in the room. Not any more after the end, while the connection is still open
 //   until  when the relay closes the connection
 // The storage holds nothing but the alarm for the earliest `until`.
-export class Room {
-	#ctx;
+export class Room extends DurableObject {
 	// How many messages each connection may still send at once. Whoever sends too many keeps the object in memory.
 	#allowances = new WeakMap();
-
-	constructor(ctx) {
-		this.#ctx = ctx;
-	}
 
 	async fetch(request) {
 		const [, what, code] = new URL(request.url).pathname.split("/");
@@ -207,18 +203,18 @@ export class Room {
 				close(socket, CLOSE_NORMAL);
 			}
 		}
-		await (next < Infinity ? this.#ctx.storage.setAlarm(next) : this.#cleanUp());
+		await (next < Infinity ? this.ctx.storage.setAlarm(next) : this.#cleanUp());
 	}
 
 	// From the check to `acceptWebSocket` nothing may wait: otherwise two could get the same place.
 	async #create(code) {
 		// Also a connection that is only being closed: its end must not end the next game.
-		if (this.#ctx.getWebSockets().length > 0) {
+		if (this.ctx.getWebSockets().length > 0) {
 			return new Response(null, { status: TAKEN });
 		}
 		const until = Date.now() + WAITING_MSEC;
 		const { answer, socket } = this.#accept(until);
-		const alarm = this.#ctx.storage.setAlarm(until);
+		const alarm = this.ctx.storage.setAlarm(until);
 		say(socket, `room ${code}`);
 		await alarm;
 		return answer;
@@ -241,7 +237,7 @@ export class Room {
 
 	#accept(until) {
 		const [client, socket] = Object.values(new WebSocketPair());
-		this.#ctx.acceptWebSocket(socket);
+		this.ctx.acceptWebSocket(socket);
 		socket.serializeAttachment({ isIn: true, until });
 		return { socket, answer: new Response(null, { status: 101, webSocket: client }) };
 	}
@@ -257,14 +253,14 @@ export class Room {
 			const until = Date.now() + FAREWELL_MSEC;
 			friend.serializeAttachment({ isIn: false, until });
 			say(friend, "gone");
-			await this.#ctx.storage.setAlarm(until);
+			await this.ctx.storage.setAlarm(until);
 		} else if (this.#openSockets().every((socket) => socket === leaver)) {
 			await this.#cleanUp();
 		}
 	}
 
 	#openSockets() {
-		return this.#ctx.getWebSockets().filter((socket) => socket.readyState === OPEN);
+		return this.ctx.getWebSockets().filter((socket) => socket.readyState === OPEN);
 	}
 
 	#members() {
@@ -273,8 +269,8 @@ export class Room {
 
 	// Without this an empty database would stay for every code that was ever used.
 	async #cleanUp() {
-		await this.#ctx.storage.deleteAlarm();
-		await this.#ctx.storage.deleteAll();
+		await this.ctx.storage.deleteAlarm();
+		await this.ctx.storage.deleteAll();
 	}
 
 	#maySend(socket) {
@@ -291,13 +287,14 @@ export class Room {
 	}
 }
 
-// There is one gate for the whole relay. It counts attempts and forgets them after a minute. It writes nothing into the
-// storage and keeps no address: only a hash of it with a random number that is thrown away after the same minute, so
-// that nobody can find out later whom it stood for.
+// There is one gate for the whole relay. It counts attempts and forgets them after a few seconds. It writes nothing into
+// the storage and keeps no address: only a hash of it with a random number that changes with every window, so that nobody
+// can find out later whom it stood for.
 //
-// The gate is thrown out of memory as well when nobody has asked for ten seconds, and then it starts counting anew.
-// That helps nobody: one attempt every ten seconds is less than one source has anyway.
-export class Gate {
+// Cloudflare throws the gate out of memory after ten seconds without a request. A window is not longer than that, so
+// nothing is lost that still counts. A timer could keep the gate in memory for a longer window, but that time counts for
+// the free plan: with a few requests a minute anybody could then use up most of it.
+export class Gate extends DurableObject {
 	#window = { until: 0 };
 
 	async fetch(request) {
@@ -324,7 +321,7 @@ export class Gate {
 			}
 			return new Response(null, { status: DONE });
 		}
-		if (own[what] >= ATTEMPTS_PER_SOURCE[what] || total[what] >= ATTEMPTS_IN_TOTAL[what]) {
+		if (own[what] >= ATTEMPTS_PER_SOURCE || total[what] >= ATTEMPTS_IN_TOTAL) {
 			return new Response(null, { status: TOO_MANY });
 		}
 		own[what]++;

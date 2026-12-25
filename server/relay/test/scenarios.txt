@@ -3,9 +3,6 @@
 #
 # a, b and c are copies of the game. "gets" is the very next message, and at the end of a scenario nobody may have one
 # left. `room *` stands for any proper code.
-#
-# A deployed relay allows ten new rooms and ten wrong codes a minute. With the one for the measurement the check makes nine
-# rooms, and it tries four codes that could be right but are not.
 
 == Two meet, talk and part
 a opens /create

@@ -8,13 +8,14 @@ The protocol is described in `docs/ARCHITECTURE.md`. `tools/relay.sh` starts a r
 - The Worker (`src/index.js`) answers every request. Only `/create` and `/join/<code>` as a WebSocket get further, everything else gets a 404. Requests that come from a web page in a browser are among "everything else".
 - `Room` is one object per code. It holds the two connections and passes messages from one to the other. It sleeps while nobody says anything, and the connections stay open.
 - `Gate` is one object for the whole relay. It counts attempts, so that nobody can try all codes.
-- All numbers are in `src/limits.js`.
+- All numbers are in `src/limits.js`. `src/runtime.js` is the only import from the Cloudflare runtime, so that the tests can replace it.
 
 ## Deploying from GitHub
 Nothing has to be installed. The folder has to be in the branch `main` first.
 
-1. In the Cloudflare dashboard open "Workers & Pages", "Create application", "GitHub", and choose the repository.
-2. Fill in:
+1. In the Cloudflare dashboard open "Workers & Pages", "Create application", "GitHub".
+2. The first time, GitHub opens and asks twice: to authorize the app "Cloudflare Workers & Pages" for your user, and to install it on your account. For the installation choose "Only select repositories" and there only the repository of this game, not "All repositories". This can be changed later in GitHub under "Settings", "Applications", "Installed GitHub Apps", "Configure".
+3. Back in the dashboard choose the repository and fill in:
 
    | Field | Value |
    |---|---|
@@ -25,8 +26,8 @@ Nothing has to be installed. The folder has to be in the branch `main` first.
    | Root directory | `server/relay` |
    | Variables and secrets | none |
 
-3. "Save and Deploy". The address is `<name>.<subdomain>.workers.dev`. The game needs it with `wss://` in front.
-4. In "Settings", "Build":
+4. "Save and Deploy". The address is `<name>.<subdomain>.workers.dev`. The game needs it with `wss://` in front.
+5. In "Settings", "Build":
    - "Branch control": clear "Enable Preview Builds". Otherwise every push to any branch starts a build.
    - "Build watch paths": include `server/relay/*`, exclude `server/relay/README.md, server/relay/test/*, server/relay/test.sh`. Otherwise every change of the game deploys the relay again.
 
@@ -36,7 +37,7 @@ Check the result from the main folder of the project, with Godot:
 ```
 tools/check_relay.sh wss://<name>.<subdomain>.workers.dev
 ```
-It plays through `test/scenarios.txt` and measures the way there and back. Leave a minute between two checks, because of the limits below. `--limits` also checks that wrong codes are refused after a while.
+It plays through `test/scenarios.txt` and measures the way there and back. It takes a good minute, because it stays below the limits. `--limits` also checks that wrong codes are limited, and that a pause does not help to get more of them.
 
 ## Limits
 
@@ -46,25 +47,25 @@ It plays through `test/scenarios.txt` and measures the way there and back. Leave
 | Messages per connection | 30 a second, 120 at once (the game sends 20 a second) | the same |
 | Waiting for the friend | 15 minutes | connection closed |
 | One game | 6 hours | both connections closed |
-| New rooms | 10 a minute per source, 60 a minute in total | `refused busy` |
-| Codes that lead to no game | 10 a minute per source, 120 a minute in total | `refused busy`, also for right codes |
+| New rooms | 3 in 10 seconds per source, 30 in total | `refused busy` |
+| Codes that lead to no game | 3 in 10 seconds per source, 30 in total | `refused busy`, also for right codes |
 
-A source is an IPv4 address or the first 48 bits of an IPv6 address. Several players behind one address share its limit.
+A source is an IPv4 address or the first 48 bits of an IPv6 address. Several players behind one address share its limit. The 10 seconds begin with the first attempt. They are so short because Cloudflare throws `Gate` out of memory after 10 quiet seconds: a longer limit would be forgotten, or would have to be written down, or a timer would have to keep `Gate` awake, which uses up the free plan. Only when Cloudflare restarts `Gate` for other reasons, for example with a new version, the counting begins anew before the time is over.
 
 What this does not prevent:
-- There are 1,048,576 codes. One source can try at most 14,400 a day, so it would find a room that is open all day with a chance of 1.4 %, and one that waits for two minutes with 0.002 %. With many addresses the chance is up to twelve times higher. Whoever hits a code gets into a stranger's game. There is nothing else to find.
-- With at least twelve addresses somebody can use up the 120 attempts for everybody, for as long as this goes on. A minute later all is well again.
+- There are 1,048,576 codes. One source can try at most 25,920 a day, so it would find a room that is open all day with a chance of 2.5 %, and one that waits for two minutes with 0.003 %. With many addresses the chance is ten times higher for these two minutes, and 5 % for a whole day, because the free plan is used up after 50,000 wrong codes. Whoever hits a code gets into a stranger's game. There is nothing else to find.
+- With at least ten addresses somebody can use up the 30 attempts for everybody, for as long as this goes on. Ten seconds later all is well again.
 - Anybody who knows the address can use up the free plan for a day, simply by asking 100,000 times. The relay then does not answer until midnight UTC. It costs nothing on the free plan.
 
 ## What the free plan allows
 Per day: 100,000 requests to the Worker, 100,000 requests to objects (20 messages count as one), 13,000 GB-s of objects in memory, 100,000 written rows. Everything starts anew at 00:00 UTC.
 
-An hour of play is about 140,000 messages, which is 7,000 requests to objects, and at most 460 GB-s. That is enough for about **14 hours of play a day**, all games together. The Worker itself is asked only twice per game, and about four rows are written. Waiting for a friend costs next to nothing.
+An hour of play is about 140,000 messages, which is 7,000 requests to objects, and at most 460 GB-s. That is enough for about **14 hours of play a day**, all games together. The Worker itself is asked only twice per game, and about four rows are written. Waiting for a friend costs next to nothing, and neither does `Gate`: it is only counted while it answers.
 
 ## What is stored
 - **On disk:** nothing but the time when a room ends, without anything about the players. It is deleted with the room.
 - **In memory, during a game:** the two connections.
-- **In memory, for about a minute:** who has made how many attempts. Not the address, but a hash of it with a random number that is thrown away together with it.
+- **In memory, for seconds:** who has made how many attempts. Not the address, but a hash of it with a random number that is thrown away together with it, with the first attempt after the 10 seconds or when `Gate` leaves the memory.
 - **Logs:** none. They are switched off in `wrangler.jsonc`, because they would contain addresses and codes. Do not switch them on in the dashboard.
 
 Cloudflare itself sees the addresses of the players, as any server on the internet does, and shows the owner of the account how many requests there were.

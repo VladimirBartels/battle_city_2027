@@ -3,8 +3,8 @@
 	// Has to be the same as the name of the Worker in the dashboard, otherwise the build fails.
 	"name": "battle2027-relay",
 	"main": "src/index.js",
-	// How the runtime behaves. From 2026-03-17 on binary messages may arrive as another type, from 2026-04-07 on closing
-	// works differently: read the list of the compatibility flags before raising it.
+	// The runtime behaves as on this day. From 2026-04-07 on it answers the end of a connection itself: read the list of
+	// the compatibility flags in the Cloudflare documentation before raising it.
 	"compatibility_date": "2026-03-10",
 	// The game connects to <name>.<subdomain of the account>.workers.dev. No other addresses.
 	"workers_dev": true,

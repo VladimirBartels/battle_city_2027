@@ -1,8 +1,9 @@
 extends SceneTree
 ## Plays through server/relay/test/scenarios.txt with a real relay and measures the way to the friend and back. Run by
-## tools/check_relay.sh <address>. It takes about a minute. Options:
-##   --limits         also tries wrong codes until the relay refuses them. After that nobody at this internet connection
-##                    can join a game for up to a minute. The local relay has no such limit
+## tools/check_relay.sh <address>. It takes a good minute, because it stays below the limits of a deployed relay.
+## Options:
+##   --limits         also checks for 45 seconds that wrong codes are limited, and that the relay does not forget this
+##                    by itself. The local relay has no such limit
 ##   --no-user-agent  connects without the header, to see whether the relay can be reached like that as well
 
 const SCENARIOS_PATH: String = "res://server/relay/test/scenarios.txt"
@@ -19,7 +20,16 @@ const PROBES: int = 100
 ## Like the messages of the game.
 const PROBE_MSEC: int = 50
 const PROBE_SIZE: int = 13
-const MAX_WRONG_CODES: int = 15
+## Like in server/relay/src/limits.js, where rooms and codes are counted separately.
+const WINDOW_MSEC: int = 10000
+const ATTEMPTS: int = 3
+## For the clocks and the way to the relay.
+const MARGIN_MSEC: int = 1500
+## A pause in which the relay may not forget anything, and one after which it was asleep. There must be time for some
+## attempts in the same window before and after the short one.
+const SHORT_PAUSE_MSEC: int = 4000
+const LONG_PAUSE_MSEC: int = WINDOW_MSEC + MARGIN_MSEC
+const LIMIT_ROUNDS: int = 3
 
 
 class Copy:
@@ -45,6 +55,8 @@ var _has_user_agent: bool = true
 var _tries_limits: bool = false
 var _copies: Array[Copy] = []
 var _failures: int = 0
+## When the last rooms and codes were asked for.
+var _attempts_msec: Dictionary[String, PackedInt64Array] = {"create": [], "join": []}
 ## Of the scenario that is running. Empty as long as everything is right.
 var _problem: String = ""
 
@@ -139,7 +151,7 @@ func _run(lines: PackedStringArray) -> void:
 				elif text != (_to_bytes(rest).hex_encode() if _is_binary(rest) else rest):
 					_problem = "%s: %s" % [line, text.left(80)]
 					if text == "refused busy":
-						_problem += ". Wait a minute and try again"
+						_problem += ". Is anybody else using it from here? Try again"
 			"sends":
 				copy.socket.send(_to_bytes(rest))
 			"says":
@@ -205,21 +217,54 @@ func _measure() -> void:
 	print("        in ms: fastest %.1f, middle %.1f, 95 of 100 within %.1f, slowest %.1f" % [times[0], times[PROBES / 2], times[PROBES * 95 / 100 - 1], times[-1]])
 
 
+# As somebody would do it who tries codes: all that are allowed, then a pause, so that the relay falls asleep.
 func _check_limits() -> void:
-	for number: int in MAX_WRONG_CODES:
-		var copy: Copy = _connect_to("/join/ZZZZ")
-		_wait_until(func() -> bool: return not copy.inbox.is_empty(), PATIENCE_MSEC)
+	for number: int in LIMIT_ROUNDS:
+		_wait_until(func() -> bool: return false, LONG_PAUSE_MSEC)
+		var started: int = Time.get_ticks_msec()
+		var allowed: int = _try_wrong_codes()
+		_wait_until(func() -> bool: return false, SHORT_PAUSE_MSEC)
+		var allowed_later: int = _try_wrong_codes()
+		if not _problem.is_empty():
+			return
+		if Time.get_ticks_msec() - started >= WINDOW_MSEC:
+			_problem = "the connection is too slow for this check"
+			return
+		print("        %d wrong codes allowed, %d more after %d s" % [allowed, allowed_later, SHORT_PAUSE_MSEC / 1000])
+		if allowed != ATTEMPTS or allowed_later != 0:
+			_problem = "it should be %d and none" % ATTEMPTS
+			return
+
+
+# How many are allowed until the relay refuses them, or one too many.
+func _try_wrong_codes() -> int:
+	for count: int in ATTEMPTS + 1:
+		var copy: Copy = _connect_to("/join/ZZZZ", false)
+		_wait_until(func() -> bool: return not copy.inbox.is_empty() or copy.is_closed(), PATIENCE_MSEC)
 		var text: String = "nothing" if copy.inbox.is_empty() else copy.inbox[0]
 		if text == "refused busy":
-			print("        refused after %d more wrong codes" % number)
-			return
+			return count
 		if text != "refused unknown":
 			_problem = "an answer to a wrong code: " + text
-			return
-	_problem = "%d wrong codes were not enough" % MAX_WRONG_CODES
+			return count
+	return ATTEMPTS + 1
 
 
-func _connect_to(path: String) -> Copy:
+# Waits until another attempt is allowed.
+func _keep_to_limits(path: String) -> void:
+	if path != "/create" and path.length() != "/join/ABCD".length():
+		return
+	var attempts: PackedInt64Array = _attempts_msec["create" if path == "/create" else "join"]
+	if attempts.size() >= ATTEMPTS:
+		var free_msec: int = attempts[-ATTEMPTS] + WINDOW_MSEC + MARGIN_MSEC
+		_wait_until(func() -> bool: return false, free_msec - Time.get_ticks_msec())
+	attempts.append(Time.get_ticks_msec())
+	_attempts_msec["create" if path == "/create" else "join"] = attempts
+
+
+func _connect_to(path: String, keeps_to_limits: bool = true) -> Copy:
+	if keeps_to_limits:
+		_keep_to_limits(path)
 	var copy: Copy = Copy.new()
 	if _has_user_agent:
 		copy.socket.handshake_headers = [USER_AGENT]

@@ -17,8 +17,11 @@ export const GAME_MSEC = 6 * 60 * 60 * 1000;
 // Whoever has got "gone" or "refused" closes the connection itself. After this time the relay does it.
 export const FAREWELL_MSEC = 2000;
 
-// Attempts within one window: from one source, and from all of them together. Only codes that led to no game count as
-// joins. The windows are short, so that nobody is kept out for long.
-export const WINDOW_MSEC = 60 * 1000;
-export const ATTEMPTS_PER_SOURCE = { create: 10, join: 10 };
-export const ATTEMPTS_IN_TOTAL = { create: 60, join: 120 };
+// Attempts to create or to join within one window, counted separately: from one source, and from all of them together.
+// Only codes that led to no game count as joins.
+//
+// The window must not be longer than ten seconds. After so long without a request Cloudflare throws the gate out of
+// memory together with its numbers. By then the window is over anyway, so nobody gains anything by waiting for it.
+export const WINDOW_MSEC = 10 * 1000;
+export const ATTEMPTS_PER_SOURCE = 3;
+export const ATTEMPTS_IN_TOTAL = 30;

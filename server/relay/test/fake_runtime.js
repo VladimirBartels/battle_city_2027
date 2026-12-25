@@ -77,6 +77,17 @@ globalThis.crypto = {
 	},
 };
 
+// Without an event for so long an object is thrown out of memory. The connections stay.
+export const SLEEP_MSEC = 10_000;
+
+// What the classes of the relay extend, see ../test.sh.
+export class DurableObject {
+	constructor(ctx, env) {
+		this.ctx = ctx;
+		this.env = env;
+	}
+}
+
 const [IS_OPEN, IS_CLOSING, IS_CLOSED] = [1, 2, 3];
 
 // The end of a connection that the relay holds.
@@ -182,27 +193,27 @@ globalThis.WebSocketPair = class {
 	}
 };
 
+// The first write makes a database, also for an alarm. Only `deleteAll` takes it away again. Whether that takes the
+// alarm as well depends on the compatibility date: here it does not, so that the relay works either way.
 class Storage {
-	values = new Map();
 	alarm = null;
+	hasDatabase = false;
 	writes = 0;
 	isEmpty() {
-		return this.values.size === 0 && this.alarm === null;
+		return !this.hasDatabase && this.alarm === null;
 	}
 	async setAlarm(time) {
 		this.writes++;
+		this.hasDatabase = true;
 		this.alarm = time;
 	}
 	async deleteAlarm() {
 		this.writes++;
+		this.hasDatabase = true;
 		this.alarm = null;
 	}
 	async deleteAll() {
-		this.values.clear();
-	}
-	async put(key, value) {
-		this.writes++;
-		this.values.set(key, value);
+		this.hasDatabase = false;
 	}
 }
 
@@ -210,15 +221,28 @@ class Storage {
 class FakeObject {
 	#sockets = [];
 	#instance = null;
+	#lastEvent = 0;
 	storage = new Storage();
 	requests = 0;
+	// How often it was built anew.
+	starts = 0;
 	constructor(Class, env) {
 		this.Class = Class;
 		this.env = env;
 	}
+	// For an event.
 	instance() {
-		this.#instance ??= new this.Class(this, this.env);
+		this.#lastEvent = now;
+		if (this.#instance === null) {
+			this.#instance = new this.Class(this, this.env);
+			this.starts++;
+		}
 		return this.#instance;
+	}
+	sleepIfIdle() {
+		if (now - this.#lastEvent >= SLEEP_MSEC) {
+			this.sleep();
+		}
 	}
 	sleep() {
 		this.#instance = null;
@@ -237,6 +261,9 @@ class Namespace {
 	objects = new Map();
 	isBroken = false;
 	constructor(Class) {
+		if (!(Class.prototype instanceof DurableObject)) {
+			throw new TypeError("not a Durable Object");
+		}
 		this.Class = Class;
 	}
 	idFromName(name) {
@@ -323,8 +350,8 @@ export class World {
 		promise.catch((error) => (this.failure = error));
 	}
 
-	sleep(namespaces = [this.env.ROOMS]) {
-		namespaces.forEach((namespace) => namespace.all().forEach((object) => object.sleep()));
+	sleep() {
+		this.env.ROOMS.all().forEach((object) => object.sleep());
 	}
 
 	// Any request, with the answer of the Worker.
@@ -364,7 +391,7 @@ export class World {
 		pump();
 	}
 
-	// Lets time go by, with every timer and alarm at its own time. After ten seconds the objects sleep.
+	// Lets time go by, with every timer and alarm at its own time.
 	wait(msec) {
 		const end = now + msec;
 		for (;;) {
@@ -389,10 +416,10 @@ export class World {
 	}
 
 	#goTo(time) {
-		if (time - now >= 10_000) {
-			this.sleep([this.env.ROOMS, this.env.GATE]);
-		}
 		now = Math.max(now, time);
+		for (const namespace of [this.env.ROOMS, this.env.GATE]) {
+			namespace.all().forEach((object) => object.sleepIfIdle());
+		}
 	}
 
 	openTimers() {
