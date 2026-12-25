@@ -172,3 +172,26 @@ func test_tanks_destroy_each_other_in_one_tick() -> void:
 	check_eq(events_of(GameEvent.Type.TANK_DESTROYED).size(), 2, "two events")
 	check_eq(simulation.players[0].lives, 2, "one life lost")
 	check_eq(simulation.state, Simulation.State.PLAYING, "the battle goes on")
+
+
+func test_hit_names_its_tanks() -> void:
+	start(Vector2i(0, 24) * HALF, Direction.UP)
+	var usual: Tank = add_enemy(PLACE, Direction.UP)
+	var guarded: Tank = add_enemy(PLACE + Vector2i(TILE, 0), Direction.UP)
+	guarded.protection_left = 1
+	# On the line between the two tanks.
+	add_bullet(Tank.Team.PLAYER, PLACE + Vector2i(TILE, TILE), Direction.UP)
+	wait(1)
+	var hit: GameEvent = events_of(GameEvent.Type.BULLET_HIT)[0]
+	check_eq(hit.hit_tank_ids, PackedInt32Array([usual.id, guarded.id]), "both tanks")
+	check(hit.hit_protection, "one of them was protected in this tick")
+	check_eq(guarded.protection_left, 0, "but not any more")
+	aim_at(guarded)
+	wait(1)
+	hit = events_of(GameEvent.Type.BULLET_HIT)[0]
+	check_eq(hit.hit_tank_ids, PackedInt32Array([guarded.id]), "one tank")
+	check(not hit.hit_protection, "not protected")
+	add_bullet(Tank.Team.PLAYER, Vector2i(25, 2) * HALF, Direction.RIGHT)
+	wait(1)
+	hit = wait_for_hits()[0]
+	check_eq([hit.surface, hit.hit_tank_ids.size(), hit.hit_protection], [GameEvent.Surface.BORDER, 0, false], "no tank")

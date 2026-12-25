@@ -51,10 +51,22 @@ Folders are created together with their first content.
 - Warm-up: the first time a material is drawn costs a few frames while the graphics card's program is compiled. `GameView` therefore draws a bullet, an effect, protection, a bonus, ice, both overlays and the text with points once under the ground when a theme is first shown, and removes them after the first drawn frame. New kinds of materials belong in `_warm_up`. `Performance.PIPELINE_COMPILATIONS_SURFACE` must not grow during a battle.
 - The environment of a theme (light, sky, table, ground, stand) is a scene in field coordinates. `GameView` adds it, keeps it on a restart and replaces it when `show_simulation` is called with another theme. The camera belongs to `game/main.tscn`. `View` stays at the world origin, because the terrain shaders use world position.
 - The designer makes light and surroundings as separate scenes in `game/assets/environment/` and the interface theme in `game/assets/ui/`. The developer connects them.
+- `GameEvent` describes the tank it is about (side, kind, stars) as it was at that moment, because the tank may be gone or changed by the end of the tick. `bullet_hit` lists the tanks the bullet touched and says whether one of them was protected, so an impact or a sound does not have to be guessed from places. `bonus_spawned` and `bonus_taken` carry the bonus.
 - `tank_hit` means damage that the tank survived. A bullet that stops at a tank without harm gives only `bullet_hit`.
 - `TerrainLayer` can show again what it has hidden, but only at places known when it was created. The wall around the base (`Simulation.wall`: the brick of the map that touches the base) is always among them, for brick and for steel.
 - `bonus_taken` and `tank_destroyed` carry the points a player got. A bonus replaced or removed without being taken gives no event: `view` compares `Simulation.bonus`.
 - Core events for sound and effects: `tank_spawned`, `tank_hit`, `tank_destroyed`, `shot_fired`, `bullet_hit` (with the terrain type), `bonus_spawned`, `bonus_taken`, `life_gained`, `base_destroyed`, `stage_started`, `stage_won`, `game_over`.
+
+## Sound
+- `GameAudio` in `game/main.tscn` works like `GameView`: `show_simulation` starts from scratch, `refresh` follows every tick. It reads events and state and changes nothing. Its generator is its own, seeded with `battle_seed + 2`, so sound does not change a battle.
+- The sounds are a `SoundSet` resource, `game/assets/audio/sound_set.tres`. A `SoundEffect` in it holds the variants of a sound, how many of them may be heard at once, and whether it is important. Volume is not set there: it is part of the files.
+- `EffectVoices` plays all effects on 16 voices. At the limit of a sound its oldest voice starts anew. When all voices are busy, the oldest one without an important sound gives way. An important sound therefore always gets a voice. The shots and slides of a player are counted for each player separately.
+- Every engine is an `EngineLoop` that runs from the start of the battle and is only turned up and down: two per player (standing and driving), one per enemy sound, however many tanks it stands for.
+- Delays, fades and busy voices are counted in ticks, so that tests do not depend on an audio device.
+- Without window focus the engines and the music are paused and go on afterwards from the same place. The battle does not stop, and its effects are still heard.
+- The `M` key mutes the bus `Master`. The audio server keeps this until the game is closed.
+- When the main scene goes, it stops all sounds and waits 0.1 s: Godot reports sounds that still play on exit as leaks.
+- Without `--headless`, a run is silent with `--audio-driver Dummy`.
 
 ## Tests
 Our own small runner without external add-ons. The command works from any folder:

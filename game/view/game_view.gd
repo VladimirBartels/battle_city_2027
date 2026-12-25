@@ -196,14 +196,8 @@ func _update_effects() -> void:
 func _has_impact(hit: GameEvent) -> bool:
 	if hit.surface == GameEvent.Surface.TANK:
 		return not _simulation.events.any(func(event: GameEvent) -> bool:
-			return event.type == GameEvent.Type.TANK_DESTROYED and _is_at_tank(hit.position, event.position))
+			return event.type == GameEvent.Type.TANK_DESTROYED and hit.hit_tank_ids.has(event.tank_id))
 	return hit.surface != GameEvent.Surface.NONE and hit.surface != GameEvent.Surface.BASE
-
-
-# Whether a bullet with its tip at `point` touches a tank with this center.
-static func _is_at_tank(point: Vector2i, center: Vector2i) -> bool:
-	var offset: Vector2i = (point - center).abs()
-	return maxi(offset.x, offset.y) < Field.HALF_TILE + Bullet.HALF_WIDTH
 
 
 func _add_effect(scene: PackedScene, seconds: float, point: Vector2i, height: float = 0.0) -> Node3D:

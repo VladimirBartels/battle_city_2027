@@ -1,0 +1,210 @@
+[gd_resource type="Resource" script_class="SoundSet" format=3]
+
+[ext_resource type="Script" path="res://game/audio/sound_set.gd" id="set"]
+[ext_resource type="Script" path="res://game/audio/sound_effect.gd" id="effect"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/mus_stage_start.wav" id="mus_stage_start"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/mus_victory.wav" id="mus_victory"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/mus_defeat.wav" id="mus_defeat"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_engine_player_idle.wav" id="sfx_engine_player_idle"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_engine_player_drive.wav" id="sfx_engine_player_drive"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_engine_enemy.wav" id="sfx_engine_enemy"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_engine_enemy_fast.wav" id="sfx_engine_enemy_fast"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_engine_enemy_armored.wav" id="sfx_engine_enemy_armored"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_player_spawn.wav" id="sfx_player_spawn"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_enemy_spawn.wav" id="sfx_enemy_spawn"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_ice_slide.wav" id="sfx_ice_slide"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_explosion_player.wav" id="sfx_explosion_player"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_explosion_enemy_1.wav" id="sfx_explosion_enemy_1"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_explosion_enemy_2.wav" id="sfx_explosion_enemy_2"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_explosion_enemy_3.wav" id="sfx_explosion_enemy_3"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_shot_player_1.wav" id="sfx_shot_player_1"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_shot_player_2.wav" id="sfx_shot_player_2"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_shot_player_3.wav" id="sfx_shot_player_3"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_shot_player_fast_1.wav" id="sfx_shot_player_fast_1"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_shot_player_fast_2.wav" id="sfx_shot_player_fast_2"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_shot_player_fast_3.wav" id="sfx_shot_player_fast_3"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_shot_enemy_1.wav" id="sfx_shot_enemy_1"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_shot_enemy_2.wav" id="sfx_shot_enemy_2"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_shot_enemy_3.wav" id="sfx_shot_enemy_3"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_hit_brick_1.wav" id="sfx_hit_brick_1"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_hit_brick_2.wav" id="sfx_hit_brick_2"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_hit_brick_3.wav" id="sfx_hit_brick_3"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_hit_steel_1.wav" id="sfx_hit_steel_1"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_hit_steel_2.wav" id="sfx_hit_steel_2"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_hit_border.wav" id="sfx_hit_border"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_hit_bullets.wav" id="sfx_hit_bullets"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_hit_armor_1.wav" id="sfx_hit_armor_1"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_hit_armor_2.wav" id="sfx_hit_armor_2"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_hit_protection.wav" id="sfx_hit_protection"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_explosion_base.wav" id="sfx_explosion_base"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_bonus_spawn.wav" id="sfx_bonus_spawn"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_bonus_taken.wav" id="sfx_bonus_taken"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_bonus_star.wav" id="sfx_bonus_star"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_bonus_grenade.wav" id="sfx_bonus_grenade"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_bonus_clock.wav" id="sfx_bonus_clock"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_bonus_shovel.wav" id="sfx_bonus_shovel"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_bonus_tank.wav" id="sfx_bonus_tank"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_bonus_helmet.wav" id="sfx_bonus_helmet"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_life_gained.wav" id="sfx_life_gained"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_freeze_end.wav" id="sfx_freeze_end"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_wall_warning.wav" id="sfx_wall_warning"]
+
+[sub_resource type="Resource" id="player_spawn"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_player_spawn")])
+
+[sub_resource type="Resource" id="enemy_spawn"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_enemy_spawn")])
+
+[sub_resource type="Resource" id="ice_slide"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_ice_slide")])
+
+[sub_resource type="Resource" id="explosion_player"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_explosion_player")])
+is_important = true
+
+[sub_resource type="Resource" id="explosion_enemy"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_explosion_enemy_1"), ExtResource("sfx_explosion_enemy_2"), ExtResource("sfx_explosion_enemy_3")])
+limit = 2
+
+[sub_resource type="Resource" id="shot_player"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_shot_player_1"), ExtResource("sfx_shot_player_2"), ExtResource("sfx_shot_player_3")])
+is_important = true
+
+[sub_resource type="Resource" id="shot_player_fast"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_shot_player_fast_1"), ExtResource("sfx_shot_player_fast_2"), ExtResource("sfx_shot_player_fast_3")])
+is_important = true
+
+[sub_resource type="Resource" id="shot_enemy"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_shot_enemy_1"), ExtResource("sfx_shot_enemy_2"), ExtResource("sfx_shot_enemy_3")])
+limit = 2
+
+[sub_resource type="Resource" id="hit_brick"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_hit_brick_1"), ExtResource("sfx_hit_brick_2"), ExtResource("sfx_hit_brick_3")])
+limit = 3
+
+[sub_resource type="Resource" id="hit_steel"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_hit_steel_1"), ExtResource("sfx_hit_steel_2")])
+limit = 2
+
+[sub_resource type="Resource" id="hit_border"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_hit_border")])
+
+[sub_resource type="Resource" id="hit_bullets"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_hit_bullets")])
+
+[sub_resource type="Resource" id="hit_armor"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_hit_armor_1"), ExtResource("sfx_hit_armor_2")])
+
+[sub_resource type="Resource" id="hit_protection"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_hit_protection")])
+
+[sub_resource type="Resource" id="explosion_base"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_explosion_base")])
+is_important = true
+
+[sub_resource type="Resource" id="bonus_spawn"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_bonus_spawn")])
+is_important = true
+
+[sub_resource type="Resource" id="bonus_taken"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_bonus_taken")])
+is_important = true
+
+[sub_resource type="Resource" id="bonus_star"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_bonus_star")])
+is_important = true
+
+[sub_resource type="Resource" id="bonus_grenade"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_bonus_grenade")])
+is_important = true
+
+[sub_resource type="Resource" id="bonus_clock"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_bonus_clock")])
+is_important = true
+
+[sub_resource type="Resource" id="bonus_shovel"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_bonus_shovel")])
+is_important = true
+
+[sub_resource type="Resource" id="bonus_tank"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_bonus_tank")])
+is_important = true
+
+[sub_resource type="Resource" id="bonus_helmet"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_bonus_helmet")])
+is_important = true
+
+[sub_resource type="Resource" id="life_gained"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_life_gained")])
+is_important = true
+
+[sub_resource type="Resource" id="freeze_end"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_freeze_end")])
+is_important = true
+
+[sub_resource type="Resource" id="wall_warning"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_wall_warning")])
+is_important = true
+
+[resource]
+script = ExtResource("set")
+stage_start = ExtResource("mus_stage_start")
+victory = ExtResource("mus_victory")
+defeat = ExtResource("mus_defeat")
+engine_player_idle = ExtResource("sfx_engine_player_idle")
+engine_player_drive = ExtResource("sfx_engine_player_drive")
+engine_enemy = ExtResource("sfx_engine_enemy")
+engine_enemy_fast = ExtResource("sfx_engine_enemy_fast")
+engine_enemy_armored = ExtResource("sfx_engine_enemy_armored")
+player_spawn = SubResource("player_spawn")
+enemy_spawn = SubResource("enemy_spawn")
+ice_slide = SubResource("ice_slide")
+explosion_player = SubResource("explosion_player")
+explosion_enemy = SubResource("explosion_enemy")
+shot_player = SubResource("shot_player")
+shot_player_fast = SubResource("shot_player_fast")
+shot_enemy = SubResource("shot_enemy")
+hit_brick = SubResource("hit_brick")
+hit_steel = SubResource("hit_steel")
+hit_border = SubResource("hit_border")
+hit_bullets = SubResource("hit_bullets")
+hit_armor = SubResource("hit_armor")
+hit_protection = SubResource("hit_protection")
+explosion_base = SubResource("explosion_base")
+bonus_spawn = SubResource("bonus_spawn")
+bonus_taken = SubResource("bonus_taken")
+bonus_star = SubResource("bonus_star")
+bonus_grenade = SubResource("bonus_grenade")
+bonus_clock = SubResource("bonus_clock")
+bonus_shovel = SubResource("bonus_shovel")
+bonus_tank = SubResource("bonus_tank")
+bonus_helmet = SubResource("bonus_helmet")
+life_gained = SubResource("life_gained")
+freeze_end = SubResource("freeze_end")
+wall_warning = SubResource("wall_warning")

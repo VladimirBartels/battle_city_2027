@@ -100,6 +100,57 @@ func test_battle_runs_and_restarts() -> void:
 	await _close()
 
 
+func test_sound_can_be_switched_off() -> void:
+	await _open()
+	var audio: GameAudio = main.get_node("Audio")
+	var notice: Notice = main.get_node("Notice")
+	var text: Label = notice.get_node("Plate/Text")
+	check(not audio.is_muted and not notice.visible, "sound is on at first")
+	_press(KEY_M, true)
+	await _wait_for_input()
+	check(AudioServer.is_bus_mute(AudioServer.get_bus_index("Master")), "everything is silent")
+	check_eq([notice.visible, text.text], [true, "Sound off"], "note")
+	var held: InputEventKey = InputEventKey.new()
+	held.physical_keycode = KEY_M
+	held.pressed = true
+	held.echo = true
+	Input.parse_input_event(held)
+	await _wait_for_input()
+	check(audio.is_muted, "holding the key changes nothing")
+	_press(KEY_M, false)
+	var first: Simulation = main.simulation
+	_press(KEY_R, true)
+	_press(KEY_R, false)
+	await _wait_for_input()
+	check(main.simulation != first and audio.is_muted, "a restart keeps it off")
+	await _close()
+	await _open()
+	audio = main.get_node("Audio")
+	check(audio.is_muted, "a new scene as well")
+	_press(KEY_M, true)
+	_press(KEY_M, false)
+	await _wait_for_input()
+	check(not audio.is_muted, "on again")
+	check_eq((main.get_node("Notice/Plate/Text") as Label).text, "Sound on", "note")
+	AudioServer.set_bus_mute(0, false)
+	await _close()
+
+
+func test_battle_is_heard() -> void:
+	await _open(false)
+	main.set_physics_process(false)
+	var audio: GameAudio = main.get_node("Audio")
+	var music: AudioStreamPlayer = audio.get("_music")
+	check(music.playing and music.stream == audio.sounds.stage_start, "the intro plays")
+	main.simulation.field.base_alive = false
+	for tick: int in 100:
+		main.call("_physics_process", 0.0)
+	check_eq(music.stream, audio.sounds.defeat, "defeat")
+	main.call("_start")
+	check_eq(music.stream, audio.sounds.stage_start, "the intro after a restart")
+	await _close()
+
+
 func test_battle_repeats_from_its_seed() -> void:
 	await _open(false)
 	main.set_physics_process(false)
@@ -156,12 +207,21 @@ func _open(peaceful: bool = true) -> void:
 
 func _close() -> void:
 	main.queue_free()
-	await tree.process_frame
+	# The scene waits a moment when it goes. The ticks missed meanwhile follow in the next frame, before any input.
+	for frame: int in 3:
+		await tree.process_frame
 
 
 func _wait_ticks(count: int) -> void:
 	for tick: int in count:
 		await tree.physics_frame
+
+
+## Input arrives once per frame, and on a busy computer several ticks fit into one frame.
+func _wait_for_input() -> void:
+	for frame: int in 2:
+		await tree.process_frame
+	await _wait_ticks(2)
 
 
 func _press(key: Key, pressed: bool) -> void:

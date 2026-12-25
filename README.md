@@ -1,6 +1,6 @@
 # Battle City 2027
 
-A 3D game based on the mechanics of classic tank arcades. Godot 4, GDScript. A complete battle on one map is playable, with bonuses and score, the "Diorama" models and effects, and without sound.
+A 3D game based on the mechanics of classic tank arcades. Godot 4, GDScript. A complete battle on one map is playable, with bonuses and score, the "Diorama" models and effects, and sound. There is no music during the battle, only at its start and end.
 
 ## Running the game
 You need Godot 4.8. From the project root:
@@ -27,7 +27,7 @@ Enemies number 4, 11 and 18 flash ivory and petrol, a dark blue-green. The first
 
 Score: 100, 200, 300 and 400 points for the enemies in the order of the list above, 500 for every bonus, and an extra life at 20,000. The score starts from zero in every battle.
 
-Controls: arrow keys or WASD to move, Space to shoot, `R` to restart.
+Controls: arrow keys or WASD to move, Space to shoot, `R` to restart, `M` to switch the sound off and on.
 
 ## Documents
 

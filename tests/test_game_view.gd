@@ -174,6 +174,23 @@ func test_destroyed_tank_has_no_impact() -> void:
 	await _close()
 
 
+## The tanks stand side by side, and both bullets stop on the line between them.
+func test_impact_at_tank_next_to_destroyed_one() -> void:
+	start(Vector2i(0, 24) * HALF, Direction.UP)
+	_open(DIORAMA)
+	view.refresh()
+	var enemy: Tank = add_enemy(Vector2i(10, 10) * HALF, Direction.UP)
+	var guarded: Tank = add_enemy(Vector2i(12, 10) * HALF, Direction.UP)
+	guarded.protection_left = 1000
+	var border: Vector2i = Vector2i(12 * HALF, 12 * HALF)
+	add_bullet(Tank.Team.PLAYER, border - Vector2i(Bullet.HALF_WIDTH, 0), Direction.UP)
+	add_bullet(Tank.Team.PLAYER, border + Vector2i(Bullet.HALF_WIDTH, 0), Direction.UP)
+	wait(1)
+	check_eq(events_of(GameEvent.Type.TANK_DESTROYED).map(func(event: GameEvent) -> int: return event.tank_id), [enemy.id], "one tank")
+	_check_impacts([border + Vector2i(Bullet.HALF_WIDTH, 0)], "at the protected tank")
+	await _close()
+
+
 func test_protection_is_visible_while_it_lasts() -> void:
 	simulation = Simulation.new(stage, balance, make_generator())
 	_open()

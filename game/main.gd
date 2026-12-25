@@ -1,7 +1,10 @@
 extends Node3D
-## Connects command sources, the simulation and the view.
+## Connects command sources, the simulation, the view and the sound.
 
 const RESTART_KEY: Key = KEY_R
+const MUTE_KEY: Key = KEY_M
+## Enough for the audio thread to let go of stopped sounds.
+const EXIT_DELAY_MSEC: int = 100
 
 @export_file("*.tres") var stage_path: String
 @export var balance: Balance
@@ -18,8 +21,10 @@ var _commands: BattleCommands
 var _restart_requested: bool = false
 
 @onready var _view: GameView = $View
+@onready var _audio: GameAudio = $Audio
 @onready var _hud: Hud = $Hud
 @onready var _outcome: Outcome = $Outcome
+@onready var _notice: Notice = $Notice
 
 
 func _ready() -> void:
@@ -33,6 +38,12 @@ func _ready() -> void:
 	_start()
 
 
+# This scene goes only when the game ends. Godot reports sounds that still play at that moment as leaks.
+func _exit_tree() -> void:
+	_audio.stop()
+	OS.delay_msec(EXIT_DELAY_MSEC)
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_keyboard.release_all()
@@ -41,8 +52,13 @@ func _notification(what: int) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	_keyboard.handle_event(event)
 	var key_event: InputEventKey = event as InputEventKey
-	if key_event != null and key_event.pressed and not key_event.echo and key_event.physical_keycode == RESTART_KEY:
+	if key_event == null or not key_event.pressed or key_event.echo:
+		return
+	if key_event.physical_keycode == RESTART_KEY:
 		_restart_requested = true
+	elif key_event.physical_keycode == MUTE_KEY:
+		_audio.is_muted = not _audio.is_muted
+		_notice.show_text("Sound off" if _audio.is_muted else "Sound on")
 
 
 func _physics_process(_delta: float) -> void:
@@ -51,6 +67,7 @@ func _physics_process(_delta: float) -> void:
 		_start()
 	simulation.tick(_commands.next_commands())
 	_view.refresh()
+	_audio.refresh()
 	_hud.refresh(simulation)
 	_outcome.refresh(simulation)
 
@@ -64,3 +81,6 @@ func _start() -> void:
 	simulation = Simulation.new(_stage, balance, bonus_generator, _sources.size())
 	_commands = BattleCommands.new(simulation, _sources, balance.enemy_behavior, generator)
 	_view.show_simulation(simulation)
+	var sound_generator: RandomNumberGenerator = RandomNumberGenerator.new()
+	sound_generator.seed = battle_seed + 2
+	_audio.show_simulation(simulation, sound_generator)

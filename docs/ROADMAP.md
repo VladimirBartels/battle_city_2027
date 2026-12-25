@@ -10,7 +10,7 @@
   - [x] tanks, terrain, base, environment
   - [x] effects and bonus models
   - [ ] interface
-- [ ] **5. Sound and music**
+- [x] **5. Sound and music**: first working version, to be tuned after longer play
 - [ ] **6. Polish**: menu, balance, macOS build (needs export templates, 1.35 GB)
 - [ ] **Later**: second player (human or computer), new maps, visual theme D (realistic), iOS
 
