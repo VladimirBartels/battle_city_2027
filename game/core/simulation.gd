@@ -57,6 +57,7 @@ func add_enemy(type: Tank.EnemyType, position: Vector2i, direction: int = Direct
 	var tank: Tank = _add_tank(Tank.Team.ENEMY, position, direction, stats.speed)
 	tank.enemy_type = type
 	tank.hits_left = stats.hits
+	_emit_for(GameEvent.Type.TANK_SPAWNED, tank)
 	return tank
 
 
@@ -97,13 +98,13 @@ func _add_tank(team: Tank.Team, position: Vector2i, direction: int, speed: int) 
 	var tank: Tank = Tank.new(_next_tank_id, team, position, direction, speed)
 	_next_tank_id += 1
 	tanks.append(tank)
-	_emit(GameEvent.Type.TANK_SPAWNED, tank.center(), tank.id)
 	return tank
 
 
 func _spawn_player_tank(player: Player) -> void:
 	player.tank = _add_tank(Tank.Team.PLAYER, player.spawn, Direction.UP, _balance.player_speed)
 	player.tank.protection_left = _balance.protection_time
+	_emit_for(GameEvent.Type.TANK_SPAWNED, player.tank)
 
 
 func _fire(tank: Tank) -> void:
@@ -130,7 +131,7 @@ func _fire(tank: Tank) -> void:
 	bullet.brick_depth = stats.brick_depth if is_enemy else _balance.brick_depth[tank.stars]
 	bullet.pierces_steel = not is_enemy and _balance.pierces_steel[tank.stars]
 	bullets.append(bullet)
-	_emit(GameEvent.Type.SHOT_FIRED, bullet.position, tank.id)
+	_emit_for(GameEvent.Type.SHOT_FIRED, tank).position = bullet.position
 
 
 func _move_bullets() -> void:
@@ -144,8 +145,12 @@ func _move_bullets() -> void:
 			bullets.append(contact.bullet)
 			continue
 		BulletMotion.apply(contact, field)
-		_emit(GameEvent.Type.BULLET_HIT, contact.position(), contact.bullet.owner_id, contact.surface)
+		var hit: GameEvent = _emit(
+			GameEvent.Type.BULLET_HIT, contact.position(), contact.bullet.owner_id, contact.surface
+		)
 		for tank: Tank in contact.tanks:
+			hit.hit_tank_ids.append(tank.id)
+			hit.hit_protection = hit.hit_protection or tank.protection_left > 0
 			if tank.team != contact.bullet.team and _damage(tank, contact.bullet.player):
 				brings_bonus = true
 	if was_base_alive and not field.base_alive:
@@ -164,7 +169,7 @@ func _damage(tank: Tank, shooter: Player) -> bool:
 	tank.is_flashing = false
 	tank.hits_left -= 1
 	if tank.hits_left > 0:
-		_emit(GameEvent.Type.TANK_HIT, tank.center(), tank.id)
+		_emit_for(GameEvent.Type.TANK_HIT, tank)
 	else:
 		_destroy(tank, shooter)
 	return was_flashing
@@ -173,7 +178,7 @@ func _damage(tank: Tank, shooter: Player) -> bool:
 # Without a `shooter` nobody gets the points.
 func _destroy(tank: Tank, shooter: Player = null) -> void:
 	tanks.erase(tank)
-	var event: GameEvent = _emit(GameEvent.Type.TANK_DESTROYED, tank.center(), tank.id)
+	var event: GameEvent = _emit_for(GameEvent.Type.TANK_DESTROYED, tank)
 	var player: Player = _player_of(tank)
 	if player != null:
 		player.tank = null
@@ -194,7 +199,7 @@ func _add_score(player: Player, points: int) -> void:
 func _add_life(player: Player) -> void:
 	player.lives += 1
 	if player.tank != null:
-		_emit(GameEvent.Type.LIFE_GAINED, player.tank.center(), player.tank.id)
+		_emit_for(GameEvent.Type.LIFE_GAINED, player.tank)
 	else:
 		_emit(GameEvent.Type.LIFE_GAINED, player.spawn + Vector2i.ONE * Field.HALF_TILE)
 
@@ -211,7 +216,7 @@ func _spawn_bonus() -> void:
 	var type: Bonus.Type = _generator.randi_range(0, Bonus.Type.size() - 1) as Bonus.Type
 	bonus = Bonus.new(_next_bonus_id, type, places[_generator.randi_range(0, places.size() - 1)])
 	_next_bonus_id += 1
-	_emit(GameEvent.Type.BONUS_SPAWNED, bonus.center())
+	_emit(GameEvent.Type.BONUS_SPAWNED, bonus.center()).bonus = bonus
 
 
 # Before new effects start, so that each of them lasts for its full number of ticks.
@@ -230,12 +235,13 @@ func _count_down() -> void:
 func _take_bonus() -> void:
 	for player: Player in players:
 		if bonus != null and player.tank != null and player.tank.rect().intersects(bonus.rect()):
-			var type: Bonus.Type = bonus.type
-			var event: GameEvent = _emit(GameEvent.Type.BONUS_TAKEN, bonus.center(), player.tank.id)
+			var event: GameEvent = _emit_for(GameEvent.Type.BONUS_TAKEN, player.tank)
+			event.position = bonus.center()
+			event.bonus = bonus
 			event.points = _balance.bonus_points
 			bonus = null
 			_add_score(player, event.points)
-			_apply_bonus(type, player)
+			_apply_bonus(event.bonus.type, player)
 
 
 func _apply_bonus(type: Bonus.Type, player: Player) -> void:
@@ -329,4 +335,13 @@ func _emit(
 ) -> GameEvent:
 	var event: GameEvent = GameEvent.new(type, position, tank_id, surface)
 	events.append(event)
+	return event
+
+
+# An event about a tank, at its center.
+func _emit_for(type: GameEvent.Type, tank: Tank) -> GameEvent:
+	var event: GameEvent = _emit(type, tank.center(), tank.id)
+	event.team = tank.team
+	event.enemy_type = tank.enemy_type
+	event.stars = tank.stars
 	return event

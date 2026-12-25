@@ -44,6 +44,19 @@ func test_outcome_says_why() -> void:
 	outcome.free()
 
 
+func test_notice_disappears() -> void:
+	var notice: Notice = _open("res://game/ui/notice.tscn")
+	check(not notice.visible, "hidden at first")
+	(notice.get_node("Timer") as Timer).wait_time = 0.05
+	notice.show_text("Sound off")
+	notice.show_text("Sound on")
+	check(notice.visible, "visible")
+	check_eq(_text(notice, "Plate/Text"), "Sound on", "the last text")
+	await tree.create_timer(0.2).timeout
+	check(not notice.visible, "gone by itself")
+	notice.free()
+
+
 func _check_outcome(outcome: Outcome, title: String, reason: String) -> void:
 	outcome.refresh(simulation)
 	check(outcome.visible, "visible: " + reason)

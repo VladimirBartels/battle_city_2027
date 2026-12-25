@@ -10,13 +10,12 @@
   - [x] tanks, terrain, base, environment
   - [x] effects and bonus models
   - [ ] interface
-- [ ] **5. Sound and music**
+- [x] **5. Sound and music**: first working version, to be tuned after longer play
 - [ ] **6. Polish**: menu, balance, macOS build (needs export templates, 1.35 GB)
 - [ ] **Later**: second player (human or computer), new maps, visual theme D (realistic), iOS
 
 Assets for stages 4 and 5 can be created in parallel with stage 3. The developer connects them to the game as a separate task after stage 3.
 
 ## Open questions
-1. Character of the sound: see the proposal in `docs/AUDIO_DIRECTION.md`.
-2. Public name: Battle City is someone else's trademark. A release, especially on the App Store, needs a name of its own; until then this is a working title.
-3. Repository license: there is none yet, so all rights stay with the author.
+1. Public name: Battle City is someone else's trademark. A release, especially on the App Store, needs a name of its own; until then this is a working title.
+2. Repository license: there is none yet, so all rights stay with the author.

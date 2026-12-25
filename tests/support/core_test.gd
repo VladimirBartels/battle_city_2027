@@ -143,6 +143,8 @@ static func snapshot(source: Simulation) -> Array:
 		result.append([bullet.id, bullet.owner_id, bullet.position, bullet.direction, bullet.speed])
 	for event: GameEvent in source.events:
 		result.append([event.type, event.position, event.tank_id, event.surface, event.points])
+		result.append([event.team, event.enemy_type, event.stars, event.hit_tank_ids, event.hit_protection])
+		result.append(event.bonus.type if event.bonus != null else -1)
 	return result
 
 

@@ -7,6 +7,9 @@
 [ext_resource type="Resource" path="res://game/data/balance.tres" id="balance"]
 [ext_resource type="PackedScene" path="res://game/ui/hud.tscn" id="hud"]
 [ext_resource type="PackedScene" path="res://game/ui/outcome.tscn" id="outcome"]
+[ext_resource type="PackedScene" path="res://game/ui/notice.tscn" id="notice"]
+[ext_resource type="Script" path="res://game/audio/game_audio.gd" id="audio_script"]
+[ext_resource type="Resource" path="res://game/assets/audio/sound_set.tres" id="sounds"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("main_script")
@@ -23,6 +26,12 @@ script = ExtResource("camera_script")
 script = ExtResource("view_script")
 theme = ExtResource("theme")
 
+[node name="Audio" type="Node" parent="."]
+script = ExtResource("audio_script")
+sounds = ExtResource("sounds")
+
 [node name="Hud" parent="." instance=ExtResource("hud")]
 
 [node name="Outcome" parent="." instance=ExtResource("outcome")]
+
+[node name="Notice" parent="." instance=ExtResource("notice")]

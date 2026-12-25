@@ -1,0 +1,644 @@
+extends "res://tests/support/core_test.gd"
+## Which sound follows which event or state. Sounds are compared by file name, without prefix and variant.
+
+const BotSource: GDScript = preload("res://tests/support/bot_source.gd")
+const SOUNDS: String = "res://game/assets/audio/sound_set.tres"
+const FAR: Vector2i = Vector2i(0, 20) * HALF
+
+var audio: GameAudio
+
+
+func test_start_of_battle() -> void:
+	start(FAR, Direction.UP, 0, 2)
+	_open()
+	check_eq(_heard(), [], "nothing for the first tanks of both players")
+	check_eq(_music(), "stage_start", "intro")
+	_close()
+
+
+func test_victory_and_defeat_come_later() -> void:
+	for case: Array in [[Simulation.State.WON, 30, "victory"], [Simulation.State.GAME_OVER, 72, "defeat"]]:
+		balance.enemy_limit = 0
+		start(FAR, Direction.UP)
+		_open()
+		if case[0] == Simulation.State.GAME_OVER:
+			simulation.field.base_alive = false
+		else:
+			simulation.set("_arrived_enemies", Stage.ENEMY_COUNT)
+		_step()
+		check_eq(simulation.state, case[0], "outcome")
+		for tick: int in case[1] - 1:
+			_step()
+		check_eq(_music(), "stage_start", "not yet: %s" % case[2])
+		_step()
+		check_eq(_music(), case[2], "after its delay")
+		_close()
+
+
+func test_tank_spawned() -> void:
+	balance.enemy_limit = 1
+	var tank: Tank = start(FAR, Direction.UP)
+	_open()
+	_step()
+	check_eq(_heard(), ["enemy_spawn"], "enemy")
+	balance.enemy_limit = 0
+	aim_at(tank)
+	_step()
+	check_eq(_heard(), ["explosion_player"], "the player's tank is destroyed")
+	for tick: int in balance.respawn_delay:
+		_step()
+	check_eq(_heard(), ["player_spawn"], "the next tank of the player")
+	_close()
+
+
+func test_player_shot_by_stars() -> void:
+	for stars: int in 4:
+		start(FAR, Direction.UP, stars)
+		_open()
+		_step([0])
+		check_eq(_heard(), ["shot_player" if stars == 0 else "shot_player_fast"], "%d stars" % stars)
+		check(absf(_started()[0].pitch_scale - 1.0) <= 0.03, "pitch")
+		_close()
+
+
+## The star counts for the next shot, although both happen in the same tick.
+func test_shot_in_tick_of_star() -> void:
+	var tank: Tank = start(FAR, Direction.UP)
+	_open()
+	simulation.bonus = Bonus.new(0, Bonus.Type.STAR, tank.position)
+	_step([0])
+	check_eq(_heard(), ["bonus_star", "bonus_taken", "shot_player"], "a slow bullet was fired")
+	_close()
+
+
+func test_players_do_not_cut_off_each_other() -> void:
+	start(FAR, Direction.UP, 0, 2)
+	_open()
+	_step([0, 1])
+	check_eq(_heard(), ["shot_player", "shot_player"], "both shots")
+	_close()
+
+
+func test_enemy_shot() -> void:
+	for type: int in 4:
+		start(FAR, Direction.UP)
+		add_enemy(Vector2i(10, 10) * HALF, Direction.UP, type as Tank.EnemyType)
+		_open()
+		_step([1])
+		check_eq(_heard(), ["shot_enemy"], "type %d" % type)
+		var expected: float = 1.15 if type == Tank.EnemyType.RAPID_FIRE else 1.0
+		check(absf(_started()[0].pitch_scale / expected - 1.0) <= 0.031, "pitch of type %d" % type)
+		_close()
+
+
+func test_hit_by_surface() -> void:
+	put("B", 10, 10, 2, 2)
+	put("S", 14, 10, 2, 2)
+	start(FAR, Direction.UP)
+	_open()
+	for case: Array in [["hit_brick", Vector2i(9, 11)], ["hit_steel", Vector2i(13, 11)], ["hit_border", Vector2i(25, 2)]]:
+		add_bullet(Tank.Team.PLAYER, case[1] * HALF, Direction.RIGHT)
+		check_eq(_hear_hits(), [case[0]], "surface")
+	add_bullet(Tank.Team.PLAYER, Vector2i(4, 2) * HALF, Direction.RIGHT)
+	add_bullet(Tank.Team.ENEMY, Vector2i(8, 2) * HALF, Direction.LEFT)
+	check_eq(_hear_hits(), ["hit_bullets"], "once for two bullets")
+	add_bullet(Tank.Team.ENEMY, Vector2i(11, 25) * HALF, Direction.RIGHT)
+	check_eq(_hear_hits(), ["explosion_base"], "no hit for the base")
+	_close()
+
+
+func test_hit_at_tank() -> void:
+	var player: Tank = start(FAR, Direction.UP)
+	var armored: Tank = add_enemy(Vector2i(10, 10) * HALF, Direction.UP, Tank.EnemyType.ARMORED)
+	var basic: Tank = add_enemy(Vector2i(16, 10) * HALF, Direction.UP)
+	_open()
+	aim_at(armored)
+	_step()
+	check_eq(_heard(), ["hit_armor"], "damaged")
+	add_bullet(Tank.Team.ENEMY, armored.center() - Vector2i(HALF, 0), Direction.RIGHT)
+	_step()
+	check_eq(events_of(GameEvent.Type.BULLET_HIT).size(), 1, "a bullet of another enemy")
+	check_eq(_heard(), [], "silent")
+	aim_at(basic)
+	_step()
+	check_eq(_heard(), ["explosion_enemy"], "destroyed")
+	player.protection_left = 1
+	aim_at(player)
+	_step()
+	check_eq(_heard(), ["hit_protection"], "protected in the last tick")
+	aim_at(player)
+	_step()
+	check_eq(_heard(), ["explosion_player"], "not protected any more")
+	_close()
+
+
+func test_bonus_sounds() -> void:
+	for type: Bonus.Type in Bonus.Type.values():
+		var player: Tank = start(FAR, Direction.UP)
+		_open()
+		simulation.bonus = Bonus.new(0, type, player.position)
+		_step()
+		check_eq(_heard(), _sorted(["bonus_taken", "bonus_" + (Bonus.Type.find_key(type) as String).to_lower()]), "bonus")
+		for tick: int in 20:
+			_step()
+			check_eq(_heard(), [], "nothing else in tick %d" % tick)
+		_step()
+		check_eq(_heard(), ["life_gained"] if type == Bonus.Type.TANK else [], "0.35 s later")
+		_close()
+
+
+func test_bonus_spawned() -> void:
+	start(FAR, Direction.UP)
+	var carrier: Tank = add_enemy(Vector2i(10, 10) * HALF, Direction.UP, Tank.EnemyType.ARMORED)
+	carrier.is_flashing = true
+	_open()
+	aim_at(carrier)
+	_step()
+	check_eq(_heard(), ["bonus_spawn", "hit_armor"], "bonus")
+	_close()
+
+
+func test_life_for_points_sounds_at_once() -> void:
+	var player: Tank = start(FAR, Direction.UP)
+	_open()
+	simulation.players[0].score = balance.extra_life_score - balance.bonus_points
+	simulation.bonus = Bonus.new(0, Bonus.Type.HELMET, player.position)
+	_step()
+	check_eq(_heard(), ["bonus_helmet", "bonus_taken", "life_gained"], "no delay")
+	_close()
+
+
+func test_grenade() -> void:
+	for count: int in [1, 2, 4]:
+		var player: Tank = start(FAR, Direction.UP)
+		for index: int in count:
+			add_enemy(Vector2i(index * 4, 4) * HALF, Direction.UP)
+		_open()
+		simulation.bonus = Bonus.new(0, Bonus.Type.GRENADE, player.position)
+		_step()
+		check_eq(_heard(), ["bonus_grenade", "bonus_taken", "explosion_enemy"], "%d enemies" % count)
+		var first: AudioStream = _find_started("explosion_enemy").stream
+		check_eq(_find_started("explosion_enemy").volume_db, 0.0, "the first is loud")
+		for tick: int in 4:
+			_step()
+			check_eq(_heard(), [], "nothing in between")
+		_step()
+		check_eq(_heard(), ["explosion_enemy"] if count > 1 else [], "0.08 s later with %d enemies" % count)
+		if count > 1:
+			check(is_equal_approx(_started()[0].volume_db, -4.0), "quieter")
+			check(_started()[0].stream != first, "another variant")
+		for tick: int in 60:
+			_step()
+			check_eq(_heard(), [], "no third explosion")
+		_close()
+
+
+func test_two_enemies_destroyed_by_bullets() -> void:
+	start(FAR, Direction.UP)
+	for index: int in 3:
+		aim_at(add_enemy(Vector2i(4 + index * 4, 4) * HALF, Direction.UP))
+	_open()
+	_step()
+	check_eq(_heard(), ["explosion_enemy", "explosion_enemy"], "at once, at most two")
+	_close()
+
+
+func test_warnings() -> void:
+	start(FAR, Direction.UP)
+	_open()
+	simulation.freeze_left = 100
+	simulation.steel_wall_left = 200
+	var heard: Dictionary[int, Array] = {}
+	for tick: int in range(1, 220):
+		_step()
+		if not _heard().is_empty():
+			heard[tick] = _heard()
+	check_eq(heard, {
+		20: ["wall_warning"], 40: ["freeze_end"], 80: ["wall_warning"], 140: ["wall_warning"],
+	} as Dictionary[int, Array], "ticks")
+	_close()
+
+
+## The same bonus again starts the time anew: no warning in between, and none for the value itself.
+func test_no_warning_when_time_starts_anew() -> void:
+	balance.clock_time = 60
+	balance.shovel_time = 180
+	var player: Tank = start(FAR, Direction.UP)
+	_open()
+	for type: Bonus.Type in [Bonus.Type.CLOCK, Bonus.Type.SHOVEL]:
+		simulation.freeze_left = 62
+		simulation.steel_wall_left = 182
+		_steps(2)
+		check_eq(_heard(), ["freeze_end", "wall_warning"], "time runs down")
+		simulation.freeze_left = 30
+		simulation.steel_wall_left = 130
+		_step()
+		simulation.bonus = Bonus.new(0, type, player.position)
+		_step()
+		check_eq(_heard(), _sorted(["bonus_taken", "bonus_" + (Bonus.Type.find_key(type) as String).to_lower()]), "taken")
+	_close()
+
+
+func test_no_warning_after_outcome() -> void:
+	start(FAR, Direction.UP)
+	_open()
+	simulation.freeze_left = 62
+	simulation.steel_wall_left = 62
+	_step()
+	simulation.field.base_alive = false
+	_step()
+	check_eq(_heard(), ["freeze_end", "wall_warning"], "in the last tick")
+	for tick: int in 10:
+		_step()
+		check_eq(_heard(), [], "time stands still")
+	_close()
+
+
+func test_full_slide_sounds_to_its_end() -> void:
+	put("I", 0, 0, 26, 20)
+	start(Vector2i(4, 10) * HALF, Direction.RIGHT)
+	_open()
+	_drive(Direction.RIGHT)
+	check_eq(_heard(), [], "driving on ice")
+	_step()
+	check_eq(_heard(), ["ice_slide"], "the slide starts")
+	var voice: AudioStreamPlayer = _started()[0]
+	while simulation.tanks[0].slide_left > 0:
+		_step()
+		check_eq(_heard(), [], "only once")
+	for tick: int in 4:
+		_step()
+		check_eq(voice.volume_db, 0.0, "no fade after a full slide")
+	_close()
+
+
+func test_interrupted_slide_fades_out() -> void:
+	for reason: String in ["command", "wall", "leaves ice", "destroyed"]:
+		stage = make_stage()
+		put("I", 0, 0, 6 if reason == "leaves ice" else 26, 20)
+		if reason == "wall":
+			put("S", 7, 10, 2, 2)
+		start(Vector2i(4, 10) * HALF, Direction.RIGHT, 0, 2)
+		_open()
+		_drive(Direction.RIGHT)
+		_step()
+		check_eq(_heard(), ["ice_slide"], "the slide starts: " + reason)
+		var voice: AudioStreamPlayer = _started()[0]
+		_step()
+		if reason == "command":
+			_drive(Direction.LEFT)
+		elif reason == "destroyed":
+			aim_at(simulation.tanks[0])
+			_step()
+		else:
+			while simulation.tanks[0].slide_left > 0:
+				check_eq(voice.volume_db, 0.0, "loud during the slide")
+				_step()
+		check(voice.playing, "not cut off at once: " + reason)
+		for tick: int in 3:
+			_drive(Direction.LEFT)
+		check(not voice.playing, "silent after 50 ms: " + reason)
+		_close()
+
+
+func test_no_sound_without_slide() -> void:
+	start(Vector2i(4, 10) * HALF, Direction.RIGHT)
+	_open()
+	_drive(Direction.RIGHT)
+	_step()
+	check_eq(_heard(), [], "no ice")
+	_close()
+
+
+func test_slides_of_two_players() -> void:
+	put("I", 0, 0, 26, 26)
+	put("E", 12, 24, 2, 2)
+	start(Vector2i(4, 10) * HALF, Direction.RIGHT, 0, 2)
+	_open()
+	_tick({0: TankCommand.new(Direction.RIGHT), 1: TankCommand.new(Direction.UP)})
+	_tick({1: TankCommand.new(Direction.UP)})
+	check_eq(_heard(), ["ice_slide"], "the first player slides")
+	var first: AudioStreamPlayer = _started()[0]
+	_step()
+	check_eq(_heard(), ["ice_slide"], "the second one too")
+	_tick({1: TankCommand.new(Direction.UP)})
+	for tick: int in 3:
+		_step()
+	check(first.playing and first.volume_db == 0.0, "the first slide is not affected by the second")
+	_close()
+
+
+func test_player_engine() -> void:
+	var tank: Tank = start(FAR, Direction.UP)
+	_open()
+	check(_engine("player_idle") > 0.0 and _engine("player_idle") < 1.0, "fades in")
+	_steps(7)
+	_check_engines({"player_idle": 1.0}, "standing")
+	for engine: AudioStreamPlayer in _engine_players():
+		check(engine.playing, "all loops run")
+	for tick: int in 7:
+		var before: Array[float] = [_engine("player_idle"), _engine("player_drive")]
+		_drive(Direction.UP)
+		check(_engine("player_idle") < before[0] and _engine("player_drive") > before[1], "crossfade in tick %d" % tick)
+	_check_engines({"player_drive": 1.0}, "driving, after 0.12 s")
+	_steps(7)
+	_check_engines({"player_idle": 1.0}, "standing again")
+	aim_at(tank)
+	_step()
+	check(_engine("player_idle") > 0.0, "not cut off")
+	_steps(6)
+	_check_engines({}, "no tank")
+	_steps(balance.respawn_delay + 7)
+	_check_engines({"player_idle": 1.0}, "a new tank")
+	_close()
+
+
+func test_engines_of_two_players() -> void:
+	start(FAR, Direction.UP, 0, 2)
+	_open()
+	for tick: int in 8:
+		_tick({1: TankCommand.new(Direction.UP)})
+	var idle: Array = audio.get("_idle_engines")
+	var drive_loops: Array = audio.get("_drive_engines")
+	check_eq(_volumes(idle), [1.0, 0.0], "the first one stands")
+	check_eq(_volumes(drive_loops), [0.0, 1.0], "the second one drives")
+	aim_at(simulation.players[1].tank)
+	_steps(8)
+	check_eq(_volumes(idle), [1.0, 0.0], "the first one is still heard")
+	check_eq(_volumes(drive_loops), [0.0, 0.0], "the second one is gone")
+	_close()
+
+
+func test_enemy_engines_by_type_and_count() -> void:
+	var names: Array[String] = ["enemy", "enemy_fast", "enemy", "enemy_armored"]
+	for type: int in 4:
+		start(FAR, Direction.UP)
+		_open()
+		for count: int in range(1, 5):
+			add_enemy(Vector2i(count * 4, 4) * HALF, Direction.UP, type as Tank.EnemyType)
+			_steps(8)
+			var gain: float = db_to_linear([0.0, 2.0, 3.0, 3.0][count - 1])
+			_check_engines({"player_idle": 1.0, names[type]: gain}, "%d of type %d" % [count, type])
+		_close()
+
+
+func test_mixed_enemy_engines() -> void:
+	start(FAR, Direction.UP)
+	_open()
+	for type: int in 4:
+		add_enemy(Vector2i(type * 4, 4) * HALF, Direction.UP, type as Tank.EnemyType)
+	_steps(8)
+	_check_engines({
+		"player_idle": 1.0, "enemy": db_to_linear(2.0), "enemy_fast": 1.0, "enemy_armored": 1.0,
+	}, "basic and rapid-fire share a loop")
+	aim_at(simulation.tanks[2])
+	_steps(8)
+	_check_engines({"player_idle": 1.0, "enemy": db_to_linear(2.0), "enemy_armored": 1.0}, "the fast one is gone")
+	simulation.freeze_left = 20
+	_steps(8)
+	_check_engines({"player_idle": 1.0}, "frozen")
+	_steps(20)
+	_check_engines({"player_idle": 1.0, "enemy": db_to_linear(2.0), "enemy_armored": 1.0}, "they drive again")
+	_close()
+
+
+func test_engines_stop_with_outcome() -> void:
+	for victory: bool in [true, false]:
+		start(FAR, Direction.UP)
+		if not victory:
+			add_enemy(Vector2i(10, 4) * HALF, Direction.UP)
+		_open()
+		_steps(8)
+		if victory:
+			simulation.set("_arrived_enemies", Stage.ENEMY_COUNT)
+		else:
+			simulation.field.base_alive = false
+		_step()
+		check(simulation.state != Simulation.State.PLAYING and _engine("player_idle") > 0.0, "fades out")
+		_steps(6)
+		_check_engines({}, "silent, victory %s" % victory)
+		_close()
+
+
+func test_restart_stops_everything() -> void:
+	var player: Tank = start(FAR, Direction.UP)
+	for index: int in 3:
+		add_enemy(Vector2i(4 + index * 4, 4) * HALF, Direction.UP)
+	_open()
+	_steps(8)
+	# The second explosion, the life and the defeat are still to come.
+	simulation.bonus = Bonus.new(0, Bonus.Type.GRENADE, player.position)
+	_step()
+	simulation.bonus = Bonus.new(1, Bonus.Type.TANK, player.position)
+	simulation.field.base_alive = false
+	_step()
+	check_eq((audio.get("_delayed") as Array).size(), 3, "delayed sounds")
+	start(FAR, Direction.UP)
+	audio.show_simulation(simulation, make_generator())
+	check_eq(_busy(), 0, "no effect goes on")
+	check_eq(_music(), "stage_start", "the intro")
+	check(_engine("enemy") == 0.0, "no enemy is heard")
+	for tick: int in 100:
+		_step()
+		check_eq(_heard(), [], "nothing from the battle before in tick %d" % tick)
+		check_eq(_music(), "stage_start", "no defeat music")
+	_close()
+
+
+func test_focus_pauses_engines_and_music() -> void:
+	start(FAR, Direction.UP)
+	_open()
+	for focus: Array in [
+		[Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT, Node.NOTIFICATION_WM_WINDOW_FOCUS_IN],
+		[Node.NOTIFICATION_APPLICATION_FOCUS_OUT, Node.NOTIFICATION_APPLICATION_FOCUS_IN],
+	]:
+		_check_paused(false, "with focus")
+		audio.notification(focus[0])
+		_check_paused(true, "without focus")
+		_step([0])
+		check_eq(_heard(), ["shot_player"], "effects are still heard")
+		audio.notification(focus[1])
+		_check_paused(false, "focus is back")
+		wait_for_hits()
+	# What starts without focus waits as well.
+	audio.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	start(FAR, Direction.UP)
+	audio.show_simulation(simulation, make_generator())
+	_check_paused(true, "restarted without focus")
+	simulation.field.base_alive = false
+	_steps(73)
+	check_eq(_music(), "defeat", "defeat without focus")
+	_check_paused(true, "defeat without focus")
+	audio.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	_check_paused(false, "the music is heard now")
+	_close()
+
+
+func test_buses() -> void:
+	start(FAR, Direction.UP)
+	_open()
+	for player: AudioStreamPlayer in audio.find_children("*", "AudioStreamPlayer", true, false):
+		check_eq(player.bus, &"Music" if player == audio.get("_music") else &"SFX", "bus of " + player.name)
+	for bus: String in ["Music", "SFX"]:
+		check(AudioServer.get_bus_index(bus) > 0, "there is a bus " + bus)
+	_close()
+
+
+## Whole battles with chance as in the game: nothing piles up, and sound does not change the battle.
+func test_many_battles_leave_nothing_and_stay_the_same() -> void:
+	balance = load("res://game/data/balance.tres")
+	stage = load("res://game/data/stages/stage_01.tres")
+	var node_count: int = 0
+	for battle: int in 2:
+		var silent: Array = _play_battle(battle, false)
+		var loud: Array = _play_battle(battle, true)
+		check_eq(loud, silent, "battle %d is the same with sound" % battle)
+		for tick: int in 300:
+			_step()
+		check_eq(_busy(), 0, "no voice is in use any more")
+		check((audio.get("_delayed") as Array).is_empty(), "nothing is delayed")
+		_check_engines({}, "after battle %d" % battle)
+		if battle == 0:
+			node_count = audio.find_children("*", "", true, false).size()
+		check_eq(audio.find_children("*", "", true, false).size(), node_count, "players after battle %d" % battle)
+	for restart: int in 50:
+		simulation = Simulation.new(stage, balance, make_generator())
+		audio.show_simulation(simulation, make_generator())
+		for tick: int in 20:
+			_step([0])
+	check_eq(audio.find_children("*", "", true, false).size(), node_count, "players after many restarts")
+	_close()
+
+
+func _play_battle(battle: int, with_sound: bool) -> Array:
+	simulation = Simulation.new(stage, balance, make_generator(battle + 100))
+	if with_sound:
+		if audio == null:
+			_open()
+		else:
+			audio.show_simulation(simulation, make_generator())
+	var commands: BattleCommands = BattleCommands.new(
+		simulation, [BotSource.new(simulation)], balance.enemy_behavior, make_generator(battle)
+	)
+	var ticks: int = 0
+	while simulation.state == Simulation.State.PLAYING and ticks < 20000:
+		simulation.tick(commands.next_commands())
+		ticks += 1
+		if with_sound:
+			audio.refresh()
+			check(_busy() <= EffectVoices.COUNT, "voices")
+	check(simulation.state != Simulation.State.PLAYING, "the battle ended")
+	return [ticks, snapshot(simulation)]
+
+
+func _open() -> void:
+	audio = GameAudio.new()
+	audio.sounds = load(SOUNDS)
+	tree.root.add_child(audio)
+	audio.show_simulation(simulation, make_generator())
+
+
+func _close() -> void:
+	audio.free()
+
+
+## One tick in which the tanks with these ids fire.
+func _step(shooters: Array[int] = []) -> void:
+	shoot(shooters)
+	audio.refresh()
+
+
+func _steps(count: int) -> void:
+	for tick: int in count:
+		_step()
+
+
+func _tick(commands: Dictionary[int, TankCommand]) -> void:
+	simulation.tick(commands)
+	audio.refresh()
+
+
+func _drive(direction: int) -> void:
+	_tick({0: TankCommand.new(direction)})
+
+
+## Everything heard until all bullets are gone.
+func _hear_hits() -> Array[String]:
+	var result: Array[String] = []
+	while not simulation.bullets.is_empty():
+		_step()
+		result.append_array(_heard())
+	return result
+
+
+## Voices that began in this tick.
+func _started() -> Array[AudioStreamPlayer]:
+	var voices: EffectVoices = audio.get("_effects")
+	var result: Array[AudioStreamPlayer] = []
+	for voice: AudioStreamPlayer in voices.get_children():
+		if voice.get("sound") != null and voice.get("start_tick") == voices.get("_tick"):
+			check(voice.playing, "a busy voice plays")
+			result.append(voice)
+	return result
+
+
+## Sounds that began in this tick, in alphabetical order.
+func _heard() -> Array[String]:
+	var result: Array[String] = []
+	for voice: AudioStreamPlayer in _started():
+		result.append(_name_of(voice.stream))
+	result.sort()
+	return result
+
+
+func _find_started(sound: String) -> AudioStreamPlayer:
+	return _started().filter(func(voice: AudioStreamPlayer) -> bool: return _name_of(voice.stream) == sound)[0]
+
+
+func _busy() -> int:
+	var voices: EffectVoices = audio.get("_effects")
+	return voices.get_children().filter(func(voice: Node) -> bool: return voice.get("sound") != null).size()
+
+
+func _music() -> String:
+	var music: AudioStreamPlayer = audio.get("_music")
+	# A paused player does not count as playing.
+	check(music.playing or music.stream_paused, "music plays")
+	return _name_of(music.stream)
+
+
+func _engine_players() -> Array:
+	return audio.call("_engines")
+
+
+## Loudness of the only loop with this sound.
+func _engine(sound: String) -> float:
+	for engine: AudioStreamPlayer in _engine_players():
+		if _name_of(engine.stream) == "engine_" + sound:
+			return engine.volume_linear
+	return -1.0
+
+
+## Loops that are not listed must be silent.
+func _check_engines(expected: Dictionary, title: String) -> void:
+	for engine: AudioStreamPlayer in _engine_players():
+		var gain: float = expected.get(_name_of(engine.stream).trim_prefix("engine_"), 0.0)
+		check(absf(engine.volume_linear - gain) < 0.001, "%s: %s has %s" % [title, engine.stream.resource_path, engine.volume_linear])
+
+
+func _volumes(engines: Array) -> Array:
+	return engines.map(func(engine: AudioStreamPlayer) -> float: return snappedf(engine.volume_linear, 0.001))
+
+
+func _check_paused(expected: bool, title: String) -> void:
+	for player: AudioStreamPlayer in _engine_players() + [audio.get("_music")]:
+		check_eq(player.stream_paused, expected, "%s: %s" % [title, player.stream.resource_path.get_file()])
+
+
+static func _name_of(stream: AudioStream) -> String:
+	return stream.resource_path.get_file().get_basename().trim_prefix("sfx_").trim_prefix("mus_").rstrip("_123")
+
+
+static func _sorted(names: Array[String]) -> Array[String]:
+	names.sort()
+	return names

@@ -1,0 +1,276 @@
+class_name GameAudio
+extends Node
+## Plays the sounds of a battle from the events and the state of the simulation. Delays and fades are counted in ticks.
+
+const VICTORY_DELAY: float = 0.5
+const DEFEAT_DELAY: float = 1.2
+## After the sound of the bonus that gives the life.
+const LIFE_DELAY: float = 0.35
+## A grenade destroys all enemies in one tick. Two explosions stand for all of them.
+const SECOND_EXPLOSION_DELAY: float = 0.08
+const SECOND_EXPLOSION_DB: float = -4.0
+const RAPID_FIRE_PITCH: float = 1.15
+## Ticks left when a warning sounds.
+const FREEZE_WARNING: int = 60
+const WALL_WARNINGS: Array[int] = [180, 120, 60]
+## By the number of enemies in one loop, the last value is also for more of them.
+const ENEMY_ENGINE_DB: Array[float] = [0.0, 2.0, 3.0]
+
+@export var sounds: SoundSet
+
+## The whole game, music included. Kept by the audio server, so it outlives a battle and the scene.
+var is_muted: bool:
+	get:
+		return AudioServer.is_bus_mute(0)
+	set(value):
+		AudioServer.set_bus_mute(0, value)
+
+var _simulation: Simulation
+var _effects: EffectVoices = EffectVoices.new()
+var _music: AudioStreamPlayer = AudioStreamPlayer.new()
+## By index in `Simulation.players`.
+var _idle_engines: Array[EngineLoop] = []
+var _drive_engines: Array[EngineLoop] = []
+## One per sound, however many tanks it stands for.
+var _enemy_engines: Dictionary[AudioStream, EngineLoop] = {}
+var _delayed: Array[Delayed] = []
+var _has_focus: bool = true
+# State in the previous tick, slides by player.
+var _slides: PackedInt32Array = []
+var _freeze_left: int = 0
+var _steel_wall_left: int = 0
+
+
+func _init() -> void:
+	_music.bus = &"Music"
+	add_child(_music)
+	add_child(_effects)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_has_focus = false
+		_update_pause()
+	elif what == NOTIFICATION_WM_WINDOW_FOCUS_IN or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_has_focus = true
+		_update_pause()
+
+
+## Silences everything and starts from scratch: for a new game and for a restart. `generator` chooses between variants
+## of a sound: it must not be shared with the simulation or the enemies.
+func show_simulation(simulation: Simulation, generator: RandomNumberGenerator) -> void:
+	stop()
+	_simulation = simulation
+	_effects.generator = generator
+	for engine: EngineLoop in _engines():
+		engine.free()
+	_idle_engines.clear()
+	_drive_engines.clear()
+	_enemy_engines.clear()
+	for player: Player in simulation.players:
+		_idle_engines.append(_add_engine(sounds.engine_player_idle))
+		_drive_engines.append(_add_engine(sounds.engine_player_drive))
+	for stream: AudioStream in [sounds.engine_enemy, sounds.engine_enemy_fast, sounds.engine_enemy_armored]:
+		if not _enemy_engines.has(stream):
+			_enemy_engines[stream] = _add_engine(stream)
+	_update_pause()
+	_slides.resize(simulation.players.size())
+	_slides.fill(0)
+	_freeze_left = 0
+	_steel_wall_left = 0
+	refresh()
+
+
+## Everything at once, delayed sounds included.
+func stop() -> void:
+	_delayed.clear()
+	_music.stop()
+	_effects.stop()
+	for engine: EngineLoop in _engines():
+		engine.stop()
+
+
+## Called once after every simulation tick.
+func refresh() -> void:
+	_effects.advance()
+	_play_delayed()
+	_play_events()
+	_play_warnings()
+	_update_slides()
+	_update_engines()
+
+
+static func to_ticks(seconds: float) -> int:
+	return roundi(seconds * Engine.physics_ticks_per_second)
+
+
+func _play_events() -> void:
+	var is_start: bool = _has_event(GameEvent.Type.STAGE_STARTED)
+	var enemy_explosions: int = 0
+	for event: GameEvent in _simulation.events:
+		var is_enemy: bool = event.team == Tank.Team.ENEMY
+		match event.type:
+			GameEvent.Type.STAGE_STARTED:
+				_play_music(sounds.stage_start)
+			GameEvent.Type.STAGE_WON:
+				_delay(VICTORY_DELAY, _play_music.bind(sounds.victory))
+			GameEvent.Type.GAME_OVER:
+				_delay(DEFEAT_DELAY, _play_music.bind(sounds.defeat))
+			GameEvent.Type.TANK_SPAWNED:
+				if is_enemy:
+					_effects.play(sounds.enemy_spawn)
+				elif not is_start:
+					_effects.play(sounds.player_spawn)
+			GameEvent.Type.SHOT_FIRED:
+				_play_shot(event)
+			GameEvent.Type.BULLET_HIT:
+				_play_hit(event)
+			GameEvent.Type.TANK_HIT:
+				_effects.play(sounds.hit_armor)
+			GameEvent.Type.TANK_DESTROYED:
+				if is_enemy:
+					enemy_explosions += 1
+				else:
+					_effects.play(sounds.explosion_player)
+			GameEvent.Type.BASE_DESTROYED:
+				_effects.play(sounds.explosion_base)
+			GameEvent.Type.BONUS_SPAWNED:
+				_effects.play(sounds.bonus_spawn)
+			GameEvent.Type.BONUS_TAKEN:
+				_effects.play(sounds.bonus_taken)
+				_effects.play(sounds.bonus(event.bonus.type))
+			GameEvent.Type.LIFE_GAINED:
+				if _has_taken(Bonus.Type.TANK):
+					_delay(LIFE_DELAY, _effects.play.bind(sounds.life_gained))
+				else:
+					_effects.play(sounds.life_gained)
+	_play_enemy_explosions(enemy_explosions)
+
+
+func _play_shot(event: GameEvent) -> void:
+	if event.team == Tank.Team.PLAYER:
+		_effects.play(sounds.shot_player if event.stars == 0 else sounds.shot_player_fast, event.tank_id)
+	else:
+		var is_rapid: bool = event.enemy_type == Tank.EnemyType.RAPID_FIRE
+		_effects.play(sounds.shot_enemy, -1, RAPID_FIRE_PITCH if is_rapid else 1.0)
+
+
+# The base and a damaged or destroyed tank have events of their own.
+func _play_hit(event: GameEvent) -> void:
+	match event.surface:
+		GameEvent.Surface.BRICK:
+			_effects.play(sounds.hit_brick)
+		GameEvent.Surface.STEEL:
+			_effects.play(sounds.hit_steel)
+		GameEvent.Surface.BORDER:
+			_effects.play(sounds.hit_border)
+		GameEvent.Surface.BULLET:
+			_effects.play(sounds.hit_bullets)
+		GameEvent.Surface.TANK:
+			if event.hit_protection:
+				_effects.play(sounds.hit_protection)
+
+
+func _play_enemy_explosions(count: int) -> void:
+	if count > 1 and _has_taken(Bonus.Type.GRENADE):
+		_effects.play(sounds.explosion_enemy)
+		_delay(SECOND_EXPLOSION_DELAY, _effects.play.bind(sounds.explosion_enemy, -1, 1.0, SECOND_EXPLOSION_DB))
+		return
+	for index: int in count:
+		_effects.play(sounds.explosion_enemy)
+
+
+# Only while the time runs down: a new bonus may set it to any value.
+func _play_warnings() -> void:
+	var freeze_left: int = _simulation.freeze_left
+	if freeze_left == FREEZE_WARNING and freeze_left < _freeze_left:
+		_effects.play(sounds.freeze_end)
+	_freeze_left = freeze_left
+	var steel_wall_left: int = _simulation.steel_wall_left
+	if WALL_WARNINGS.has(steel_wall_left) and steel_wall_left < _steel_wall_left:
+		_effects.play(sounds.wall_warning)
+	_steel_wall_left = steel_wall_left
+
+
+func _update_slides() -> void:
+	for index: int in _slides.size():
+		var tank: Tank = _simulation.players[index].tank
+		var left: int = tank.slide_left if tank != null else 0
+		if left > _slides[index]:
+			_effects.play(sounds.ice_slide, index)
+		elif left == 0 and _slides[index] > (tank.speed if tank != null else 0):
+			# There was more than one tick to go. After a full slide the sound ends by itself.
+			_effects.fade_out(sounds.ice_slide, index)
+		_slides[index] = left
+
+
+func _update_engines() -> void:
+	var is_playing: bool = _simulation.state == Simulation.State.PLAYING
+	for index: int in _simulation.players.size():
+		var tank: Tank = _simulation.players[index].tank
+		var is_running: bool = is_playing and tank != null
+		_idle_engines[index].advance(1.0 if is_running and not tank.is_driving else 0.0)
+		_drive_engines[index].advance(1.0 if is_running and tank.is_driving else 0.0)
+	var counts: Dictionary[AudioStream, int] = {}
+	for tank: Tank in _simulation.tanks:
+		if is_playing and tank.team == Tank.Team.ENEMY and not _simulation.is_frozen(tank):
+			var stream: AudioStream = sounds.enemy_engine(tank.enemy_type)
+			counts[stream] = counts.get(stream, 0) + 1
+	for stream: AudioStream in _enemy_engines:
+		var count: int = counts.get(stream, 0)
+		_enemy_engines[stream].advance(db_to_linear(ENEMY_ENGINE_DB[mini(count, ENEMY_ENGINE_DB.size()) - 1]) if count > 0 else 0.0)
+
+
+func _engines() -> Array[EngineLoop]:
+	return _idle_engines + _drive_engines + _enemy_engines.values()
+
+
+func _add_engine(stream: AudioStream) -> EngineLoop:
+	var engine: EngineLoop = EngineLoop.new(stream)
+	add_child(engine)
+	engine.play()
+	return engine
+
+
+func _play_music(stream: AudioStream) -> void:
+	_music.stream = stream
+	_music.play()
+	_update_pause()
+
+
+# Without focus the engines and the music wait. A player that is started later has to be paused again.
+func _update_pause() -> void:
+	_music.stream_paused = not _has_focus
+	for engine: EngineLoop in _engines():
+		engine.stream_paused = not _has_focus
+
+
+func _delay(seconds: float, action: Callable) -> void:
+	_delayed.append(Delayed.new(to_ticks(seconds), action))
+
+
+func _play_delayed() -> void:
+	for delayed: Delayed in _delayed.duplicate():
+		delayed.ticks_left -= 1
+		if delayed.ticks_left == 0:
+			_delayed.erase(delayed)
+			delayed.action.call()
+
+
+func _has_event(type: GameEvent.Type) -> bool:
+	return _simulation.events.any(func(event: GameEvent) -> bool: return event.type == type)
+
+
+func _has_taken(type: Bonus.Type) -> bool:
+	return _simulation.events.any(func(event: GameEvent) -> bool:
+		return event.type == GameEvent.Type.BONUS_TAKEN and event.bonus.type == type)
+
+
+class Delayed:
+	var ticks_left: int
+	var action: Callable
+
+
+	func _init(p_ticks_left: int, p_action: Callable) -> void:
+		ticks_left = p_ticks_left
+		action = p_action

@@ -102,3 +102,43 @@ func test_balance_file() -> void:
 	check_eq(data.bullet_limit, PackedInt32Array([1, 1, 2, 2]), "bullet limit")
 	check_eq(data.brick_depth, PackedInt32Array([1, 1, 1, 2]), "strip depth")
 	check_eq(data.pierces_steel, [false, false, false, true] as Array[bool], "steel piercing")
+
+
+func test_event_describes_its_tank() -> void:
+	balance.enemy_limit = 1
+	stage.enemies = "F".repeat(Stage.ENEMY_COUNT)
+	var player: Tank = start(Vector2i(8, 24) * HALF, Direction.UP, 2)
+	_check_tank(GameEvent.Type.TANK_SPAWNED, player.id, Tank.Team.PLAYER, Tank.EnemyType.NONE, 0)
+	shoot()
+	_check_tank(GameEvent.Type.SHOT_FIRED, player.id, Tank.Team.PLAYER, Tank.EnemyType.NONE, 2)
+	var fast: Tank = simulation.tanks[1]
+	_check_tank(GameEvent.Type.TANK_SPAWNED, fast.id, Tank.Team.ENEMY, Tank.EnemyType.FAST, 0)
+	shoot([fast.id])
+	_check_tank(GameEvent.Type.SHOT_FIRED, fast.id, Tank.Team.ENEMY, Tank.EnemyType.FAST, 0)
+	aim_at(fast)
+	wait(1)
+	_check_tank(GameEvent.Type.TANK_DESTROYED, fast.id, Tank.Team.ENEMY, Tank.EnemyType.FAST, 0)
+	balance.enemy_limit = 0
+	var armored: Tank = add_enemy(Vector2i(16, 10) * HALF, Direction.UP, Tank.EnemyType.ARMORED)
+	aim_at(armored)
+	wait(1)
+	_check_tank(GameEvent.Type.TANK_HIT, armored.id, Tank.Team.ENEMY, Tank.EnemyType.ARMORED, 0)
+	aim_at(player)
+	wait(1)
+	_check_tank(GameEvent.Type.TANK_DESTROYED, player.id, Tank.Team.PLAYER, Tank.EnemyType.NONE, 2)
+
+
+## The shot was fired before the star was taken.
+func test_event_keeps_stars_of_its_moment() -> void:
+	var player: Tank = start(Vector2i(8, 24) * HALF, Direction.UP)
+	simulation.bonus = Bonus.new(0, Bonus.Type.STAR, player.position)
+	shoot()
+	check_eq(player.stars, 1, "the star is taken")
+	_check_tank(GameEvent.Type.SHOT_FIRED, player.id, Tank.Team.PLAYER, Tank.EnemyType.NONE, 0)
+
+
+func _check_tank(type: GameEvent.Type, id: int, team: Tank.Team, enemy_type: Tank.EnemyType, stars: int) -> void:
+	var events: Array[GameEvent] = events_of(type)
+	check_eq(events.size(), 1, "events of type %d" % type)
+	for event: GameEvent in events:
+		check_eq([event.tank_id, event.team, event.enemy_type, event.stars], [id, team, enemy_type, stars], "type %d" % type)
