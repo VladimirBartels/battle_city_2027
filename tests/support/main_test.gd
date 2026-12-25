@@ -103,6 +103,17 @@ func _selected() -> String:
 	return String(control.name) if control is Button else String(control.get_parent().name)
 
 
+## Which models are left in the enemy reserve.
+func _reserve_models() -> Array:
+	var reserve: EnemyReserve = (main.get_node("View") as GameView).get("_reserve")
+	return range(Stage.ENEMY_COUNT).filter(reserve.has)
+
+
+## Numbers in the score tags above the field.
+func _scores() -> Array:
+	return main.get_node("Hud/Scores").get_children().map(func(tag: Node) -> String: return (tag.get_node("Items/Number") as Label).text)
+
+
 func _windows() -> Array[String]:
 	var result: Array[String] = []
 	for name: String in ["MainMenu", "PauseMenu", "Outcome"]:

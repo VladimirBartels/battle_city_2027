@@ -2,28 +2,60 @@ extends "res://tests/support/core_test.gd"
 ## Numbers during the battle and messages about its outcome.
 
 
-func test_hud_shows_lives_and_enemies() -> void:
+func test_every_player_has_a_score() -> void:
 	var hud: Hud = _open("res://game/ui/hud.tscn")
-	balance.enemy_limit = 4
 	start(Vector2i(0, 24) * HALF, Direction.UP)
 	hud.refresh(simulation)
-	check_eq(_text(hud, "Numbers/Lives"), "Lives: 3", "lives")
-	check_eq(_text(hud, "Numbers/Score"), "Score: 0", "score")
-	check_eq(_text(hud, "Right/Enemies"), "Enemies: 20", "enemies")
-	wait(1)
-	aim_at(simulation.players[0].tank)
-	aim_at(simulation.tanks[1])
-	wait(1)
+	check_eq(_scores(hud), ["0"], "one player")
+	var tag: Node = hud.get_node("Scores").get_child(0)
+	simulation.players[0].score = 1300
 	hud.refresh(simulation)
-	check_eq(_text(hud, "Numbers/Lives"), "Lives: 2", "a life lost")
-	check_eq(_text(hud, "Right/Enemies"), "Enemies: 19", "an enemy destroyed")
+	check_eq(_scores(hud), ["1300"], "after a change")
+	(tag.get_node("Items/Number") as Label).text = "untouched"
+	hud.refresh(simulation)
+	check_eq(_scores(hud), ["untouched"], "nothing is done without a change")
+	start(Vector2i(0, 24) * HALF, Direction.UP)
+	hud.refresh(simulation)
+	check_eq(_scores(hud), ["0"], "a new battle")
+	check(hud.get_node("Scores").get_child(0) == tag, "with the same tag")
 	start(Vector2i(0, 24) * HALF, Direction.UP, 0, 2)
-	simulation.players[1].lives = 1
 	simulation.players[1].score = 700
 	hud.refresh(simulation)
-	check_eq(_text(hud, "Numbers/Lives"), "Lives P1: 3\nLives P2: 1", "two players")
-	check_eq(_text(hud, "Numbers/Score"), "Score P1: 0\nScore P2: 700", "scores of two players")
+	check_eq(_scores(hud), ["0", "700"], "two players")
+	for child: Node in hud.get_node("Scores").get_children():
+		check((child.get_node("Items/Icon") as TextureRect).texture != null, "a picture for everyone")
+	hud.refresh(Simulation.new(stage, balance, make_generator(), 0))
+	check_eq(_scores(hud), [], "no players")
 	hud.free()
+
+
+## At the logical sizes of 640 x 480, the default window and 21:9.
+func test_scores_are_centered_and_do_not_jump() -> void:
+	for size: Vector2 in [Vector2(1280, 960), Vector2(1280, 800), Vector2(1867, 800)]:
+		for count: int in [1, 2]:
+			var hud: Hud = _open("res://game/ui/hud.tscn")
+			hud.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			hud.size = size
+			start(Vector2i(0, 24) * HALF, Direction.UP, 0, count)
+			hud.refresh(simulation)
+			await tree.process_frame
+			var title: String = "%d players at %s" % [count, size]
+			var scores: Control = hud.get_node("Scores")
+			var before: Array = _places(scores)
+			for tag: Node in scores.get_children():
+				check_eq([tag.theme_type_variation, tag.get_node("Items/Number").theme_type_variation], [&"ScoreTag", &"ScoreLabel"], "styles")
+			var area: Rect2 = scores.get_global_rect()
+			check(absf(area.get_center().x - hud.get_global_rect().get_center().x) <= 1.0, "centered: " + title)
+			check(hud.get_global_rect().encloses(area), "inside: " + title)
+			for player: Player in simulation.players:
+				player.score = 888800
+			hud.refresh(simulation)
+			await tree.process_frame
+			check_eq(_places(scores), before, "a larger number moves nothing: " + title)
+			check(not scores.get_global_rect().intersects((hud.get_node("Pause") as Control).get_global_rect()), "clear of the pause button: " + title)
+			for control: Control in [scores] + scores.find_children("*", "Control", true, false):
+				check_eq([control.mouse_filter, control.focus_mode], [Control.MOUSE_FILTER_IGNORE, Control.FOCUS_NONE], "no input: %s, %s" % [control.name, title])
+			hud.free()
 
 
 func test_outcome_says_why() -> void:
@@ -37,6 +69,11 @@ func test_outcome_says_why() -> void:
 	_check_outcome(outcome, "Defeat", "No lives left")
 	simulation.field.base_alive = false
 	_check_outcome(outcome, "Defeat", "Base destroyed")
+	start(Vector2i(0, 24) * HALF, Direction.UP, 0, 2)
+	simulation.state = Simulation.State.WON
+	simulation.players[1].score = 700
+	outcome.open(simulation)
+	check_eq(_text(outcome, "Center/Plate/Items/Score"), "Score P1: 0\nScore P2: 700", "scores of two players")
 	outcome.free()
 
 
@@ -56,9 +93,7 @@ func test_scenes_use_the_theme() -> void:
 		"main_menu": {"Backdrop": "Backdrop", "Center/Lines/Plate/Items/Play": "PlayButton"},
 		"pause_menu": {"Backdrop": "Backdrop", "Center/Plate/Items/Title": "HeadingLabel", "Center/Plate/Items/Continue": "PlayButton"},
 		"outcome": {"Backdrop": "Backdrop", "Center/Plate/Items/Title": "HeadingLabel", "Center/Plate/Items/PlayAgain": "PlayButton"},
-		"hud": {
-			"Numbers/Lives": "HudLabel", "Numbers/Score": "HudLabel", "Right/Enemies": "HudLabel", "Right/Pause": "IconButton",
-		},
+		"hud": {"Pause": "IconButton"},
 		"notice": {"Plate": "NoticePanel"},
 	}
 	for scene: String in expected:
@@ -82,6 +117,15 @@ func test_notice_disappears() -> void:
 	await tree.create_timer(0.2).timeout
 	check(not notice.visible, "gone by itself")
 	notice.free()
+
+
+func _scores(hud: Hud) -> Array:
+	return hud.get_node("Scores").get_children().map(func(tag: Node) -> String: return _text(tag, "Items/Number"))
+
+
+## Of the row and everything in it.
+func _places(scores: Control) -> Array:
+	return ([scores] + scores.find_children("*", "Control", true, false)).map(func(control: Control) -> Rect2: return control.get_global_rect())
 
 
 func _check_outcome(outcome: Outcome, title: String, reason: String) -> void:

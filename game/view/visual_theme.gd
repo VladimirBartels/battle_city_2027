@@ -9,6 +9,17 @@ extends Resource
 @export var player_tanks: Array[PackedScene]
 @export var bullet: PackedScene
 
+## Beside the field, in field coordinates: a node `Slots` with a `Marker3D` for every enemy of the stage, `Slot01`,
+## `Slot02` and so on in order of arrival. Each of them gives the place, turn and scale of the enemy's model.
+@export var reserve: PackedScene
+## How long the model of a destroyed enemy takes to shrink.
+@export var reserve_shrink_seconds: float
+## Beside the field, in field coordinates: `Board1` and so on, the places of the players' boards.
+@export var player_boards: PackedScene
+## The board of a player, the origin is its top left corner. `Tank`: place, turn and scale of the tank model,
+## `Lives`: a `Label3D` for the number, `Stars/Star1` to `Star3`, `Out`: shown when the player has no lives left.
+@export var player_board: PackedScene
+
 @export_group("Terrain")
 ## One cell, a quarter tile.
 @export var brick: PackedScene
@@ -82,6 +93,10 @@ func enemy_tank(type: Tank.EnemyType, hits_left: int) -> PackedScene:
 		Tank.EnemyType.RAPID_FIRE: return enemy_rapid_fire
 		Tank.EnemyType.ARMORED: return enemy_armored[hits_left - 1]
 	return enemy_basic
+
+
+func undamaged_enemy_tank(type: Tank.EnemyType) -> PackedScene:
+	return enemy_tank(type, enemy_armored.size())
 
 
 func bonus(type: Bonus.Type) -> PackedScene:

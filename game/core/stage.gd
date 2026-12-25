@@ -39,6 +39,14 @@ func find_problems() -> PackedStringArray:
 	return problems
 
 
+## Types of the enemies in order of appearance.
+func enemy_types() -> Array[Tank.EnemyType]:
+	var types: Array[Tank.EnemyType] = []
+	for symbol: String in enemies:
+		types.append(ENEMY_SYMBOLS.find(symbol) as Tank.EnemyType)
+	return types
+
+
 ## Top left corner of the base in half tiles.
 func find_base() -> Vector2i:
 	for row: int in SIZE:

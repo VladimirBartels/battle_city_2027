@@ -15,7 +15,22 @@
   - [x] main menu, volume, pause
   - [ ] balance after longer play
   - [x] macOS build: `tools/build_macos.sh`, ad-hoc signature only
-- [ ] **Later**: second player (human or computer), new maps, visual theme D (realistic), iOS
+- [x] **7. Beside the field**
+  - Right: 20 small models of the enemy tanks, each disappears when its tank is destroyed
+  - Left: a board for each player with the tank, lives and rank
+  - Above: a tag with the score of each player
+- [ ] **8. Campaign of 10 stages**
+  - 10 original stages with growing difficulty, the present one is the first; every stage has its own list of 20 enemies
+  - After a victory: outcome with "Next stage", a short "Stage N" screen, the next battle. Score, lives and stars are kept
+  - After a defeat the game starts again from the first stage, with 3 lives and no points. There is no choice of a stage and no saved progress
+  - After the last stage: a final screen with the total score
+- [ ] **9. Second player, played by the computer**
+  - Choice in the menu: "1 player" or "With computer". A second human can be added there later
+  - The partner has a tank of another color, 3 lives and a score of its own. It protects the base, hunts enemies, takes bonuses and avoids shooting at the player and the base
+  - Up to 6 enemies on the field at once instead of 4
+  - A bullet that hits an ally does no harm but stops the ally for a short time
+  - Defeat when the base is destroyed or both have no lives left. If only the human is out, the partner goes on alone
+- [ ] **Later**: second human player, visual theme D (realistic), iOS
 
 Assets for stages 4 and 5 can be created in parallel with stage 3. The developer connects them to the game as a separate task after stage 3.
 

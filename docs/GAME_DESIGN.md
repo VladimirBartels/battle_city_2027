@@ -98,6 +98,24 @@ Details (all O):
 - Any enemy bullet destroys the player's tank and takes a life. After a short delay the player reappears at their spawn point, or waits until it is free (O). The tank in play counts as one of the lives (O).
 - Upgrades are lost on death, and a new tank gets brief protection (K).
 
+## Beside the field
+All O, the idea of a reserve is classic. The field stays in the center of the picture. Both sides belong to its upper half and mirror each other.
+
+Player boards, on the left:
+- One board for every player in the battle, one below the other from the top. With one player there is one board.
+- A board shows the player's tank as it looks now, the number of lives and the rank: 0 to 3 stars, the star level of the tank.
+- Lives are counted like in "Lives and score": the tank in play is one of them.
+- While a player waits for a new tank, the board shows the tank without stars, because upgrades are lost. A player without lives left has a board that clearly looks out of the battle.
+
+Scores, above the field:
+- Every player has a score of their own, shown in a tag of its own: a small picture of the player's tank in its color and the number. The tags stand side by side in the order of the players, centered above the field.
+
+Enemy reserve, on the right:
+- Small models of all 20 enemies of the stage stand in a tray: 2 columns of 10, in order of arrival, row by row from the top (left, then right). Each model shows the type of its enemy.
+- When an enemy is destroyed, by a bullet or a grenade, its own model disappears, wherever it stands in the order. The others stay in their places.
+- An enemy that has arrived but still lives keeps its model. The models left are therefore always the enemies still to be destroyed, and the number "Enemies" is no longer shown.
+- Which enemies flash is not shown in the reserve.
+
 ## Menu and pause
 All O.
 

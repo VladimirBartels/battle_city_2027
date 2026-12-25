@@ -54,6 +54,39 @@ func test_environment_has_one_sky_and_one_sun() -> void:
 		environment.free()
 
 
+## 2 columns, row by row from the top, on the table to the right of the field.
+func test_reserve_has_a_slot_for_every_enemy() -> void:
+	for path: String in [DIORAMA, PLACEHOLDER]:
+		var reserve: Node = (load(path) as VisualTheme).reserve.instantiate()
+		check_eq(reserve.get_node("Slots").get_child_count(), Stage.ENEMY_COUNT, path + ": slots")
+		var last: Vector3 = Vector3.ZERO
+		for index: int in Stage.ENEMY_COUNT:
+			var slot: Marker3D = reserve.get_node_or_null("Slots/Slot%02d" % (index + 1))
+			check(slot != null, "%s: slot %d" % [path, index + 1])
+			if slot == null:
+				continue
+			var place: Vector3 = (slot.get_parent() as Node3D).transform * slot.position
+			check(place.x > 13.5 and place.z < 6.5, "%s: slot %d is beside the upper half of the field" % [path, index + 1])
+			if index % 2 == 0:
+				check(place.z > last.z, "%s: slot %d starts a new row" % [path, index + 1])
+			else:
+				check(place.x > last.x and is_equal_approx(place.z, last.z), "%s: slot %d is to the right" % [path, index + 1])
+			last = place
+		reserve.free()
+
+
+## `PlayerBoards` finds the parts by these names.
+func test_player_board_has_its_parts() -> void:
+	for path: String in [DIORAMA, PLACEHOLDER]:
+		var board: Node = (load(path) as VisualTheme).player_board.instantiate()
+		check(board.get_node_or_null("Tank") is Marker3D, path + ": place of the tank")
+		check(board.get_node_or_null("Lives") is Label3D, path + ": number of lives")
+		check(board.get_node_or_null("Out") is Node3D, path + ": out")
+		for star: int in Tank.MAX_STARS:
+			check(board.get_node_or_null("Stars/Star%d" % (star + 1)) is Node3D, "%s: star %d" % [path, star + 1])
+		board.free()
+
+
 func test_diorama_player_tank_by_stars() -> void:
 	var theme: VisualTheme = load(DIORAMA)
 	for stars: int in Tank.MAX_STARS + 1:
@@ -98,7 +131,9 @@ func _check_field(path: String, field: String, value: Variant) -> void:
 			continue
 		var node: Node = scene.instantiate()
 		check(node is Node3D, title + " is not a 3D scene")
-		if field == "points_popup":
+		if field == "player_boards":
+			check(node.has_node("Board1") and node.has_node("Board2"), title + " has no places for two players")
+		elif field == "points_popup":
 			check(node is Label3D, title + " has no text")
 		else:
 			check(not node.find_children("*", "MeshInstance3D", true, false).is_empty(), title + " has nothing to show")

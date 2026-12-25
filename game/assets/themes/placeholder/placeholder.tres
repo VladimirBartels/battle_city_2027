@@ -32,12 +32,19 @@
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/bonus_pickup.tscn" id="bonus_pickup"]
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/frozen.tscn" id="frozen"]
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/points_popup.tscn" id="points_popup"]
+[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/reserve.tscn" id="reserve"]
+[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/player_boards.tscn" id="player_boards"]
+[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/player_board.tscn" id="player_board"]
 [ext_resource type="Material" path="res://game/assets/materials/enemy_flash.tres" id="flashing_overlay"]
 [ext_resource type="Material" path="res://game/assets/materials/enemy_frozen.tres" id="frozen_overlay"]
 
 [resource]
 script = ExtResource("theme")
 environment = ExtResource("environment")
+reserve = ExtResource("reserve")
+reserve_shrink_seconds = 0.4
+player_boards = ExtResource("player_boards")
+player_board = ExtResource("player_board")
 player_tanks = Array[PackedScene]([ExtResource("player_tank"), ExtResource("player_tank"), ExtResource("player_tank"), ExtResource("player_tank")])
 bullet = ExtResource("bullet")
 brick = ExtResource("brick")

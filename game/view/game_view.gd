@@ -27,6 +27,8 @@ var _warm_up_models: Node3D
 var _warm_up_frame: int
 var _bricks: TerrainLayer
 var _steel: TerrainLayer
+var _reserve: EnemyReserve
+var _player_boards: PlayerBoards
 var _base: Node3D
 # Terrain currently on screen.
 var _shown_cells: PackedByteArray = []
@@ -62,6 +64,10 @@ func show_simulation(simulation: Simulation) -> void:
 	_add_layer(theme.forest, Field.Terrain.FOREST)
 	_add_layer(theme.ice, Field.Terrain.ICE)
 	_show_base()
+	_reserve = EnemyReserve.new(theme, simulation, _to_ticks(theme.reserve_shrink_seconds))
+	add_child(_reserve)
+	_player_boards = PlayerBoards.new(theme, simulation.players)
+	add_child(_player_boards)
 	refresh()
 
 
@@ -77,6 +83,8 @@ func refresh() -> void:
 	if is_instance_valid(_warm_up_models) and Engine.get_process_frames() > _warm_up_frame + 1:
 		_warm_up_models.free()
 	_update_effects()
+	_reserve.refresh(_simulation.remaining_order())
+	_player_boards.refresh()
 	var tank_ids: Array[int] = []
 	var protected_ids: Array[int] = []
 	var frozen_ids: Array[int] = []
@@ -284,6 +292,15 @@ func _warm_up() -> void:
 		var enemy: Node3D = theme.enemy_basic.instantiate()
 		_warm_up_models.add_child(enemy)
 		_set_overlay(enemy, overlay)
+	# With everything that is hidden at first.
+	var board: Node3D = theme.player_board.instantiate()
+	for part: Node3D in board.find_children("*", "Node3D", true, false):
+		part.show()
+	_warm_up_models.add_child(board)
+	var lives: Label3D = board.get_node("Lives")
+	lives.text = "0123456789"
+	lives.modulate.a = 0.0
+	lives.outline_modulate.a = 0.0
 	# This text is drawn over everything, so it is made transparent. All digits, because letters are prepared one by one.
 	var popup: Label3D = theme.points_popup.instantiate()
 	popup.text = "+0123456789"

@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/assets/environment/player_board_star.glb" id="model"]
+[ext_resource type="Material" path="res://game/assets/materials/toy_paint.tres" id="toy_paint"]
+
+[node name="PlayerBoardStar" instance=ExtResource("model")]
+
+[node name="Star" parent="." index="0"]
+material_override = ExtResource("toy_paint")
+cast_shadow = 0

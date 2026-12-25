@@ -18,6 +18,7 @@ import bonuses
 import effects
 import icon
 import interface
+import reserve
 import scenery
 import tanks
 from mesh_kit import write_glb
@@ -27,10 +28,10 @@ PAINT, GLOW = "toy_paint.tres", "glow.tres"
 # Mesh name -> material. Everything else is painted.
 MATERIALS = {
     "Brick": "brick.tres", "Steel": "steel.tres", "Water": "water.tres", "Ice": "ice.tres", "Tree": "forest.tres",
-    "Glow": GLOW, "Ground": "ground.tres", "Wood": "wood.tres", "Brass": "steel.tres",
+    "Glow": GLOW, "Ground": "ground.tres", "Floor": "ground.tres", "Wood": "wood.tres", "Brass": "steel.tres",
     "Burst": "burst.tres", "Plates": "burst.tres", "Outline": "burst.tres", "Stand": "burst.tres", "Bubble": "protection.tres",
 }
-NO_SHADOW = {"Water", "Ice", "Glow", "Ground", "Burst", "Plates", "Outline", "Stand", "Bubble", "Frost"}
+NO_SHADOW = {"Water", "Ice", "Glow", "Ground", "Floor", "Burst", "Plates", "Outline", "Stand", "Bubble", "Frost", "Star"}
 MODEL_IMPORT = """[remap]
 
 importer="scene"
@@ -102,17 +103,21 @@ def animation(length, tracks, loop=False):
     return lines + ['\n[sub_resource type="AnimationLibrary" id="library"]', "_data = {", '&"play": SubResource("animation")', "}"]
 
 
-def write_scene(model, meshes, motion=None, in_physics=False, box=None):
-    """`motion`: result of `animation`, played at once. `in_physics`: it moves nodes, which must happen in physics ticks."""
+def write_scene(model, meshes, motion=None, in_physics=False, box=None, extra=(), resources=(), hidden=()):
+    """`motion`: result of `animation`, played at once. `in_physics`: it moves nodes, which must happen in physics ticks.
+    `extra`: lines with more nodes, `resources`: lines with what they need, `hidden`: names of meshes that start hidden."""
     used = sorted({MATERIALS.get(name, PAINT) for name in meshes})
     lines = ["[gd_scene format=3]\n", '[ext_resource type="PackedScene" path="%s" id="model"]' % resource_path(model)]
     lines += ['[ext_resource type="Material" path="res://game/assets/materials/%s" id="%s"]' % (m, m.split(".")[0]) for m in used]
+    lines += resources
     lines += motion or []
     title = "".join(word.capitalize() for word in model.stem.split("_"))
     lines.append('\n[node name="%s" instance=ExtResource("model")]' % title)
     for index, name in enumerate(meshes):
         lines.append('\n[node name="%s" parent="." index="%d"]' % (name, index))
         lines.append('material_override = ExtResource("%s")' % MATERIALS.get(name, PAINT).split(".")[0])
+        if name in hidden:
+            lines.append("visible = false")
         if name in NO_SHADOW:
             lines.append("cast_shadow = 0")
         if box and name == "Burst":
@@ -122,6 +127,7 @@ def write_scene(model, meshes, motion=None, in_physics=False, box=None):
     if motion:
         lines += ['\n[node name="AnimationPlayer" type="AnimationPlayer" parent="."]', 'libraries = {\n&"": SubResource("library")\n}',
                   'autoplay = &"play"'] + (["callback_mode_process = 0"] if in_physics else [])
+    lines += extra
     model.with_suffix(".tscn").write_text("\n".join(lines) + "\n")
 
 
@@ -173,6 +179,35 @@ def bonus_motion():
     return animation(seconds, {"%s:%s" % (n, p): keys for n in ("Body", "Outline") for p, keys in (("rotation", turn), ("position", rise))}, True)
 
 
+def write_beside_the_field(folder):
+    """The tray of the reserve, the board of a player with its star, and the places of both boards."""
+    def write(name, meshes, **options):
+        path = folder / (name + ".glb")
+        write_glb(path, meshes)
+        write_import(path, MODEL_IMPORT)
+        write_scene(path, meshes, **options)
+        report(name, meshes)
+
+    marker = lambda name, parent, transform: '\n[node name="%s" type="Marker3D" parent="%s"]\ntransform = %s' % (name, parent, transform)
+    group = lambda name: '\n[node name="%s" type="Node3D" parent="."]' % name
+    write("reserve", reserve.tray(), extra=[group("Slots")] + [marker(name, "Slots", place) for name, place in reserve.slots()])
+    write("player_board_star", reserve.star())
+    middle, top = reserve.WIDTH / 2, reserve.HEIGHT
+    nodes = [marker("Tank", ".", reserve.tank_place())]
+    # The outline has the color of the number and makes it bolder. It lies flat on the heart, readable from the camera.
+    nodes.append('\n[node name="Lives" type="Label3D" parent="."]\ntransform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, %.6g, %.6g, %.6g)' % (
+        middle, top + reserve.OUT_TOP + 0.01, reserve.LIVES_Z - 0.07))
+    nodes.append('pixel_size = 0.01\nshaded = true\nmodulate = Color(1, 0.97, 0.9, 1)\noutline_modulate = Color(1, 0.97, 0.9, 1)\ntext = "3"\nfont_size = 84\noutline_size = 8')
+    nodes.append(group("Stars"))
+    for index, place in enumerate(reserve.star_places()):
+        nodes.append('\n[node name="Star%d" parent="Stars" instance=ExtResource("star")]' % (index + 1))
+        nodes.append("transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, %.6g, %.6g, %.6g)" % place)
+    star = '[ext_resource type="PackedScene" path="%s" id="star"]' % resource_path(folder / "player_board_star.tscn")
+    write("player_board", reserve.player_board(), extra=nodes, resources=[star], hidden={"Out"})
+    places = [marker(name, ".", place) for name, place in reserve.board_places()]
+    (folder / "player_boards.tscn").write_text("\n".join(["[gd_scene format=3]", '\n[node name="PlayerBoards" type="Node3D"]'] + places) + "\n")
+
+
 def report(name, meshes):
     print("%-24s %5d triangles" % (name, sum(len(m.triangles) for m in meshes.values())))
 
@@ -194,6 +229,7 @@ def main():
         write_import(path, MODEL_IMPORT)
         write_scene(path, meshes, bonus_motion(), True)
         report(name, meshes)
+    write_beside_the_field(environment)
     write_effects(ASSETS / "vfx")
     write_wood(environment / "wood.png")
     interface.write(ASSETS / "ui", resource_path, write_import)

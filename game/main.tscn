@@ -19,9 +19,8 @@ stage_path = "res://game/data/stages/stage_01.tres"
 balance = ExtResource("balance")
 
 [node name="Camera" type="Camera3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.5, 0.866025, 0, -0.866025, 0.5, 6.5, 17.3, 17)
+transform = Transform3D(1, 0, 0, 0, 0.5, 0.866025, 0, -0.866025, 0.5, 6.5, 17.3, 17.4)
 current = true
-fov = 45.0
 script = ExtResource("camera_script")
 
 [node name="View" type="Node3D" parent="."]

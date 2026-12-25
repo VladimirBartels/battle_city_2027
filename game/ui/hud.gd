@@ -1,20 +1,26 @@
 class_name Hud
 extends Control
-## Numbers during the battle: lives and score of every player, enemies left. And the pause button.
+## During the battle: the score of every player and the pause button.
 
 signal pause_chosen
 
-## The button works only while there is something to pause. It stays visible, so that the numbers beside it do not move.
+const TAG: PackedScene = preload("res://game/ui/score_tag.tscn")
+
+## Pictures of the tanks in the order of the players. Players beyond the list get the last one.
+@export var player_icons: Array[Texture2D]
+
+## The button works only while there is something to pause.
 var can_pause: bool:
 	get:
 		return not _pause.disabled
 	set(value):
 		_pause.disabled = not value
 
-@onready var _lives: Label = $Numbers/Lives
-@onready var _score: Label = $Numbers/Score
-@onready var _enemies: Label = $Right/Enemies
-@onready var _pause: Button = $Right/Pause
+## In the order of the players.
+var _tags: Array[ScoreTag] = []
+
+@onready var _scores: HBoxContainer = $Scores
+@onready var _pause: Button = $Pause
 
 
 func _ready() -> void:
@@ -22,19 +28,28 @@ func _ready() -> void:
 
 
 func refresh(simulation: Simulation) -> void:
-	_lives.text = list(simulation, "Lives", func(player: Player) -> int: return player.lives)
-	_score.text = score(simulation)
-	_enemies.text = "Enemies: %d" % simulation.enemies_left()
+	var players: Array[Player] = simulation.players
+	if _tags.size() != players.size():
+		_make_tags(players.size())
+	for index: int in players.size():
+		_tags[index].score = players[index].score
 
 
+## For the outcome: one line per player. A single player needs no number.
 static func score(simulation: Simulation) -> String:
-	return list(simulation, "Score", func(player: Player) -> int: return player.score)
-
-
-## One line per player. A single player needs no number.
-static func list(simulation: Simulation, title: String, value: Callable) -> String:
 	var lines: PackedStringArray = []
 	for index: int in simulation.players.size():
-		var player_title: String = title if simulation.players.size() == 1 else "%s P%d" % [title, index + 1]
-		lines.append("%s: %d" % [player_title, value.call(simulation.players[index])])
+		var title: String = "Score" if simulation.players.size() == 1 else "Score P%d" % (index + 1)
+		lines.append("%s: %d" % [title, simulation.players[index].score])
 	return "\n".join(lines)
+
+
+func _make_tags(count: int) -> void:
+	for tag: ScoreTag in _tags:
+		tag.free()
+	_tags.clear()
+	for index: int in count:
+		var tag: ScoreTag = TAG.instantiate()
+		_scores.add_child(tag)
+		tag.icon = player_icons[mini(index, player_icons.size() - 1)]
+		_tags.append(tag)
