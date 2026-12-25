@@ -1,5 +1,6 @@
 extends Node3D
-## Connects command sources, the simulation, the view, the sound and the windows.
+## Connects command sources, the simulation, the view, the sound and the windows, and in a game with a friend the other
+## copy of the game.
 
 enum State { MENU, OPENING, BATTLE, PAUSE, OUTCOME }
 
@@ -18,11 +19,24 @@ const MENU_CLICK_MSEC: int = 500
 const EXIT_DELAY_MSEC: int = 100
 ## How long the name of a stage is shown before its battle.
 const OPENING_SECONDS: float = 2.0
+## Where the friend is found, unless the command line says `-- --relay=<address>`.
+const RELAY_SETTING: String = "battle_city/friend/relay_address"
+## For `-- --half=left`: two copies side by side on one computer.
+const WINDOW_HALVES: Dictionary[String, WindowLayout.Half] = {
+	"left": WindowLayout.Half.LEFT, "right": WindowLayout.Half.RIGHT,
+}
+## Over the ground, where the name of a tank begins.
+const NAME_HEIGHT: float = 1.0
 
 @export var campaign: Campaign
 @export var balance: Balance
 ## Tests put their own file here.
 @export var settings_path: String = GameSettings.DEFAULT_PATH
+
+## Tests that go on after this scene do not have to wait for it.
+@export var exit_delay_msec: int = EXIT_DELAY_MSEC
+## Of the relay. Empty: from the command line or the project settings.
+@export var relay_address: String = ""
 
 var state: State = State.MENU
 ## In the menu the first battlefield without tanks, which never ticks.
@@ -41,6 +55,8 @@ var _settings: GameSettings
 var _keyboard: KeyboardSource = KeyboardSource.new()
 ## Chosen in the main menu and kept for every new game until the next choice there.
 var _with_computer: bool = false
+## The game with a friend, null in every other one. What the players choose then counts for both and comes from here.
+var _friend: FriendGame = null
 var _commands: BattleCommands
 ## Keys pressed since the last change of the state. Others that are still held must not move the selection.
 var _fresh_keys: Dictionary[Key, bool] = {}
@@ -54,12 +70,18 @@ var _no_clicks_until_msec: int = 0
 @onready var _pause_menu: PauseMenu = $PauseMenu
 @onready var _outcome: Outcome = $Outcome
 @onready var _opening: Opening = $Opening
+@onready var _settings_window: SettingsWindow = $SettingsWindow
+@onready var _lobby: FriendLobby = $FriendLobby
+@onready var _waiting_sign: WaitingSign = $WaitingSign
+@onready var _leave_window: LeaveWindow = $LeaveWindow
 @onready var _notice: Notice = $Notice
 
 
 func _ready() -> void:
-	WindowLayout.apply(get_window())
+	WindowLayout.apply(get_window(), WINDOW_HALVES.get(_option("half"), WindowLayout.Half.NONE))
 	_add_menu_keys()
+	if settings_path == GameSettings.DEFAULT_PATH and not _option("settings").is_empty():
+		settings_path = _option("settings")
 	_settings = GameSettings.new(settings_path)
 	_settings.changed.connect(_apply_volumes)
 	_apply_volumes()
@@ -67,29 +89,40 @@ func _ready() -> void:
 		set_physics_process(false)
 		return
 	_main_menu.play_chosen.connect(_start_chosen_game)
+	_main_menu.friend_chosen.connect(_open_lobby)
+	_main_menu.settings_chosen.connect(_open_settings)
 	_main_menu.quit_chosen.connect(get_tree().quit)
-	_hud.pause_chosen.connect(_pause)
-	_pause_menu.continue_chosen.connect(_resume)
-	_pause_menu.new_game_chosen.connect(_start_game)
-	_pause_menu.main_menu_chosen.connect(_show_menu)
-	_outcome.next_stage_chosen.connect(_start_next_stage)
-	_outcome.play_again_chosen.connect(_start_game)
-	_outcome.main_menu_chosen.connect(_show_menu)
+	_settings_window.back_chosen.connect(_open_main_menu)
+	_lobby.set_up(_settings, RulesFingerprint.of(balance, _stages), _find_relay())
+	_lobby.game_ready.connect(_join_friend)
+	_lobby.closed.connect(_open_main_menu)
+	_leave_window.leave_chosen.connect(_leave_game)
+	_hud.pause_chosen.connect(_ask_pause)
+	_pause_menu.continue_chosen.connect(_choose.bind(FriendGame.Choice.CONTINUE))
+	_pause_menu.new_game_chosen.connect(_choose.bind(FriendGame.Choice.NEW_GAME))
+	_pause_menu.main_menu_chosen.connect(_leave_game)
+	_outcome.next_stage_chosen.connect(_choose.bind(FriendGame.Choice.NEXT_STAGE))
+	_outcome.play_again_chosen.connect(_choose.bind(FriendGame.Choice.NEW_GAME))
+	_outcome.main_menu_chosen.connect(_leave_game)
 	_show_menu()
 
 
 # This scene goes only when the game ends. Godot reports sounds that still play at that moment as leaks.
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
+	if _friend != null:
+		_friend.leave()
 	_audio.stop()
-	OS.delay_msec(EXIT_DELAY_MSEC)
+	OS.delay_msec(exit_delay_msec)
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_has_focus = false
 		_update_clock()
-		if state == State.BATTLE:
+		if _friend != null:
+			_keyboard.release_all()
+		elif state == State.BATTLE:
 			_pause()
 	elif what == NOTIFICATION_WM_WINDOW_FOCUS_IN or what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_has_focus = true
@@ -101,7 +134,7 @@ func _notification(what: int) -> void:
 # Without its press a later release does nothing.
 func _input(event: InputEvent) -> void:
 	var is_click: bool = event is InputEventMouseButton or event is InputEventScreenTouch
-	if is_click and event.is_pressed() and Time.get_ticks_msec() < _no_clicks_until_msec:
+	if is_click and event.is_pressed() and GameClock.msec() < _no_clicks_until_msec:
 		get_viewport().set_input_as_handled()
 	var key_event: InputEventKey = event as InputEventKey
 	if key_event == null:
@@ -116,7 +149,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if state == State.BATTLE:
+	if state == State.BATTLE and not _leave_window.visible:
 		_keyboard.handle_event(event)
 	var key_event: InputEventKey = event as InputEventKey
 	if key_event == null or not key_event.pressed or key_event.echo:
@@ -126,41 +159,177 @@ func _unhandled_input(event: InputEvent) -> void:
 		_audio.is_muted = not _audio.is_muted
 		_notice.show_text("Sound off" if _audio.is_muted else "Sound on")
 	elif key == NEW_GAME_KEY and state == State.OUTCOME and not _has_next_stage():
-		_start_game()
+		_choose(FriendGame.Choice.NEW_GAME)
 	elif PAUSE_KEYS.has(key):
 		if state == State.BATTLE:
-			_pause()
+			_ask_pause()
 		elif state == State.PAUSE:
-			_resume()
+			_choose(FriendGame.Choice.CONTINUE)
+		elif _settings_window.visible and key == KEY_ESCAPE:
+			_open_main_menu()
 
 
 # After the outcome the ticks go on for the effects and the music that are still due.
 func _physics_process(_delta: float) -> void:
-	if state == State.OPENING and _has_focus:
+	if _friend != null and not _follow_friend():
+		return
+	if state == State.OPENING and (_has_focus or _friend != null):
 		_opening_left -= 1
 		if _opening_left <= 0:
 			_enter(State.BATTLE)
 		return
 	if state != State.BATTLE and state != State.OUTCOME:
 		return
+	if state == State.BATTLE and _friend != null and not _advance_friend():
+		return
 	simulation.tick(_commands.next_commands())
 	_view.refresh()
 	_audio.refresh()
 	_hud.refresh(simulation)
-	if state == State.BATTLE and simulation.state != Simulation.State.PLAYING:
+	if state != State.BATTLE:
+		return
+	if _friend != null and _friend.needs_check():
+		_friend.add_check(_commands.state_hash())
+	if simulation.state != Simulation.State.PLAYING:
+		if _friend != null:
+			var choice: FriendGame.Choice = FriendGame.Choice.NEXT_STAGE if _has_next_stage() else FriendGame.Choice.NEW_GAME
+			_friend.begin_choice([choice], _commands.state_hash())
 		_enter(State.OUTCOME)
-		_outcome.open(simulation, _stage_index + 1, _has_next_stage())
+		_outcome.open(simulation, _stage_index + 1, _has_next_stage(), _friend.names if _friend != null else Outcome.NAMES)
 
 
 func _show_menu() -> void:
+	_friend = null
 	_enter(State.MENU)
 	# Without players there are no tanks, and without ticks no enemies.
 	simulation = Simulation.new(_stages[0], balance, RandomNumberGenerator.new(), 0)
 	_view.show_simulation(simulation)
 	_audio.show_menu()
+	_hud.names = []
 	_hud.refresh(simulation)
-	_main_menu.open(_settings)
+	_open_main_menu()
+
+
+#region Windows over the empty battlefield
+
+func _open_main_menu() -> void:
+	_show_over_menu(_main_menu)
+	_main_menu.open()
+
+
+func _open_settings() -> void:
+	_show_over_menu(_settings_window)
+	_settings_window.open(_settings)
+
+
+func _open_lobby() -> void:
+	_show_over_menu(_lobby)
+	_lobby.open()
+
+
+# A double click must not press what lies under it in the next window.
+func _show_over_menu(window: Control) -> void:
+	for other: Control in [_main_menu, _settings_window, _lobby]:
+		if other != window:
+			other.hide()
 	_ignore_clicks(MENU_CLICK_MSEC)
+
+
+#endregion
+#region A game with a friend
+
+# Both are there. The first thing that comes from the game is the choice of a new game.
+func _join_friend(game: FriendGame) -> void:
+	_friend = game
+	_with_computer = false
+	if game.is_slow():
+		_notice.show_text("Slow connection: tanks react %.1f s late" % (game.delay / float(Engine.physics_ticks_per_second)))
+
+
+# Returns whether the game goes on in this tick.
+func _follow_friend() -> bool:
+	_friend.poll(GameClock.msec())
+	if _friend.step == FriendGame.Step.ENDED:
+		var ended: FriendGame = _friend
+		_show_menu()
+		_show_over_menu(_lobby)
+		_lobby.show_ending(ended)
+		return false
+	var choice: FriendGame.Choice = _friend.take_decision()
+	if choice != FriendGame.Choice.NONE:
+		_apply(choice)
+	_show_waiting(_friend.is_waiting_long())
+	return true
+
+
+# Returns whether there is a tick to play.
+func _advance_friend() -> bool:
+	match _friend.advance(_keyboard):
+		FriendGame.Turn.TICK:
+			return true
+		FriendGame.Turn.PAUSE:
+			_friend.begin_choice([FriendGame.Choice.CONTINUE, FriendGame.Choice.NEW_GAME], _commands.state_hash())
+			_pause()
+	return false
+
+
+# A short wait is only a picture that stands still. In a longer one everything stands, and a sign says why.
+func _show_waiting(is_waiting: bool) -> void:
+	if is_waiting == _waiting_sign.visible:
+		return
+	if is_waiting:
+		_waiting_sign.show_for(_friend.names[1 - _friend.player_index])
+	else:
+		_waiting_sign.hide()
+		_leave_window.hide()
+	_audio.is_held = is_waiting and state == State.BATTLE
+	_update_clock()
+
+
+func _find_relay() -> String:
+	if not relay_address.is_empty():
+		return relay_address
+	var option: String = _option("relay")
+	return option if not option.is_empty() else ProjectSettings.get_setting(RELAY_SETTING, "") as String
+
+#endregion
+
+# What a player chooses in a window. With a friend it counts when both have it.
+func _choose(choice: FriendGame.Choice) -> void:
+	if _friend != null:
+		_friend.choose(choice)
+	else:
+		_apply(choice)
+
+
+func _apply(choice: FriendGame.Choice) -> void:
+	match choice:
+		FriendGame.Choice.CONTINUE:
+			_resume()
+		FriendGame.Choice.NEXT_STAGE:
+			_start_next_stage()
+		FriendGame.Choice.NEW_GAME:
+			_start_game()
+
+
+# Without the friend there is no next tick and so no pause. Leaving is possible instead.
+func _ask_pause() -> void:
+	if _waiting_sign.visible:
+		if _leave_window.visible:
+			_leave_window.hide()
+		else:
+			_keyboard.release_all()
+			_leave_window.open(_friend.names[1 - _friend.player_index])
+	elif _friend != null:
+		_friend.ask_pause()
+	else:
+		_pause()
+
+
+func _leave_game() -> void:
+	if _friend != null:
+		_friend.leave()
+	_show_menu()
 
 
 func _start_chosen_game(with_computer: bool) -> void:
@@ -183,22 +352,43 @@ func _open_stage(index: int, carried: Array[PlayerProgress]) -> void:
 	_opening_left = roundi(OPENING_SECONDS * Engine.physics_ticks_per_second)
 	_enter(State.OPENING)
 	var generator: RandomNumberGenerator = RandomNumberGenerator.new()
-	generator.randomize()
+	if _friend != null:
+		_friend.begin_battle()
+		generator.seed = _friend.next_battle_seed()
+	else:
+		generator.randomize()
 	battle_seed = generator.seed
 	var bonus_generator: RandomNumberGenerator = RandomNumberGenerator.new()
 	bonus_generator.seed = battle_seed + 1
-	simulation = Simulation.new(_stages[index], balance, bonus_generator, 2 if _with_computer else 1, carried)
+	simulation = Simulation.new(_stages[index], balance, bonus_generator, _player_count(), carried)
 	_commands = BattleCommands.new(simulation, _make_sources(), balance.enemy_behavior, generator)
 	_view.show_simulation(simulation)
 	var sound_generator: RandomNumberGenerator = RandomNumberGenerator.new()
 	sound_generator.seed = battle_seed + 2
 	_audio.show_simulation(simulation, sound_generator, _is_last_stage())
+	_hud.names = _tank_names()
 	_hud.refresh(simulation)
-	_opening.open(index + 1)
+	var name_places: Array[Vector3] = []
+	for player: Player in simulation.players:
+		name_places.append(GameView.to_world(player.spawn + Vector2i.ONE * Field.HALF_TILE, NAME_HEIGHT))
+	_opening.open(index + 1, _tank_names(), name_places)
+
+
+# Only in a game with a friend.
+func _tank_names() -> Array[String]:
+	if _friend != null:
+		return _friend.names
+	return []
+
+
+func _player_count() -> int:
+	return 2 if _with_computer or _friend != null else 1
 
 
 # One per player, in the order of `Simulation.players`. Nothing else knows who plays.
 func _make_sources() -> Array[CommandSource]:
+	if _friend != null:
+		return [_friend.sources[0], _friend.sources[1]]
 	var sources: Array[CommandSource] = [_keyboard]
 	if _with_computer:
 		var generator: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -219,10 +409,12 @@ func _is_last_stage() -> bool:
 func _pause() -> void:
 	_enter(State.PAUSE)
 	_audio.pause()
-	_pause_menu.open(_settings, _stage_index + 1)
+	_pause_menu.open(_stage_index + 1)
 
 
 func _resume() -> void:
+	if _friend != null:
+		_friend.begin_battle()
 	_enter(State.BATTLE)
 	_audio.resume()
 
@@ -233,16 +425,21 @@ func _enter(new_state: State) -> void:
 	_keyboard.release_all()
 	_fresh_keys.clear()
 	_no_clicks_until_msec = 0
+	_waiting_sign.hide()
+	_audio.is_held = false
+	_audio.plays_without_focus = _friend != null
 	_update_clock()
 	_hud.visible = state != State.MENU
 	_hud.can_pause = state == State.BATTLE
-	for window: Control in [_main_menu, _pause_menu, _outcome, _opening]:
+	for window: Control in [_main_menu, _settings_window, _lobby, _pause_menu, _outcome, _opening, _leave_window]:
 		window.hide()
 
 
 # Stops animations and the `TIME` of shaders. Ticks do not depend on it, `_physics_process` skips them.
 func _update_clock() -> void:
-	var is_waiting: bool = state == State.PAUSE or (state == State.OPENING and not _has_focus)
+	var is_waiting: bool = state == State.PAUSE or (state == State.BATTLE and _waiting_sign.visible)
+	if state == State.OPENING and not _has_focus and _friend == null:
+		is_waiting = true
 	Engine.time_scale = 0.0 if is_waiting else 1.0
 
 
@@ -261,7 +458,7 @@ func _load_stages() -> bool:
 
 
 func _ignore_clicks(msec: int) -> void:
-	_no_clicks_until_msec = maxi(_no_clicks_until_msec, Time.get_ticks_msec() + msec)
+	_no_clicks_until_msec = maxi(_no_clicks_until_msec, GameClock.msec() + msec)
 
 
 func _apply_volumes() -> void:
@@ -275,3 +472,11 @@ func _add_menu_keys() -> void:
 		event.physical_keycode = MENU_KEYS[action]
 		if not InputMap.action_has_event(action, event):
 			InputMap.action_add_event(action, event)
+
+
+# Given to the game after `--` on the command line, like `-- --relay=ws://127.0.0.1:8765`. Empty without it.
+static func _option(name: String) -> String:
+	for argument: String in OS.get_cmdline_user_args():
+		if argument.begins_with("--%s=" % name):
+			return argument.trim_prefix("--%s=" % name)
+	return ""

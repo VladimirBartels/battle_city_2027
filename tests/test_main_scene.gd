@@ -80,11 +80,19 @@ func test_scores_stay_above_the_field() -> void:
 			for corner: int in 8:
 				var point: Vector3 = mesh.global_transform * mesh.get_aabb().get_endpoint(corner)
 				far_edge = minf(far_edge, viewport.get_camera_3d().unproject_position(point).y)
-		for count: int in [1, 2]:
-			hud.refresh(Simulation.new(load(scene.campaign.stage_paths[0]) as Stage, scene.balance, RandomNumberGenerator.new(), count))
-			await tree.process_frame
-			var tags: Rect2 = (hud.get_node("Scores") as Control).get_global_rect()
-			check(tags.end.y <= far_edge, "%d players at %s: the tags end at %s, the stand begins at %s" % [count, size, tags.end.y, far_edge])
+		var longest: Array[String] = ["W".repeat(12), "Щ".repeat(12)]
+		for names: Array[String] in [[] as Array[String], longest]:
+			for count: int in [1, 2]:
+				hud.names = names
+				hud.refresh(Simulation.new(load(scene.campaign.stage_paths[0]) as Stage, scene.balance, RandomNumberGenerator.new(), count))
+				for frame: int in 2:
+					await tree.process_frame
+				var tags: Rect2 = (hud.get_node("Scores") as Control).get_global_rect()
+				var title: String = "%d players at %s with names %s" % [count, size, names]
+				check(tags.size.y <= 59.0, "%s: the tags are %s high" % [title, tags.size.y])
+				check(tags.end.y <= far_edge, "%s: the tags end at %s, the stand begins at %s" % [title, tags.end.y, far_edge])
+				var pause: Rect2 = (hud.get_node("Pause") as Control).get_global_rect()
+				check(tags.end.x + 8.0 <= pause.position.x, "%s: the tags end at %s, the button begins at %s" % [title, tags.end.x, pause.position.x])
 	viewport.queue_free()
 	await tree.process_frame
 

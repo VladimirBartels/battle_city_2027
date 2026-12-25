@@ -42,3 +42,7 @@ static func find_places(field: Field, starts: Array[Vector2i]) -> Array[Vector2i
 			if reached.has(place) and field.is_free(place):
 				places.append(place)
 	return places
+
+
+func state_numbers() -> PackedInt64Array:
+	return [id, type, position.x, position.y]

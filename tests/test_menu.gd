@@ -64,7 +64,7 @@ func test_pause_and_back() -> void:
 	check(main.simulation != first, "a new battle")
 	_skip_opening()
 	await _tap(KEY_P)
-	for step: int in 4:
+	for step: int in 2:
 		await _tap(KEY_S)
 	check_eq(_selected(), "MainMenu", "last item")
 	await _tap(KEY_ENTER)
@@ -98,20 +98,18 @@ func test_mouse_and_touch() -> void:
 	await _close()
 
 
-## "Main menu" lies over "Quit" after a pause and over a slider after a defeat.
+## "Main menu" lies over other items of the main menu after a pause and after a defeat.
 func test_extra_clicks_do_not_reach_the_main_menu() -> void:
 	var quits: Array[int] = [0]
 	await _open()
 	var menu: MainMenu = main.get_node("MainMenu")
 	menu.quit_chosen.disconnect(tree.quit)
 	menu.quit_chosen.connect(func() -> void: quits[0] += 1)
-	var quit: Control = menu.get_node("Center/Lines/Plate/Items/Quit")
-	var slider: HSlider = menu.get_node("Center/Lines/Plate/Items/Volumes/Music/Slider")
-	var settings: GameSettings = main.get("_settings")
-	settings.music = 3
+	var quit: Control = menu.get_node("Center/Lines/Plate/Items/Row/Quit")
+	var play: Control = menu.get_node("Center/Lines/Plate/Items/WithComputer")
 	for by_touch: bool in [false, true]:
 		var press: Callable = _touch if by_touch else _mouse
-		for target: Control in [quit, slider]:
+		for target: Control in [quit, play]:
 			main.call("_show_menu")
 			var title: String = "%s, touch: %s" % [target.name, by_touch]
 			await _move(target)
@@ -122,12 +120,9 @@ func test_extra_clicks_do_not_reach_the_main_menu() -> void:
 			await press.call(target, true)
 			await tree.create_timer(Main.MENU_CLICK_MSEC / 1000.0 + 0.05).timeout
 			await press.call(target, false)
-			check_eq([main.state, quits[0], settings.music], [Main.State.MENU, 0, 3], "nothing pressed: " + title)
-	await _touch(slider, true)
-	await _touch(slider, false)
-	check(settings.music != 3, "later the slider works")
+			check_eq([main.state, quits[0]], [Main.State.MENU, 0], "nothing pressed: " + title)
 	await _click(quit)
-	check_eq(quits[0], 1, "and the button")
+	check_eq(quits[0], 1, "later the button works")
 	# The keyboard does not wait, and a click in the battle does not either.
 	main.call("_show_menu")
 	await _tap(KEY_ENTER)
@@ -143,7 +138,9 @@ func test_pointer_and_keyboard_share_one_selection() -> void:
 	await _open(true, true)
 	var play: Button = main.get_node(PLAY)
 	await _move(main.get_node("PauseMenu/Center/Plate/Items/NewGame") as Control)
-	var slider: HSlider = main.get_node("MainMenu/Center/Lines/Plate/Items/Volumes/Music/Slider")
+	main.call("_open_settings")
+	await _wait_for_input()
+	var slider: HSlider = main.get_node("SettingsWindow/Center/Plate/Items/Volumes/Music/Slider")
 	await _move(slider)
 	check_eq(_selected(), "Music", "the pointer selects")
 	await _tap(KEY_UP)
@@ -151,6 +148,7 @@ func test_pointer_and_keyboard_share_one_selection() -> void:
 	check_eq(tree.root.gui_get_hovered_control() == slider, false, "the pointer rests")
 	await _move(slider)
 	check_eq(_selected(), "Music", "until it moves")
+	main.call("_open_main_menu")
 	await _move(play)
 	check_eq(_selected(), "OnePlayer", "button")
 	# In a battle the pointer is where a button of the pause window will be.
@@ -217,7 +215,7 @@ func test_held_keys_do_not_reach_a_window() -> void:
 	_press(KEY_S, true, true)
 	_press(KEY_S, false)
 	await _wait_for_input()
-	check_eq(_selected(), "Sounds", "a new press repeats as usual")
+	check_eq(_selected(), "MainMenu", "a new press repeats as usual")
 	await _close()
 
 
@@ -295,25 +293,31 @@ func test_outcome_waits_a_second() -> void:
 
 func test_volume_is_set_and_remembered() -> void:
 	await _open(true, true)
-	await _tap(KEY_S)
-	check_eq(_selected(), "WithComputer", "the other game")
-	await _tap(KEY_S)
-	check_eq(_selected(), "Sounds", "sounds")
+	for name: String in ["WithComputer", "WithFriend", "Settings", "Quit"]:
+		await _tap(KEY_S)
+		check_eq(_selected(), name, "all items one after the other")
+	await _tap(KEY_W)
+	check_eq(_selected(), "Settings", "and back")
+	await _tap(KEY_ENTER)
+	_check_state(Main.State.MENU, ["SettingsWindow"], "Sounds", "settings")
 	await _tap(KEY_A)
 	await _tap(KEY_LEFT)
 	await _tap(KEY_DOWN)
 	for step: int in 12:
 		await _tap(KEY_A)
 	await _tap(KEY_D)
-	_check_volumes("MainMenu/Center/Lines/Plate/Items/Volumes", "8", "1")
+	_check_volumes("8", "1")
 	check(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("SFX")) < 0.0, "heard at once")
-	(main.get_node(PLAY) as Button).pressed.emit()
-	_skip_opening()
-	await _tap(KEY_P)
-	_check_volumes("PauseMenu/Center/Plate/Items/Volumes", "8", "1")
+	await _tap(KEY_ESCAPE)
+	_check_state(Main.State.MENU, ["MainMenu"], "OnePlayer", "Esc goes back")
 	await _close(true)
 	await _open(true, true, true)
-	_check_volumes("MainMenu/Center/Lines/Plate/Items/Volumes", "8", "1")
+	_accept_clicks()
+	await _click(main.get_node("MainMenu/Center/Lines/Plate/Items/Row/Settings") as Control)
+	_check_volumes("8", "1")
+	_accept_clicks()
+	await _click(main.get_node("SettingsWindow/Center/Plate/Items/Back") as Control)
+	_check_state(Main.State.MENU, ["MainMenu"], "OnePlayer", "back")
 	await _close()
 	await _open(true, true)
 	check_eq(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("SFX")), 0.0, "without a file")
@@ -343,7 +347,7 @@ func test_sound_off_in_every_state() -> void:
 ## At the logical sizes of 640 x 480, the default window, 21:9 and an iPad.
 func test_windows_fit() -> void:
 	for size: Vector2 in [Vector2(1280, 960), Vector2(1280, 800), Vector2(1867, 800)]:
-		for name: String in ["main_menu", "pause_menu", "outcome", "hud", "opening"]:
+		for name: String in ["main_menu", "pause_menu", "outcome", "hud", "opening", "settings_window", "friend_menu", "friend_code", "friend_join", "message_window", "waiting_sign", "leave_window"]:
 			var packed: PackedScene = load("res://game/ui/%s.tscn" % name)
 			var window: Control = packed.instantiate()
 			tree.root.add_child(window)
@@ -355,7 +359,12 @@ func test_windows_fit() -> void:
 				(window.get_node("Center/Plate/Items/PlayAgain") as Control).hide()
 				(window.get_node("Center/Plate/Items/Title") as Label).text = "Campaign complete"
 				(window.get_node("Center/Plate/Items/Score") as Label).text = "You: 123400\nComputer: 123400\nTotal: 246800"
-			await tree.process_frame
+			elif window is FriendCode or window is FriendJoin:
+				(window.get_node("Center/Plate/Items/Status") as Label).text = FriendCode.HINT
+			elif window is MessageWindow:
+				(window.get_node("Center/Plate/Items/Text") as Label).text = FriendLobby.MESSAGES[FriendGame.Ending.BROKEN] % "W".repeat(12)
+			for frame: int in 2:
+				await tree.process_frame
 			for control: Control in window.find_children("*", "Control", true, false):
 				check(window.get_global_rect().encloses(control.get_global_rect()), "%s: %s at %s" % [name, control.name, size])
 			window.free()
@@ -367,11 +376,11 @@ func _check_state(state: Main.State, windows: Array[String], selected: String, t
 	check_eq(_selected(), selected, "selection: " + title)
 
 
-func _check_volumes(path: String, sounds: String, music: String) -> void:
-	var volumes: Node = main.get_node(path)
-	check_eq((volumes.get_node("Sounds/Value") as Label).text, sounds, "sounds in " + path)
-	check_eq((volumes.get_node("Music/Value") as Label).text, music, "music in " + path)
-	check_eq((volumes.get_node("Sounds/Slider") as HSlider).value, sounds.to_float(), "slider in " + path)
+func _check_volumes(sounds: String, music: String) -> void:
+	var volumes: Node = main.get_node("SettingsWindow/Center/Plate/Items/Volumes")
+	check_eq((volumes.get_node("Sounds/Value") as Label).text, sounds, "sounds")
+	check_eq((volumes.get_node("Music/Value") as Label).text, music, "music")
+	check_eq((volumes.get_node("Sounds/Slider") as HSlider).value, sounds.to_float(), "slider")
 
 
 func _music() -> String:

@@ -43,3 +43,16 @@ func next_commands() -> Dictionary[int, TankCommand]:
 		if not present.has(id):
 			_enemy_sources.erase(id)
 	return commands
+
+
+## The battle and everything that drives the enemies, as one number of 32 bits. Two copies of a battle on two computers
+## compare it. The sources of the players are not in it.
+func state_hash() -> int:
+	var numbers: PackedInt64Array = _simulation.state_numbers()
+	numbers.append(_generator.state)
+	# In the order of the tanks: that of a dictionary says nothing about the battle.
+	for tank: Tank in _simulation.tanks:
+		if _enemy_sources.has(tank.id):
+			numbers.append(tank.id)
+			numbers.append_array(_enemy_sources[tank.id].state_numbers())
+	return hash(numbers)

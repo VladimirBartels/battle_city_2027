@@ -39,6 +39,24 @@ func test_damaged_file_gives_defaults() -> void:
 	_remove()
 
 
+## Names have letters of any alphabet, and the file is read as plain bytes.
+func test_tank_name_is_remembered() -> void:
+	_remove()
+	check_eq(GameSettings.new(path).tank_name, "", "none at first")
+	for name: String in ["Anna", "Ёжик-2", "日本 語", "عمر", "A\"]\n[volume", ""]:
+		var settings: GameSettings = GameSettings.new(path)
+		settings.sounds = 4
+		settings.tank_name = name
+		check_eq(settings.tank_name, TankName.clean(name), "cleaned: " + name)
+		settings = GameSettings.new(path)
+		check_eq([settings.tank_name, settings.sounds, settings.music], [TankName.clean(name), 4, 10], "loaded: " + name)
+	for line: String in ["name=", "name=\"\"", "name=\"99999999999999999999\"", "name=\"55296\"", "name=\"60 98 62\"", "name=\"65 -3\"", "name=\"" + "65 ".repeat(13) + "\""]:
+		_write(("[volume]\nsounds=3\n[tank]\n" + line).to_utf8_buffer())
+		var settings: GameSettings = GameSettings.new(path)
+		check_eq([settings.tank_name, settings.sounds], ["", 3], "damaged: " + line)
+	_remove()
+
+
 func _write(bytes: PackedByteArray) -> void:
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	file.store_buffer(bytes)

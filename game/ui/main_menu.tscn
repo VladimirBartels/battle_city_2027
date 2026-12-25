@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://game/ui/main_menu.gd" id="script"]
 [ext_resource type="Theme" path="res://game/assets/ui/diorama_ui.tres" id="theme"]
-[ext_resource type="PackedScene" path="res://game/ui/volume_sliders.tscn" id="volumes"]
 [ext_resource type="Texture2D" path="res://game/assets/ui/title.svg" id="title"]
 
 [node name="MainMenu" type="Control"]
@@ -61,9 +60,23 @@ layout_mode = 2
 theme_type_variation = &"PlayButton"
 text = "With computer"
 
-[node name="Volumes" parent="Center/Lines/Plate/Items" instance=ExtResource("volumes")]
+[node name="WithFriend" type="Button" parent="Center/Lines/Plate/Items"]
 layout_mode = 2
+theme_type_variation = &"PlayButton"
+text = "With a friend"
 
-[node name="Quit" type="Button" parent="Center/Lines/Plate/Items"]
+[node name="Row" type="HBoxContainer" parent="Center/Lines/Plate/Items"]
 layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Settings" type="Button" parent="Center/Lines/Plate/Items/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_neighbor_bottom = NodePath("../Quit")
+text = "Settings"
+
+[node name="Quit" type="Button" parent="Center/Lines/Plate/Items/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_neighbor_top = NodePath("../Settings")
 text = "Quit"

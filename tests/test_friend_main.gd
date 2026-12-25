@@ -1,0 +1,276 @@
+extends "res://tests/support/two_mains.gd"
+## A game with a friend in two whole main scenes with a real relay between them.
+
+const FOCUS_OUT: int = Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT
+
+
+func test_way_into_the_game() -> void:
+	await _open()
+	_button(0, "WithFriend").pressed.emit()
+	check_eq(_windows(0), ["FriendMenu"], "with a friend")
+	check_eq((mains[0].get_node("FriendLobby/FriendMenu/Center/Plate/Items/TankName") as LineEdit).text, "Anna", "remembered name")
+	_button(0, "Create").pressed.emit()
+	check_eq(_windows(0), ["FriendCode"], "waiting")
+	await _until(func() -> bool: return not _code().is_empty())
+	check(RoomCode.is_complete(_code()), "a code")
+	_button(1, "WithFriend").pressed.emit()
+	_button(1, "FriendMenu/Center/Plate/Items/Join").pressed.emit()
+	check_eq(_windows(1), ["FriendJoin"], "asks for the code")
+	_type(1, "ZZZZ" if _code() != "ZZZZ" else "YYYY")
+	_tap(1, KEY_ENTER)
+	var status: Label = mains[1].get_node("FriendLobby/FriendJoin/Center/Plate/Items/Status")
+	await _until(func() -> bool: return status.text.begins_with("There is no game"))
+	check_eq([_windows(1), status.text], [["FriendJoin"], FriendLobby.MESSAGES[FriendGame.Ending.UNKNOWN_CODE]], "a wrong code")
+	check_eq([_windows(0), mains[0].state], [["FriendCode"], Main.State.MENU], "the creator still waits")
+	for letter: int in 4:
+		_tap(1, KEY_BACKSPACE)
+	_type(1, _code().to_lower())
+	_tap(1, KEY_ENTER)
+	await _until(func() -> bool: return _states() == [Main.State.OPENING, Main.State.OPENING])
+	for index: int in 2:
+		check_eq([mains[index].state, _windows(index)], [Main.State.OPENING, ["Opening"]], "it starts by itself")
+		check_eq(mains[index].simulation.players.size(), 2, "two players")
+		var labels: Array = [mains[index].get_node("Opening/Name1"), mains[index].get_node("Opening/Name2")]
+		check_eq(labels.map(func(label: Label) -> String: return label.text), NAMES, "names over the tanks")
+		check(labels.all(func(label: Label) -> bool: return label.visible), "they are seen")
+		check_eq(_tags(index), [["Anna", "0"], ["Борис", "0"]], "names beside the scores")
+	check_eq(mains[0].battle_seed, mains[1].battle_seed, "the same battle")
+	await _skip_opening()
+	var tanks: Array = [mains[0].simulation.players[0].tank, mains[0].simulation.players[1].tank]
+	var rows: Array = tanks.map(func(tank: Tank) -> int: return tank.position.y)
+	_press(1, KEY_W)
+	await _wait(30)
+	_press(1, KEY_W, false)
+	await _wait(10)
+	check(tanks[1].position.y < rows[1] and tanks[0].position.y == rows[0], "the friend drives the second tank on both screens")
+	_press(0, KEY_W)
+	await _wait(20)
+	# Without focus the keys are released, but nobody pauses.
+	mains[0].propagate_notification(FOCUS_OUT)
+	await _wait(20)
+	check_eq(_states(), [Main.State.BATTLE, Main.State.BATTLE], "no pause without focus")
+	var place: Vector2i = tanks[0].position
+	check(place.y < rows[0], "the creator drives the first one")
+	await _wait(20)
+	check_eq(tanks[0].position, place, "but stands without focus")
+	await _close()
+
+
+func test_pause_outcome_and_leaving() -> void:
+	await _open()
+	await _meet()
+	await _skip_opening()
+	_tap(1, KEY_P)
+	await _until(func() -> bool: return _states() == [Main.State.PAUSE, Main.State.PAUSE])
+	check_eq([_windows(0), _windows(1)], [["PauseMenu"], ["PauseMenu"]], "the friend pauses for both")
+	_tap(0, KEY_ESCAPE)
+	await _until(func() -> bool: return _states() == [Main.State.BATTLE, Main.State.BATTLE])
+	check_eq(_states(), [Main.State.BATTLE, Main.State.BATTLE], "the creator goes on")
+	await _win()
+	for index: int in 2:
+		check_eq(_windows(index), ["Outcome"], "outcome")
+		check_eq((mains[index].get_node("Outcome/Center/Plate/Items/Score") as Label).text, "Anna: 0\nБорис: 0", "names in it")
+	# Both at the same moment.
+	for index: int in 2:
+		_button(index, "Outcome/Center/Plate/Items/NextStage").pressed.emit()
+	await _until(func() -> bool: return _states() == [Main.State.OPENING, Main.State.OPENING])
+	for main: Main in mains:
+		check_eq(main.get("_stage_index"), 1, "one stage farther, not two")
+	await _skip_opening()
+	await _win()
+	_tap(1, KEY_R)
+	await _until(func() -> bool: return _states() == [Main.State.OPENING, Main.State.OPENING])
+	check_eq(mains[0].get("_stage_index"), 0, "R after the last stage")
+	await _skip_opening()
+	_tap(0, KEY_P)
+	await _until(func() -> bool: return _states() == [Main.State.PAUSE, Main.State.PAUSE])
+	(mains[1].get_node("PauseMenu/Center/Plate/Items/MainMenu") as ConfirmButton).confirmed.emit()
+	check_eq([mains[1].state, _windows(1)], [Main.State.MENU, ["MainMenu"]], "whoever leaves is in the menu")
+	await _until(func() -> bool: return mains[0].state == Main.State.MENU)
+	check_eq([_windows(0), _message(0)], [["MessageWindow"], "Борис has left the game."], "the other one is told")
+	check_eq(_tags(0), [], "no tags in the menu")
+	(mains[0].get_node("FriendLobby/MessageWindow/Center/Plate/Items/MainMenu") as Button).pressed.emit()
+	check_eq(_windows(0), ["MainMenu"], "back in the menu")
+	# Afterwards the other games are as before.
+	_button(0, "OnePlayer").pressed.emit()
+	check_eq([mains[0].simulation.players.size(), _tags(0)], [1, [["", "0"]]], "one player")
+	await _close()
+
+
+func test_lost_connection() -> void:
+	await _open()
+	await _meet()
+	await _skip_opening()
+	relay.stop()
+	await _until(func() -> bool: return _states() == [Main.State.MENU, Main.State.MENU])
+	check_eq([_message(0), _message(1)], ["The connection to Борис is lost.", "The connection to Anna is lost."], "messages")
+	# Nobody answers any more.
+	for index: int in 2:
+		mains[index].call("_open_lobby")
+	_button(0, "Create").pressed.emit()
+	await _until(func() -> bool: return _windows(0) == ["MessageWindow"])
+	check_eq(_message(0), FriendLobby.MESSAGES[FriendGame.Ending.NO_RELAY], "no relay")
+	await _close()
+
+
+func test_opening_and_waiting_screen_can_end() -> void:
+	await _open()
+	await _meet()
+	# The program of the friend is closed during the opening.
+	(mains[1].get("_friend") as FriendGame).leave()
+	await _until(func() -> bool: return mains[0].state == Main.State.MENU)
+	check_eq(_message(0), "Борис has left the game.", "in the opening")
+	mains[0].call("_open_lobby")
+	_button(0, "Create").pressed.emit()
+	await _until(func() -> bool: return relay.room_count() == 1 and not _code().is_empty())
+	_tap(0, KEY_ESCAPE)
+	check_eq(_windows(0), ["FriendMenu"], "cancelled")
+	await _until(func() -> bool: return relay.room_count() == 0)
+	check_eq(relay.room_count(), 0, "the room is closed")
+	_tap(0, KEY_ESCAPE)
+	check_eq(_windows(0), ["MainMenu"], "Esc once more")
+	await _close()
+
+
+func test_sign_while_waiting() -> void:
+	await _open()
+	await _meet()
+	await _skip_opening()
+	tree.physics_frame.disconnect(relay.poll)
+	await _wait(15)
+	var sign: WaitingSign = mains[0].get_node("WaitingSign")
+	var audio: GameAudio = mains[0].get_node("Audio")
+	check(not sign.visible and not audio.is_held, "a short wait is not shown")
+	var tick: Array = (mains[0].simulation.players[0].tank.state_numbers())
+	await _wait(45)
+	check(sign.visible and audio.is_held, "a longer one is")
+	check_eq((sign.get_node("Plate/Text") as Label).text, "Waiting for Борис… Esc: leave", "text")
+	await _wait(30)
+	check_eq(Array(mains[0].simulation.players[0].tank.state_numbers()), Array(tick), "the battle stands still")
+	tree.physics_frame.connect(relay.poll)
+	await _wait(30)
+	check(not sign.visible and not audio.is_held, "and goes on")
+	check_eq([_states(), Engine.time_scale], [[Main.State.BATTLE, Main.State.BATTLE], 1.0], "both play")
+	await _close()
+
+
+## Whoever waits can go, and nothing happens if the friend comes back meanwhile.
+func test_leaving_while_waiting() -> void:
+	await _open()
+	await _meet()
+	await _skip_opening()
+	for way_out: int in 3:
+		tree.physics_frame.disconnect(relay.poll)
+		await _until(func() -> bool: return mains[0].get_node("WaitingSign").visible)
+		check_eq(_windows(0), [], "only the sign")
+		_tap(0, KEY_ESCAPE)
+		check_eq([_windows(0), mains[0].state], [["LeaveWindow"], Main.State.BATTLE], "Esc offers to leave")
+		if way_out == 0:
+			_tap(0, KEY_ESCAPE)
+			check_eq(_windows(0), [], "Esc once more: go on waiting")
+		elif way_out == 1:
+			# The keys belong to the window.
+			_press(0, KEY_W)
+		else:
+			_button(0, "LeaveWindow/Center/Plate/Items/MainMenu").pressed.emit()
+			check_eq([_windows(0), mains[0].state, Engine.time_scale], [["MainMenu"], Main.State.MENU, 1.0], "left at once")
+		tree.physics_frame.connect(relay.poll)
+		if way_out < 2:
+			await _until(func() -> bool: return not mains[0].get_node("WaitingSign").visible)
+			await _wait(30)
+			check_eq([_windows(0), _states()], [[], [Main.State.BATTLE, Main.State.BATTLE]], "the battle goes on and the window is gone")
+			var tank: Tank = mains[0].simulation.players[0].tank
+			check_eq(tank.position, tank_place(0), "the tank has not moved")
+			_press(0, KEY_W, false)
+	await _until(func() -> bool: return mains[1].state == Main.State.MENU)
+	check_eq(_message(1), "Anna has left the game.", "the friend is told as soon as possible")
+	await _close()
+
+
+## Both see it, and it goes by itself.
+func test_note_on_a_slow_connection() -> void:
+	for delay_msec: int in [0, 170]:
+		await _open()
+		relay.delay_msec = delay_msec
+		await _meet()
+		for index: int in 2:
+			var notice: Notice = mains[index].get_node("Notice")
+			check_eq(notice.visible, delay_msec > 0, "note at %d ms" % delay_msec)
+			if delay_msec > 0:
+				var text: String = (notice.get_node("Plate/Text") as Label).text
+				check(text.begins_with("Slow connection: tanks react 0.2"), text)
+		check_eq((mains[0].get("_friend") as FriendGame).delay, (mains[1].get("_friend") as FriendGame).delay, "the same delay")
+		await _close()
+
+
+## A Russian layout gives other letters, and no key may do what it does elsewhere.
+func test_typing_the_code() -> void:
+	await _open()
+	var audio: GameAudio = mains[1].get_node("Audio")
+	var was_muted: bool = audio.is_muted
+	_button(1, "WithFriend").pressed.emit()
+	_button(1, "FriendMenu/Center/Plate/Items/Join").pressed.emit()
+	var field: LineEdit = mains[1].get_node("FriendLobby/FriendJoin/Center/Plate/Items/Code")
+	for key: Array in [[KEY_M, "ь"], [KEY_P, "з"], [KEY_R, "к"], [KEY_W, "ц"], [KEY_X, "ч"]]:
+		_press(1, key[0], true, (key[1] as String).unicode_at(0))
+		_press(1, key[0], false)
+	check_eq([field.text, _windows(1), audio.is_muted], ["MPRW", ["FriendJoin"], was_muted], "by the place of the key")
+	for count: int in 4:
+		_tap(1, KEY_BACKSPACE)
+	check_eq(field.text, "", "deleted")
+	# A German layout: the letter printed on the key counts, not its place.
+	_press(1, KEY_Y, true, "z".unicode_at(0))
+	_press(1, KEY_O, true, "o".unicode_at(0))
+	_press(1, KEY_SPACE, true, 32)
+	_press(1, KEY_7, true, "7".unicode_at(0))
+	check_eq(field.text, "Z7", "Latin letters, without O and space")
+	(mains[1].get_node("FriendLobby/FriendJoin/Center/Plate/Items/Back") as Button).grab_focus()
+	_press(1, KEY_M, true, "m".unicode_at(0))
+	check_eq([field.text, audio.is_muted], ["Z7M", was_muted], "also when a button is selected")
+	await _close()
+
+
+func test_typing_a_name() -> void:
+	await _open()
+	var audio: GameAudio = mains[0].get_node("Audio")
+	var was_muted: bool = audio.is_muted
+	_button(0, "WithFriend").pressed.emit()
+	var field: LineEdit = mains[0].get_node("FriendLobby/FriendMenu/Center/Plate/Items/TankName")
+	field.text = ""
+	field.grab_focus()
+	for key: Array in [[KEY_M, "M"], [KEY_P, "ь"], [KEY_R, "é"], [KEY_W, "<"], [KEY_S, "7"], [KEY_A, " "], [KEY_D, "-"]]:
+		_press(0, key[0], true, (key[1] as String).unicode_at(0))
+		_press(0, key[0], false)
+	await _wait(3)
+	check_eq([field.text, audio.is_muted, field.has_focus()], ["Mьé7 -", was_muted, true], "only what is allowed")
+	_type(0, "WWWWWWWWWWWWWW")
+	await _wait(3)
+	check_eq(field.text.length(), 12, "not longer")
+	_tap(0, KEY_ESCAPE)
+	check_eq(_windows(0), ["MainMenu"], "back")
+	check_eq(GameSettings.new(mains[0].settings_path).tank_name, "Mьé7 -wwwwww", "remembered")
+	await _close()
+
+
+func tank_place(index: int) -> Vector2i:
+	return mains[0].simulation.players[index].spawn
+
+
+func _win() -> void:
+	# In the same tick of the battle on both sides: the last enemies are gone before the next one arrives.
+	var games: Array = mains.map(func(main: Main) -> FriendGame: return main.get("_friend"))
+	var end: int = maxi(games[0].get("_tick"), games[1].get("_tick")) + 3
+	var is_done: Array[bool] = [false, false]
+	while is_done.has(false):
+		for index: int in 2:
+			if not is_done[index] and games[index].get("_tick") >= end:
+				check_eq(games[index].get("_tick"), end, "the tick of the victory")
+				(mains[index].simulation.get("_waiting") as Array).clear()
+				is_done[index] = true
+		await _wait(1)
+	await _until(func() -> bool: return _states() == [Main.State.OUTCOME, Main.State.OUTCOME])
+
+
+func _tags(index: int) -> Array:
+	return mains[index].get_node("Hud/Scores").get_children().map(func(tag: Node) -> Array:
+		return [(tag.get_node("Items/Name") as Label).text, (tag.get_node("Items/Number") as Label).text])

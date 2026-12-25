@@ -18,13 +18,16 @@ func _init(tree: SceneTree, timeout_seconds: float) -> void:
 
 
 ## Loads all scripts from source_directory, then runs the tests from directory.
-## Returns true if tests were found and there are no failures.
-func run(directory: String, source_directory: String) -> bool:
+## Returns true if tests were found and there are no failures. Of `part_count` runs side by side each takes its files,
+## and the first one, `part` 0, also the game scripts.
+func run(directory: String, source_directory: String, part: int = 0, part_count: int = 1) -> bool:
 	OS.add_logger(_errors)
-	for path: String in find_scripts(source_directory):
-		_check_source(path)
-	for path: String in find_scripts(directory, "test_"):
-		await _run_file(path)
+	if part == 0:
+		for path: String in find_scripts(source_directory):
+			_check_source(path)
+	var paths: PackedStringArray = find_scripts(directory, "test_")
+	for index: int in range(part, paths.size(), part_count):
+		await _run_file(paths[index])
 	OS.remove_logger(_errors)
 	if test_count == 0:
 		print("No tests found: ", directory)

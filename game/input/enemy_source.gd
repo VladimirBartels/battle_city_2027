@@ -34,6 +34,11 @@ func next_command() -> TankCommand:
 	return TankCommand.new(direction, fire)
 
 
+## What it remembers from tick to tick, see `Simulation.state_numbers`.
+func state_numbers() -> PackedInt64Array:
+	return [_shot_left, _hold_left, _last_half_tile]
+
+
 func _next_direction() -> int:
 	var half_tile: int = _half_tile()
 	var crossed_border: bool = half_tile != _last_half_tile

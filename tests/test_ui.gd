@@ -86,7 +86,7 @@ func test_outcome_says_why() -> void:
 
 func test_no_quit_on_ios() -> void:
 	var menu: MainMenu = _open("res://game/ui/main_menu.tscn")
-	var quit: Button = menu.get_node("Center/Lines/Plate/Items/Quit")
+	var quit: Button = menu.get_node("Center/Lines/Plate/Items/Row/Quit")
 	menu.set_platform("macOS")
 	check(quit.visible, "macOS")
 	menu.set_platform("iOS")

@@ -140,6 +140,34 @@ func free_wall() -> Array[Vector2i]:
 		return not tanks.any(func(tank: Tank) -> bool: return tank.rect().intersects(area)))
 
 
+## The whole state as numbers, to compare two copies of a battle. Two battles on the same stage with the same balance and
+## the same numbers go on in the same way. What never changes in a battle and the events are not in it.
+func state_numbers() -> PackedInt64Array:
+	var numbers: PackedInt64Array = [
+		state, freeze_left, players_freeze_left, steel_wall_left, open_wall_left, hash(field.cells), int(field.base_alive),
+		_generator.state, _next_tank_id, _next_bullet_id, _next_bonus_id, _arrival_left, _next_enemy_spawn,
+	]
+	# Every list with its length, so that a number cannot move from one list to the next unseen.
+	for list: Array[int] in [_waiting, _destroyed, _flashing]:
+		numbers.append(list.size())
+		numbers.append_array(PackedInt64Array(list))
+	numbers.append(players.size())
+	for player: Player in players:
+		numbers.append_array(player.state_numbers())
+		numbers.append(player.tank.id if player.tank != null else -1)
+	numbers.append(tanks.size())
+	for tank: Tank in tanks:
+		numbers.append_array(tank.state_numbers())
+	numbers.append(bullets.size())
+	for bullet: Bullet in bullets:
+		numbers.append_array(bullet.state_numbers())
+		numbers.append(players.find(bullet.player))
+	numbers.append(int(bonus != null))
+	if bonus != null:
+		numbers.append_array(bonus.state_numbers())
+	return numbers
+
+
 ## Commands by `Tank.id`. A tank without a command stands still. Nothing changes after the outcome.
 func tick(commands: Dictionary[int, TankCommand]) -> void:
 	events = []

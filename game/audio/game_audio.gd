@@ -27,6 +27,18 @@ var is_muted: bool:
 	set(value):
 		AudioServer.set_bus_mute(0, value)
 
+## In a game with a friend the battle goes on without focus, and so do its sounds.
+var plays_without_focus: bool = false:
+	set(value):
+		plays_without_focus = value
+		_update_pause()
+## Holds everything like a pause, but without its sounds: while the friend's commands are missing.
+var is_held: bool = false:
+	set(value):
+		if is_held != value:
+			is_held = value
+			_update_pause()
+
 var _simulation: Simulation
 ## What a won stage sounds like.
 var _victory: AudioStream
@@ -126,6 +138,7 @@ func show_simulation(simulation: Simulation, generator: RandomNumberGenerator, i
 ## Everything at once, delayed sounds included. Ends a pause.
 func stop() -> void:
 	_is_paused = false
+	is_held = false
 	_delayed.clear()
 	_music.stop()
 	_interface.stop()
@@ -295,11 +308,12 @@ func _play_music(stream: AudioStream) -> void:
 # Without focus the engines and the music wait, during a pause the effects as well. A player that is started later has
 # to be paused again.
 func _update_pause() -> void:
-	var is_waiting: bool = _is_paused or not _has_focus
+	var is_stopped: bool = _is_paused or is_held
+	var is_waiting: bool = is_stopped or not (_has_focus or plays_without_focus)
 	_music.stream_paused = is_waiting
 	for engine: EngineLoop in _engines():
 		engine.stream_paused = is_waiting
-	_effects.set_paused(_is_paused)
+	_effects.set_paused(is_stopped)
 
 
 # Sounds are about twice as loud with 10 dB more, so twice the number is heard as twice as loud.

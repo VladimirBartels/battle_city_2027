@@ -8,7 +8,7 @@ Godot 4.8 stable, the standard build without Mono, and typed GDScript. The Mobil
 command sources -> core (simulation) -> events -> view / audio / ui
 ```
 - **core**: rules, field, tanks, bullets, waves, score. Knows nothing about scene nodes, graphics, sound or the keyboard. Fixed step of 60 ticks per second, randomness through a seed. Tested without a window.
-- **Command source**: gives a tank its direction and shot for each tick. Implementations: keyboard, the computer driving enemies and the computer as a partner, later a gamepad and a touch screen. A second player is only one more source: which source drives which player is decided in `_make_sources` of `game/main.gd` and nowhere else.
+- **Command source**: gives a tank its direction and shot for each tick. Implementations: keyboard, the computer driving enemies, the computer as a partner, and commands that come from a game with a friend (`GivenSource`), later a gamepad and a touch screen. A second player is only one more source: which source drives which player is decided in `_make_sources` of `game/main.gd` and nowhere else.
 - **view, audio, ui**: read the state and events, never change the rules.
 
 `Simulation.players` holds what outlives a tank: lives, score, the spawn point, the wait for a new tank. A respawned tank is a new `Tank` with a new id. `BattleCommands` collects the commands of a tick: from one source per player and from an `EnemySource` for every enemy.
@@ -45,11 +45,12 @@ game/
   input/     command sources
   audio/     event-driven playback
   view/      3D presentation, camera
-  ui/        score during the battle, main menu, name of the stage, pause, outcome
+  net/       a game with a friend: lockstep, messages, the way to the relay
+  ui/        score during the battle, main menu, settings, a game with a friend, name of the stage, pause, outcome
   data/      balance, maps and their order
   assets/    models, materials, vfx, environment, ui, audio, themes
 tests/       automated tests
-tools/       scripts to run, test and build; art, audio: asset generators
+tools/       scripts to run, test and build; relay: the local relay; art, audio: asset generators
 build/       built apps, not in Git
 docs/
 ```
@@ -86,15 +87,79 @@ Folders are created together with their first content.
 - `game/main.gd` has five states: `MENU`, `OPENING`, `BATTLE`, `PAUSE`, `OUTCOME`. `_enter` is the only place that changes them: it closes all windows, forgets held keys and sets the clock. The rules are in `GAME_DESIGN.md`.
 - `_open_stage` starts every battle: `_start_game` calls it for the first stage without carried progress, `_start_next_stage` for the next one with it. The simulation, the view, the sound and the numbers of the new battle are made there at once, so the reserve is full and the boards show the carried values. Its first tick comes after `OPENING`, which is counted in ticks (`OPENING_SECONDS`). Until then the picture lives (water, trees, the appearance of the tank), the intro plays and the engines are silent. Without focus the ticks of the opening and `Engine.time_scale` stand still.
 - The main menu sends `play_chosen` with the choice between one player and a game with the computer. `Main` keeps it in `_with_computer`, so every `_start_game` goes on with it until the next choice in the menu. The menu itself always opens with "1 player" selected.
-- `Outcome` names the players of a game of two by their index (`NAMES`). A second human needs other names there.
+- `Outcome` names the players of a game of two by their index (`NAMES`). A game with a friend gives it the names of the tanks.
 - `ConfirmButton` asks "Lose this game?" before it sends `confirmed`. It takes the question back when it loses the selection, which also happens when its window closes. A press that begins within `LOCK_MSEC` after the question does not count, measured by the clock of the computer, because `Engine.time_scale` is 0 in a pause. `asks` switches the question off.
 - Behind the menu stands a `Simulation` with 0 players that never ticks: the map without tanks. After the outcome the ticks go on, for the last effects and the delayed music.
 - A pause means no ticks and `Engine.time_scale = 0`. This stops animations and the `TIME` of shaders, so the whole picture stands still, water and trees as well. Whatever has to run in a pause must ignore the time scale, like the timer of `Notice`.
 - The windows in `game/ui/` are `Control` scenes with the theme on their root and `MenuWindow` as their base class. It keeps one selection for keyboard and pointer: the pointer selects only when it moves. A new window gets its first item selected.
 - `Main` holds back repeats of keys pressed before a window opened, and clicks and touches for 0.2 s after the window got its focus back and for 0.5 s after the main menu opened (`_ignore_clicks`). Only the press is held back: without it a button or a slider ignores the release. A button that is enabled later has to forget earlier presses, see `Outcome` and `Hud.can_pause`.
+- The windows of a game with a friend are in `FriendLobby`, the volumes in `SettingsWindow`. Both stand over the empty battlefield in the state `MENU`. `Esc` goes one step back.
 - `Hud` shows a `ScoreTag` for every entry of `Simulation.players`, centered above the field, so there is none in the menu. The pictures of the tanks are the list `player_icons` of `hud.tscn`, by index of the player. The number has a fixed width for six digits, so that nothing moves when it grows.
 - Built-in `ui_*` actions move the selection. `Main` adds `W A S D` to them by physical key. `Esc`, `P`, `R` and `M` are read by physical key too.
 - `GameSettings` keeps the volumes in `user://settings.cfg` and saves every change. It reads the file itself, because `ConfigFile` reports a damaged file as an engine error. Tests set `settings_path` of the main scene to a file of their own: extend `tests/support/main_test.gd`. Its `_open` skips the opening of the stage.
+
+## A game with a friend
+Two copies of the game calculate the same battle and send each other only commands and choices. Core knows nothing about it.
+
+- `FriendGame` (`game/net/`) is the lockstep. It knows neither scenes nor a clock nor the internet: `poll` gets the time, and messages go through a `FriendLink`. `RelayLink` is the real one, tests have one in memory with a delay of their own. `Main` holds the game in `_friend`, null in every other game.
+- **Rounds.** Both copies count rounds in the same way. A battle is a round of ticks and ends with a pause or an outcome. Then comes a round without ticks that ends with one choice, and the next battle, or the rest of the old one, follows. Every message names its round, so nothing old can count.
+- **Delay.** It is chosen once for the whole game, `FriendGame.delay`, 6 to 18 ticks. After the greeting the creator sends 20 probes, one every 50 ms, and the friend sends them back. `delay_for` takes half of the usual time, adds what the slow probes need beyond it, without the 4 slowest ones, and the time a command waits for its message. After 1.8 s at the latest it decides, and a probe still under way counts with its age. The friend accepts only a value within the limits. From 12 ticks on both see a note at the first stage.
+- **Ticks.** The command for tick T + `delay` is taken from the player in tick T and sent. A tick is played when the commands of both for it are known. The first `delay` ticks of a round have empty commands. The pause is a bit in the command, so both have it in the same tick. At most one tick is played per tick of the engine: a wait is never made up for by running faster. Whoever is ahead has fewer commands in reserve and lets single ticks go by until both have the same.
+- **Choices.** `Main._choose` acts at once in a local game. With a friend it sends the choice, the other copy answers with its own one or with "nothing", and each copy applies the same result when it has both. If both chose, the later one in `FriendGame.Choice` counts: a new game before everything else. Leaving does not wait for an answer and ends the game for both.
+- **Seeds.** The creator sends one seed for the game. A generator with it gives the `battle_seed` of every battle on both sides.
+- **Checks.** `BattleCommands.state_hash()` covers the whole state: `state_numbers()` of the simulation, tanks, bullets, players and bonus, the generators, and the sources of the enemies. It is compared every 60 ticks and at the end of every round. A new variable in one of these classes has to be added there: `tests/test_state_hash.gd` finds a forgotten one.
+- **Versions.** The greeting carries `FriendMessage.PROTOCOL` and `RulesFingerprint`, a hash of the version, the balance and all stages. **The protocol number must be raised with every change of the messages, of the delay or of rules in code.**
+- **Waiting.** After half a second a sign appears, and the picture and the sounds are held. There is no next tick then and so no pause: `Esc`, `P` and the pause button open the `LeaveWindow` instead, which closes by itself when the battle goes on. After 8 seconds without a word the friend is lost. A copy that has nothing to send says every 2 seconds that it is there.
+- **Untrusted input.** `FriendMessage.read` accepts only exact sizes and known values, `FriendGame` only what may come at this moment: the round, the next tick, a limited number of commands and of waiting messages, an allowed choice. Anything else ends the game. The name comes as code points and is checked by `TankName` again.
+- **Names.** `TankName` says what a name may contain. `GameSettings` stores it as code points, so the file stays plain ASCII.
+- Losing the focus releases the keys and nothing else; `GameAudio.plays_without_focus` keeps the sound on.
+
+### Messages between the copies
+Binary, little-endian, first byte is the type. The exact layout is in `game/net/friend_message.gd`.
+
+| Message | Content | Bytes |
+|---|---|---|
+| HELLO | "BC", protocol, fingerprint, seed, name | 21 to 69 |
+| PROBE | number | 2 |
+| START | delay in ticks | 2 |
+| COMMANDS | round, first tick, reserve, one byte per tick, usually 3 | 13 |
+| CHECKED_COMMANDS | the same with the tick and the hash of a check | 21 |
+| ROUND_END | round, ticks played, hash | 13 |
+| CHOICE | round, choice | 6 |
+| ALIVE | | 1 |
+| END | reason: left, lost, different, broken | 2 |
+
+That is 20 messages a second and player in a battle, about 1,200 a minute with 16 KB, and 30 a minute in a pause.
+
+### Relay protocol
+The relay brings two copies together by a code and passes messages on. It knows nothing about the game. One WebSocket connection per copy; the path of the address says what is wanted, so that a relay on the internet can choose the room before it accepts the connection.
+
+| Path | Meaning |
+|---|---|
+| `/create` | open a room |
+| `/join/ABCD` | enter the room with this code |
+
+Texts come only from the relay:
+
+| Text | Meaning |
+|---|---|
+| `room ABCD` | the room is open, this is its code; wait for the friend |
+| `ready` | to both: the friend is there, from now on messages are passed on |
+| `refused unknown` | there is no such room (any more) |
+| `refused full` | two are already in it |
+| `refused busy` | too many attempts or too many rooms, try again later |
+| `gone` | the other one has left, no more messages |
+
+- Every **binary** message goes to the other one unchanged and in order, up to 256 bytes. A copy sends no texts and nothing before `ready`; otherwise the relay closes its connection.
+- A code has 4 symbols of `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`. The room goes with the first one who leaves, so a code is good for one game.
+- After `gone` and `refused` the copy closes the connection, not the relay: a `WebSocketPeer` that gets the end together with a message drops the message. For the same reason a copy that leaves stays connected for a second after its last message, or until `gone`.
+- The copies use the ping of the WebSocket protocol to notice a dead connection.
+
+A relay on the internet has to limit how often codes can be tried, see `refused busy`. The local one says it when more than 32 connections are open.
+
+The address is the project setting `battle_city/friend/relay_address`, one line in `project.godot`. The app and a normal start use it. At present it is the local relay; for the one on the internet it becomes `wss://battle2027-relay.vladimirbartels.workers.dev`. `-- --relay=<address>` on the command line and `relay_address` of the main scene replace it: `tools/two_players.sh`, `tools/test_two_copies.sh` and the tests name their relay themselves and never use the setting. With `wss://` the certificate is checked. Every copy sends the same header `User-Agent: Battle2027`, and no other data about itself.
+
+The local relay is `tools/relay.sh`. It listens only on 127.0.0.1 and is not part of the app. `--delay` and `--jitter` imitate a slow connection, `--stats` counts the messages.
 
 ## Sound
 - `GameAudio` in `game/main.tscn` works like `GameView`: `show_simulation` starts from scratch, `refresh` follows every tick. It reads events and state and changes nothing. Its generator is its own, seeded with `battle_seed + 2`, so sound does not change a battle.
@@ -105,6 +170,7 @@ Folders are created together with their first content.
 - `show_simulation` is told whether the stage is the last one. Then a victory plays `campaign_won` instead of `victory`. Core does not know about it.
 - `show_menu` plays the menu theme instead of a battle. Without window focus the music waits, in the menu and after the outcome.
 - `pause` holds music, engines and effects that are playing, `resume` lets them go on from the same place. Losing the focus during a battle pauses it. The sounds of the pause itself are on the bus `UI` and are not held.
+- `is_held` holds everything like a pause, but without the sounds of a pause: while the commands of a friend are missing.
 - Volumes: "Sounds" sets the buses `SFX` and `UI`, "Music" the bus `Music`. 10 is 0 dB, half the number is 10 dB less and sounds about half as loud, 0 mutes the bus.
 - The `M` key mutes the bus `Master`, independent of the volumes. The audio server keeps this until the game is closed.
 - When the main scene goes, it stops all sounds and waits 0.1 s: Godot reports sounds that still play on exit as leaks.
@@ -115,10 +181,12 @@ Our own small runner without external add-ons. The command works from any folder
 ```
 tools/test.sh
 ```
-It imports changes and runs `tests/run_tests.gd`. Godot is located by `tools/godot.sh`: the `GODOT` variable, then `PATH`, then `/Applications/Godot.app`.
+It imports changes and runs `tests/run_tests.gd` in four processes, each with a part of the test files. With arguments, for example `--dir=res://tests/core`, there is only one process. Godot is located by `tools/godot.sh`: the `GODOT` variable, then `PATH`, then `/Applications/Godot.app`.
 
 - All `.gd` files in `game/` are loaded before the tests, so a parse error is caught even in a script that no test needs. An untyped declaration counts as an error.
+- The tests do not wait in real time: `--fixed-fps` lets the frames follow each other at once, and timers go with them. Whatever is due after a real time in the game asks `GameClock.msec()`, which then follows the frames as well. Only real connections still need real time, see `_until` in `two_mains.gd`.
 - Small stages for tests are in `tests/data/`.
+- `tests/support/two_mains.gd` is the base of tests with two whole main scenes and a real local relay in one process. `tools/test_two_copies.sh` lets two processes play the whole campaign with bots and compares every tick. It is not part of `tools/test.sh`, because it takes minutes: run it after changes in `game/core/`, `game/input/` or `game/net/`.
 - Tests live in `tests/**/test_*.gd`, extend `res://tests/support/base_test.gd` and use `check` and `check_eq`. Each `test_*` method gets a new instance and may use `await`.
 - The exit code is not 0 on: a failed check, a load or parse error, any engine or script error during a test (including `push_error`), an `await` longer than 10 seconds, an early exit, a `test_*.gd` file without `test_*` methods, no tests found.
 - Not detected: runtime errors in `_ready()` of autoload scripts, because they run before the tests; an infinite loop without `await` (the process hangs); leaks that Godot reports on exit; warnings.
@@ -126,6 +194,7 @@ It imports changes and runs `tests/run_tests.gd`. Godot is located by `tools/god
 ## Window
 - The default window is 900 × 563, the minimum is 640 × 480. These are sizes at scale 1, `game/window_layout.gd` multiplies them by the screen scale.
 - At startup the window is shrunk to the usable area of its screen (without the menu bar and the Dock, with room for the title bar), keeps 16:10 and is centered. It gets smaller than the minimum only on a screen that has no room for it. Headless runs, iOS, fullscreen and the window embedded in the editor are left alone.
+- `-- --half=left` or `right` puts the window into one half of the screen, `-- --settings=<path>` gives a copy its own settings file: for two copies on one computer.
 - On macOS, Godot measures all screens by the largest scale among them. A regular 1920 × 1080 monitor next to a Retina display is reported as 3840 × 2160, so the scale comes from `screen_get_max_scale()`, not from the window's own screen.
 - `project.godot` holds the default size at scale 2, so that the window does not change its size at startup on a Mac with a Retina display.
 

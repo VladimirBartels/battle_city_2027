@@ -7,6 +7,7 @@ signal changed
 const DEFAULT_PATH: String = "user://settings.cfg"
 const MAX_VOLUME: int = 10
 const SECTION: String = "volume"
+const TANK_SECTION: String = "tank"
 
 ## From 0 (silence) to `MAX_VOLUME` (as loud as the files). The battle and the interface.
 var sounds: int = MAX_VOLUME:
@@ -21,6 +22,14 @@ var music: int = MAX_VOLUME:
 			music = clampi(value, 0, MAX_VOLUME)
 			_save()
 			changed.emit()
+## For games with a friend, see `TankName`. Empty without one.
+var tank_name: String = "":
+	set(value):
+		var cleaned: String = TankName.clean(value)
+		if tank_name != cleaned:
+			tank_name = cleaned
+			_save()
+			changed.emit()
 
 var _path: String = ""
 
@@ -31,6 +40,7 @@ func _init(path: String = DEFAULT_PATH) -> void:
 	var text: String = _read(path)
 	sounds = _find_volume(text, "sounds")
 	music = _find_volume(text, "music")
+	tank_name = _find_name(text)
 	_path = path
 
 
@@ -40,6 +50,8 @@ func _save() -> void:
 	var file: ConfigFile = ConfigFile.new()
 	file.set_value(SECTION, "sounds", sounds)
 	file.set_value(SECTION, "music", music)
+	# As numbers: the file then has no symbol that could be damaged or would need quoting.
+	file.set_value(TANK_SECTION, "name", " ".join(Array(TankName.to_code_points(tank_name)).map(str)))
 	var error: Error = file.save(_path)
 	if error != OK:
 		push_warning("Settings are not saved: %s" % error_string(error))
@@ -59,3 +71,12 @@ static func _find_volume(text: String, key: String) -> int:
 	var line: RegExMatch = RegEx.create_from_string("(?m)^%s=(\\d{1,2})\\s*$" % key).search(text)
 	var value: int = line.get_string(1).to_int() if line != null else MAX_VOLUME
 	return value if value <= MAX_VOLUME else MAX_VOLUME
+
+
+static func _find_name(text: String) -> String:
+	var line: RegExMatch = RegEx.create_from_string("(?m)^name=\"([0-9]{1,7}(?: [0-9]{1,7})*)\"\\s*$").search(text)
+	var codes: PackedInt64Array = []
+	if line != null:
+		for code: String in line.get_string(1).split(" ", false):
+			codes.append(code.to_int())
+	return TankName.from_code_points(codes)

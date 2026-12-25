@@ -1,0 +1,114 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/ui/friend_menu.gd" id="script"]
+[ext_resource type="Theme" path="res://game/assets/ui/diorama_ui.tres" id="theme"]
+
+[sub_resource type="StyleBoxFlat" id="field"]
+content_margin_left = 20.0
+content_margin_top = 8.0
+content_margin_right = 20.0
+content_margin_bottom = 10.0
+bg_color = Color(1, 0.9804, 0.9412, 1)
+border_width_left = 3
+border_width_top = 6
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.6039, 0.4157, 0.2588, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="focus"]
+draw_center = false
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(0.2902, 0.1804, 0.1216, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+expand_margin_left = 6.0
+expand_margin_top = 6.0
+expand_margin_right = 6.0
+expand_margin_bottom = 6.0
+
+[node name="FriendMenu" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Backdrop" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"Backdrop"
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Plate" type="PanelContainer" parent="Center"]
+layout_mode = 2
+
+[node name="Items" type="VBoxContainer" parent="Center/Plate"]
+layout_mode = 2
+custom_minimum_size = Vector2(520, 0)
+theme_override_constants/separation = 6
+
+[node name="Title" type="Label" parent="Center/Plate/Items"]
+layout_mode = 2
+theme_type_variation = &"HeadingLabel"
+text = "With a friend"
+horizontal_alignment = 1
+
+[node name="NameTitle" type="Label" parent="Center/Plate/Items"]
+layout_mode = 2
+text = "Tank name"
+horizontal_alignment = 1
+
+[node name="TankName" type="LineEdit" parent="Center/Plate/Items"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2902, 0.1804, 0.1216, 1)
+theme_override_colors/font_placeholder_color = Color(0.2902, 0.1804, 0.1216, 0.5)
+theme_override_colors/caret_color = Color(0.2902, 0.1804, 0.1216, 1)
+theme_override_colors/selection_color = Color(0.7255, 0.5412, 0.3412, 0.5)
+theme_override_constants/caret_width = 3
+theme_override_font_sizes/font_size = 34
+theme_override_styles/normal = SubResource("field")
+theme_override_styles/focus = SubResource("focus")
+placeholder_text = ""
+alignment = 1
+max_length = 12
+context_menu_enabled = false
+emoji_menu_enabled = false
+caret_blink = true
+
+[node name="Create" type="Button" parent="Center/Plate/Items"]
+layout_mode = 2
+theme_type_variation = &"PlayButton"
+text = "Create game"
+
+[node name="Join" type="Button" parent="Center/Plate/Items"]
+layout_mode = 2
+theme_type_variation = &"PlayButton"
+text = "Join game"
+
+[node name="Back" type="Button" parent="Center/Plate/Items"]
+layout_mode = 2
+text = "Back"

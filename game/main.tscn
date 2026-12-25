@@ -12,6 +12,10 @@
 [ext_resource type="PackedScene" path="res://game/ui/outcome.tscn" id="outcome"]
 [ext_resource type="PackedScene" path="res://game/ui/opening.tscn" id="opening"]
 [ext_resource type="PackedScene" path="res://game/ui/notice.tscn" id="notice"]
+[ext_resource type="PackedScene" path="res://game/ui/settings_window.tscn" id="settings_window"]
+[ext_resource type="PackedScene" path="res://game/ui/friend_lobby.tscn" id="lobby"]
+[ext_resource type="PackedScene" path="res://game/ui/waiting_sign.tscn" id="waiting"]
+[ext_resource type="PackedScene" path="res://game/ui/leave_window.tscn" id="leave"]
 [ext_resource type="Script" path="res://game/audio/game_audio.gd" id="audio_script"]
 [ext_resource type="Resource" path="res://game/assets/audio/sound_set.tres" id="sounds"]
 
@@ -37,10 +41,18 @@ sounds = ExtResource("sounds")
 
 [node name="MainMenu" parent="." instance=ExtResource("main_menu")]
 
+[node name="SettingsWindow" parent="." instance=ExtResource("settings_window")]
+
+[node name="FriendLobby" parent="." instance=ExtResource("lobby")]
+
 [node name="PauseMenu" parent="." instance=ExtResource("pause_menu")]
 
 [node name="Outcome" parent="." instance=ExtResource("outcome")]
 
 [node name="Opening" parent="." instance=ExtResource("opening")]
+
+[node name="WaitingSign" parent="." instance=ExtResource("waiting")]
+
+[node name="LeaveWindow" parent="." instance=ExtResource("leave")]
 
 [node name="Notice" parent="." instance=ExtResource("notice")]
