@@ -9,6 +9,8 @@ var players: Array[Player] = []
 ## Every tank on the field, players and enemies.
 var tanks: Array[Tank] = []
 var bullets: Array[Bullet] = []
+## Types of all enemies of the stage in order of arrival.
+var enemy_order: Array[Tank.EnemyType] = []
 ## The only bonus on the field or null.
 var bonus: Bonus = null
 ## Ticks during which the enemies stand still.
@@ -28,7 +30,7 @@ var _generator: RandomNumberGenerator
 var _next_tank_id: int = 0
 var _next_bullet_id: int = 0
 var _next_bonus_id: int = 0
-## How many enemies have arrived so far, also the index of the next one in `Stage.enemies`.
+## How many enemies have arrived so far, also the index of the next one in `enemy_order`.
 var _arrived_enemies: int = 0
 ## Ticks until the next enemy may arrive.
 var _arrival_left: int = 0
@@ -44,6 +46,7 @@ func _init(stage: Stage, balance: Balance, generator: RandomNumberGenerator, pla
 	_generator = generator
 	field = Field.new(stage)
 	wall = stage.find_wall()
+	enemy_order = stage.enemy_types()
 	_emit(GameEvent.Type.STAGE_STARTED)
 	for index: int in player_count:
 		var player: Player = Player.new(stage.player_spawns[index] * Field.HALF_TILE, balance.start_lives)
@@ -63,7 +66,17 @@ func add_enemy(type: Tank.EnemyType, position: Vector2i, direction: int = Direct
 
 ## Enemies still to be destroyed: on the field and yet to arrive.
 func enemies_left() -> int:
-	return _stage.enemies.length() - _arrived_enemies + _count_enemies()
+	return enemy_order.size() - _arrived_enemies + _count_enemies()
+
+
+## The same as indices in `enemy_order`, not sorted. An enemy added outside of the order has none.
+func remaining_order() -> Array[int]:
+	var indices: Array[int] = []
+	indices.assign(range(_arrived_enemies, enemy_order.size()))
+	for tank: Tank in tanks:
+		if tank.order_index >= 0:
+			indices.append(tank.order_index)
+	return indices
 
 
 ## A frozen tank keeps its place and direction and ignores commands.
@@ -285,14 +298,15 @@ func _respawn_players() -> void:
 # A flashing enemy removes `old_bonus`, but not a bonus created in this tick.
 func _bring_enemy(old_bonus: Bonus) -> void:
 	_arrival_left = maxi(0, _arrival_left - 1)
-	if _arrival_left > 0 or _arrived_enemies == _stage.enemies.length() or _count_enemies() >= _balance.enemy_limit:
+	if _arrival_left > 0 or _arrived_enemies == enemy_order.size() or _count_enemies() >= _balance.enemy_limit:
 		return
 	var count: int = _stage.enemy_spawns.size()
 	for step: int in count:
 		var index: int = (_next_enemy_spawn + step) % count
 		var place: Vector2i = _stage.enemy_spawns[index] * Field.HALF_TILE
 		if not TankMotion.is_taken(place, tanks):
-			var enemy: Tank = add_enemy(Stage.ENEMY_SYMBOLS.find(_stage.enemies[_arrived_enemies]) as Tank.EnemyType, place)
+			var enemy: Tank = add_enemy(enemy_order[_arrived_enemies], place)
+			enemy.order_index = _arrived_enemies
 			_arrived_enemies += 1
 			if _balance.flashing_enemies.has(_arrived_enemies):
 				enemy.is_flashing = true

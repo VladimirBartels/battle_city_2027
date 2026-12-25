@@ -55,14 +55,15 @@ func test_battle_runs_and_restarts() -> void:
 	var origin: Vector2i = first.tanks[1].position
 	await _wait_ticks(20)
 	check(first.tanks[1].position != origin, "it drives by itself")
-	_check_hud("Lives: 3", "Enemies: 20", "during the battle")
+	_check_battle(3, 20, "during the battle")
 	first.players[0].lives = 2
 	first.tanks.remove_at(1)
 	await _wait_ticks(2)
-	_check_hud("Lives: 2", "Enemies: 19", "after a lost life and a destroyed enemy")
+	await _wait_ticks(60)
+	_check_battle(2, 19, "after a lost life and a destroyed enemy")
 	first.bonus = Bonus.new(0, Bonus.Type.CLOCK, first.players[0].tank.position)
 	await _wait_ticks(2)
-	check_eq((main.get_node("Hud/Numbers/Score") as Label).text, "Score: 500", "score after a bonus")
+	check_eq(_scores(), ["500"], "score after a bonus")
 	check(first.freeze_left > 0, "the clock works")
 	first.field.base_alive = false
 	await _wait_ticks(2)
@@ -74,9 +75,9 @@ func test_battle_runs_and_restarts() -> void:
 	check_eq(main.simulation.players[0].lives, 3, "all lives are back")
 	check_eq(main.simulation.enemies_left(), 20, "all enemies are back")
 	check_eq([main.simulation.players[0].score, main.simulation.freeze_left], [0, 0], "no score, no clock")
-	check_eq((main.get_node("Hud/Numbers/Score") as Label).text, "Score: 0", "score after the restart")
+	check_eq(_scores(), ["0"], "score after the restart")
 	check_eq(main.simulation.state, Simulation.State.PLAYING, "in progress")
-	_check_hud("Lives: 3", "Enemies: 20", "after the restart")
+	_check_battle(3, 20, "after the restart")
 	await _close()
 
 
@@ -170,6 +171,8 @@ func _hit(simulation: Simulation, enemy: Tank) -> void:
 	simulation.bullets.append(bullet)
 
 
-func _check_hud(lives: String, enemies: String, title: String) -> void:
-	check_eq((main.get_node("Hud/Numbers/Lives") as Label).text, lives, "lives " + title)
-	check_eq((main.get_node("Hud/Right/Enemies") as Label).text, enemies, "enemies " + title)
+## `models`: how many enemies stand in the reserve.
+func _check_battle(lives: int, models: int, title: String) -> void:
+	var boards: Array[Node] = main.find_children("Lives", "Label3D", true, false)
+	check_eq(boards.map(func(label: Label3D) -> String: return label.text), [str(lives)], "lives " + title)
+	check_eq(_reserve_models().size(), models, "models " + title)

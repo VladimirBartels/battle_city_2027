@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/ui/score_tag.gd" id="script"]
+
+[node name="ScoreTag" type="PanelContainer"]
+mouse_filter = 2
+theme_type_variation = &"ScoreTag"
+script = ExtResource("script")
+
+[node name="Items" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Icon" type="TextureRect" parent="Items"]
+custom_minimum_size = Vector2(56, 48)
+layout_mode = 2
+mouse_filter = 2
+stretch_mode = 3
+
+[node name="Number" type="Label" parent="Items"]
+custom_minimum_size = Vector2(132, 0)
+layout_mode = 2
+theme_type_variation = &"ScoreLabel"
+text = "0"
+horizontal_alignment = 2

@@ -12,6 +12,8 @@ var id: int
 var team: Team
 ## NONE for a player.
 var enemy_type: EnemyType = EnemyType.NONE
+## Index in `Simulation.enemy_order`, -1 for a player and for an enemy added outside of the order.
+var order_index: int = -1
 var position: Vector2i
 var direction: int
 ## Tile units per tick.

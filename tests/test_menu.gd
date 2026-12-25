@@ -2,7 +2,7 @@ extends "res://tests/support/main_test.gd"
 ## Windows and the way between them.
 
 const PLAY: String = "MainMenu/Center/Lines/Plate/Items/Play"
-const PAUSE_BUTTON: String = "Hud/Right/Pause"
+const PAUSE_BUTTON: String = "Hud/Pause"
 const FOCUS_OUT: Array[int] = [Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT, Node.NOTIFICATION_APPLICATION_FOCUS_OUT]
 
 
@@ -12,6 +12,10 @@ func test_game_starts_in_menu() -> void:
 	_check_state(Main.State.MENU, ["MainMenu"], "Play", "start")
 	check_eq(main.simulation.tanks.size(), 0, "no tanks")
 	check(main.simulation.field.cells.count(Field.Terrain.BRICK) > 0, "but the map")
+	check_eq(_reserve_models().size(), Stage.ENEMY_COUNT, "all enemies in the reserve")
+	var boards: PlayerBoards = (main.get_node("View") as GameView).get("_player_boards")
+	check_eq((boards.get("_boards") as Array).size(), 0, "no player boards")
+	check_eq(_scores(), [], "no scores")
 	check_eq(_music(), "mus_menu.wav", "theme")
 	check(not (main.get_node("Hud") as Control).visible, "no numbers")
 	for key: Key in [KEY_R, KEY_P, KEY_ESCAPE]:
@@ -25,6 +29,7 @@ func test_game_starts_in_menu() -> void:
 	await _wait_for_input()
 	_check_state(Main.State.BATTLE, [], "", "a battle")
 	check_eq(_music(), "mus_stage_start.wav", "intro")
+	check_eq(_scores(), ["0"], "one score")
 	check(main.simulation.players.size() == 1 and main.simulation.bullets.is_empty(), "no shot")
 	check((main.get_node("Hud") as Control).visible, "numbers")
 	await _close()
@@ -59,6 +64,7 @@ func test_pause_and_back() -> void:
 	await _tap(KEY_ENTER)
 	_check_state(Main.State.MENU, ["MainMenu"], "Play", "menu")
 	check_eq(main.simulation.tanks.size(), 0, "an empty field")
+	check_eq(_scores(), [], "no scores")
 	check_eq(Engine.time_scale, 1.0, "time runs")
 	await _close()
 

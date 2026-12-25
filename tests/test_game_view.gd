@@ -420,8 +420,8 @@ func test_restored_items_get_their_place_back() -> void:
 	layer.restore(Vector2i(3, 4))
 	layer.remove(Vector2i(1, 2))
 	check(layer.has(Vector2i(3, 4)) and not layer.has(Vector2i(1, 2)), "shown and hidden")
-	var transforms: Array[Array] = layer.get("_transforms")
-	var place: Transform3D = transforms[0][1]
+	var transforms: Array[Transform3D] = layer.get("_transforms")
+	var place: Transform3D = transforms[1]
 	check_eq([place.origin.x, place.origin.z], [1.75, 2.25], "place of the spare item")
 	layer.free()
 
@@ -499,7 +499,7 @@ func test_long_battle_leaves_nothing() -> void:
 		for tick: int in 200:
 			_step()
 		await tree.process_frame
-		var expected: Array[String] = ["", "", "", "", "", theme.environment.resource_path]
+		var expected: Array[String] = ["", "", "", "", "", "", "", theme.environment.resource_path]
 		expected.append((theme.base_intact if simulation.field.base_alive else theme.base_destroyed).resource_path)
 		for tank: Tank in simulation.tanks:
 			expected.append((view.call("_tank_scene", tank) as PackedScene).resource_path)
@@ -536,7 +536,7 @@ func test_warm_up_is_hidden_and_ends() -> void:
 			if model is Label3D:
 				check_eq([(model as Label3D).modulate.a, (model as Label3D).outline_modulate.a], [0.0, 0.0], "invisible text")
 		check_eq(overlays, [theme.flashing_overlay, theme.frozen_overlay] as Array[Material], "overlays")
-		for scene: PackedScene in [theme.bullet, theme.bullet_impact, theme.protection, theme.bonus_star, theme.frozen, theme.points_popup]:
+		for scene: PackedScene in [theme.bullet, theme.bullet_impact, theme.protection, theme.bonus_star, theme.frozen, theme.player_board, theme.points_popup]:
 			check(looks.has(scene.resource_path), "warmed up: " + scene.resource_path)
 		view.refresh()
 		check(is_instance_valid(models), "stays until it is drawn")

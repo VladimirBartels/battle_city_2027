@@ -1,0 +1,76 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/assets/environment/reserve.glb" id="model"]
+[ext_resource type="Material" path="res://game/assets/materials/ground.tres" id="ground"]
+[ext_resource type="Material" path="res://game/assets/materials/wood.tres" id="wood"]
+
+[node name="Reserve" instance=ExtResource("model")]
+
+[node name="Wood" parent="." index="0"]
+material_override = ExtResource("wood")
+
+[node name="Floor" parent="." index="1"]
+material_override = ExtResource("ground")
+cast_shadow = 0
+
+[node name="Slots" type="Node3D" parent="."]
+
+[node name="Slot01" type="Marker3D" parent="Slots"]
+transform = Transform3D(0.53, 0, 0, 0, 0.53, 0, 0, 0, 0.53, 14.48, -0.36, 0.388)
+
+[node name="Slot02" type="Marker3D" parent="Slots"]
+transform = Transform3D(0.53, 0, 0, 0, 0.53, 0, 0, 0, 0.53, 15.07, -0.36, 0.388)
+
+[node name="Slot03" type="Marker3D" parent="Slots"]
+transform = Transform3D(0.53, 0, 0, 0, 0.53, 0, 0, 0, 0.53, 14.48, -0.36, 1.024)
+
+[node name="Slot04" type="Marker3D" parent="Slots"]
+transform = Transform3D(0.53, 0, 0, 0, 0.53, 0, 0, 0, 0.53, 15.07, -0.36, 1.024)
+
+[node name="Slot05" type="Marker3D" parent="Slots"]
+transform = Transform3D(0.53, 0, 0, 0, 0.53, 0, 0, 0, 0.53, 14.48, -0.36, 1.66)
+
+[node name="Slot06" type="Marker3D" parent="Slots"]
+transform = Transform3D(0.53, 0, 0, 0, 0.53, 0, 0, 0, 0.53, 15.07, -0.36, 1.66)
+
+[node name="Slot07" type="Marker3D" parent="Slots"]
+transform = Transform3D(0.53, 0, 0, 0, 0.53, 0, 0, 0, 0.53, 14.48, -0.36, 2.296)
+
+[node name="Slot08" type="Marker3D" parent="Slots"]
+transform = Transform3D(0.53, 0, 0, 0, 0.53, 0, 0, 0, 0.53, 15.07, -0.36, 2.296)
+
+[node name="Slot09" type="Marker3D" parent="Slots"]
+transform = Transform3D(0.53, 0, 0, 0, 0.53, 0, 0, 0, 0.53, 14.48, -0.36, 2.932)
+
+[node name="Slot10" type="Marker3D" parent="Slots"]
+transform = Transform3D(0.53, 0, 0, 0, 0.53, 0, 0, 0, 0.53, 15.07, -0.36, 2.932)
+
+[node name="Slot11" type="Marker3D" parent="Slots"]
+transform = Transform3D(0.53, 0, 0, 0, 0.53, 0, 0, 0, 0.53, 14.48, -0.36, 3.568)
+
+[node name="Slot12" type="Marker3D" parent="Slots"]
+transform = Transform3D(0.53, 0, 0, 0, 0.53, 0, 0, 0, 0.53, 15.07, -0.36, 3.568)
+
+[node name="Slot13" type="Marker3D" parent="Slots"]
+transform = Transform3D(0.53, 0, 0, 0, 0.53, 0, 0, 0, 0.53, 14.48, -0.36, 4.204)
+
+[node name="Slot14" type="Marker3D" parent="Slots"]
+transform = Transform3D(0.53, 0, 0, 0, 0.53, 0, 0, 0, 0.53, 15.07, -0.36, 4.204)
+
+[node name="Slot15" type="Marker3D" parent="Slots"]
+transform = Transform3D(0.53, 0, 0, 0, 0.53, 0, 0, 0, 0.53, 14.48, -0.36, 4.84)
+
+[node name="Slot16" type="Marker3D" parent="Slots"]
+transform = Transform3D(0.53, 0, 0, 0, 0.53, 0, 0, 0, 0.53, 15.07, -0.36, 4.84)
+
+[node name="Slot17" type="Marker3D" parent="Slots"]
+transform = Transform3D(0.53, 0, 0, 0, 0.53, 0, 0, 0, 0.53, 14.48, -0.36, 5.476)
+
+[node name="Slot18" type="Marker3D" parent="Slots"]
+transform = Transform3D(0.53, 0, 0, 0, 0.53, 0, 0, 0, 0.53, 15.07, -0.36, 5.476)
+
+[node name="Slot19" type="Marker3D" parent="Slots"]
+transform = Transform3D(0.53, 0, 0, 0, 0.53, 0, 0, 0, 0.53, 14.48, -0.36, 6.112)
+
+[node name="Slot20" type="Marker3D" parent="Slots"]
+transform = Transform3D(0.53, 0, 0, 0, 0.53, 0, 0, 0, 0.53, 15.07, -0.36, 6.112)

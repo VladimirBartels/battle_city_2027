@@ -5,6 +5,7 @@ Buttons are therefore larger than the wooden block they show, see TOUCH_*. The f
 
 Pictures are SVG and are imported as DPITexture: Godot draws them again for every window size, so they stay sharp.
 """
+import math
 
 INK = "#4A2E1F"  # text, focus ring
 CARD = "#F6E9D2"
@@ -12,6 +13,9 @@ CARD_SHADE = "#DFC8A0"
 WOOD, WOOD_SIDE, WOOD_LIGHT = "#9A6A42", "#6E4527", "#B98A57"
 BLOCK, BLOCK_LIGHT, BLOCK_SIDE = "#EBCB97", "#F7DDB0", "#B98A57"
 AMBER, AMBER_LIGHT, AMBER_SIDE = "#F2B632", "#FFCB57", "#B0720F"
+# Middle, light and dark tone of every player's tank. A new entry gives a new picture `icon_player_<number>.svg`.
+PLAYERS = {1: ("#F0A21E", "#FFC64A", "#B86F0C")}
+RUBBER, RUBBER_LIGHT = "#2F2F35", "#55555E"
 GROOVE = "#C9A97C"
 OFF, OFF_TEXT = "#E6D6BA", "#6B5441"
 FLAG, FLAG_SIDE = "#2F6DB5", "#1F4C82"
@@ -124,6 +128,54 @@ def pause():
 
 
 # Center lines of the letters: capital height 96, small letters 60, baseline at 0. Path and width.
+def tank(middle, light, dark):
+    """Small tank from the side and above, its gun to the right. The proportions are those of tank_player_0."""
+    width, height, scale = 56, 48, 47
+    turn, tilt = math.radians(24), math.radians(42)
+    parts = []
+
+    def spot(forward, up, near):
+        """Meters from the center of the tank to the picture. `near`: toward the viewer."""
+        x = forward * math.cos(turn) + near * math.sin(turn)
+        depth = near * math.cos(turn) - forward * math.sin(turn)
+        return 27.7 + scale * x, 29 + scale * (depth * math.sin(tilt) - up * math.cos(tilt))
+
+    def face(points, fill, round_off=1.2):
+        # The line in the same color rounds the corners.
+        text = " ".join("%.1f,%.1f" % spot(*p) for p in points)
+        parts.append('<polygon points="%s" fill="%s" stroke="%s" stroke-width="%g" stroke-linejoin="round"/>' % (text, fill, fill, round_off))
+
+    def block(f0, f1, u0, u1, n0, n1, end, side, top, lean=0.0):
+        """Box with its three visible faces. `lean`: how much the upper side is smaller."""
+        a, b, c, d = f0 + lean, f1 - lean, n0 + lean, n1 - lean
+        face([(f0, u0, n0), (f0, u0, n1), (a, u1, d), (a, u1, c)], end)
+        face([(f0, u0, n1), (f1, u0, n1), (b, u1, d), (a, u1, d)], side)
+        face([(a, u1, c), (b, u1, c), (b, u1, d), (a, u1, d)], top)
+
+    def track(n0, n1):
+        side = [(f, u, n1) for f, u in ((-0.41, 0.09), (-0.33, 0), (0.33, 0), (0.41, 0.09), (0.41, 0.17), (0.33, 0.25), (-0.33, 0.25), (-0.41, 0.17))]
+        face([(-0.33, 0, n0), (-0.33, 0, n1), (-0.41, 0.09, n1), (-0.41, 0.17, n1), (-0.33, 0.25, n1), (-0.33, 0.25, n0), (-0.41, 0.17, n0), (-0.41, 0.09, n0)], RUBBER)
+        face([(-0.33, 0.25, n0), (0.33, 0.25, n0), (0.41, 0.17, n0), (0.41, 0.17, n1), (0.33, 0.25, n1), (-0.33, 0.25, n1)], RUBBER_LIGHT)
+        face(side, RUBBER)
+
+    track(-0.43, -0.23)
+    block(-0.37, 0.37, 0.08, 0.3, -0.25, 0.25, dark, middle, light, 0.02)
+    track(0.23, 0.43)
+    for forward in (-0.28, 0.0, 0.28):
+        x, y = spot(forward, 0.125, 0.43)
+        parts.append('<ellipse cx="%.1f" cy="%.1f" rx="4.1" ry="3.7" fill="%s"/>' % (x, y, middle))
+    block(-0.22, 0.2, 0.26, 0.3, 0.22, 0.44, dark, middle, light)
+    x0, y0 = spot(0.1, 0.4, 0)
+    x1, y1 = spot(0.56, 0.4, 0)
+    parts.append('<path d="M%.1f %.1fL%.1f %.1f" stroke="%s" stroke-width="5" stroke-linecap="round"/>' % (x0, y0, x1, y1, dark))
+    x2, y2 = spot(0.48, 0.4, 0)
+    parts.append('<path d="M%.1f %.1fL%.1f %.1f" stroke="%s" stroke-width="6" stroke-linecap="round"/>' % (x2, y2, x1, y1, RUBBER))
+    block(-0.25, 0.13, 0.3, 0.47, -0.18, 0.18, dark, middle, light, 0.03)
+    x, y = spot(-0.05, 0.48, 0)
+    parts.append('<ellipse cx="%.1f" cy="%.1f" rx="4.6" ry="3.2" fill="%s"/>' % (x, y, middle))
+    return svg(width, height, *parts)
+
+
 LETTERS = {
     "B": ("M0 0V-96H26a23 23 0 0 1 0 46H0M26-50H30a25 25 0 0 1 0 50H0", 55),
     "a": ("M60-30a30 30 0 1 0-60 0a30 30 0 1 0 60 0M60-60V0", 60),
@@ -188,6 +240,7 @@ PICTURES = {
     "slider_knob_disabled": lambda: knob("disabled"), "slider_tick": tick,
     "slider_track": lambda: track(WOOD, WOOD_SIDE), "slider_filled": lambda: filled(WOOD_SIDE), "slider_filled_selected": lambda: filled(INK),
     "icon_pause": pause, "title": title,
+    **{"icon_player_%d" % number: (lambda tones=tones: tank(*tones)) for number, tones in PLAYERS.items()},
 }
 
 
@@ -259,6 +312,8 @@ def styles():
                                      "constants": {"outline_size": 20}, "fonts": {"font": "bold"}}),
         "HeadingLabel": ("Label", {}, label(56, fonts={"font": "bold"})),
         "HudLabel": ("Label", {"normal": flat(CARD, 14, (18, 4, 18, 8), (3, 3, 3, 6), WOOD)}, label(32, fonts={"font": "bold"})),
+        "ScoreTag": ("PanelContainer", {"panel": flat(CARD, 14, (16, 2, 18, 7), (3, 3, 3, 6), WOOD)}, {}),
+        "ScoreLabel": ("Label", {}, label(36, fonts={"font": "bold"})),
         "PanelContainer": (None, {"panel": nine_patch("window", (64,) * 4, (64, 38, 64, 48), (8, 8, 8, 8))}, {}),
         "NoticePanel": ("PanelContainer", {"panel": flat(CARD, 14, (22, 6, 22, 10), (3, 3, 3, 6), WOOD)}, {}),
         "Backdrop": ("Panel", {"panel": flat(INK, 0, (0, 0, 0, 0), alpha=0.35)}, {}),
@@ -282,7 +337,7 @@ def theme(folder_path):
                 elif group == "fonts":
                     value = 'SubResource("%s")' % value
                 items["%s/%s/%s" % (kind, group, key)] = value
-    used = [name for name in PICTURES if name not in ("title", "icon_pause")]
+    used = [name for name in PICTURES if name != "title" and not name.startswith("icon_")]
     pictures = ['[ext_resource type="DPITexture" path="%s/%s.svg" id="%s"]' % (folder_path, name, name) for name in used]
     # Without a base font this is the built-in font of Godot, made bolder.
     font = '[sub_resource type="FontVariation" id="bold"]\nvariation_embolden = 0.6\n'

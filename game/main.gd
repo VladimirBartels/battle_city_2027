@@ -138,6 +138,7 @@ func _show_menu() -> void:
 	simulation = Simulation.new(_stage, balance, RandomNumberGenerator.new(), 0)
 	_view.show_simulation(simulation)
 	_audio.show_menu()
+	_hud.refresh(simulation)
 	_main_menu.open(_settings)
 
 

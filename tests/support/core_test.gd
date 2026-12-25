@@ -138,7 +138,7 @@ static func snapshot(source: Simulation) -> Array:
 	for tank: Tank in source.tanks:
 		result.append([tank.id, tank.position, tank.direction, tank.stars, tank.is_driving, tank.slide_left])
 		result.append([tank.team, tank.enemy_type, tank.hits_left, tank.protection_left])
-		result.append([tank.is_flashing, tank.shot_pause_left])
+		result.append([tank.is_flashing, tank.shot_pause_left, tank.order_index])
 	for bullet: Bullet in source.bullets:
 		result.append([bullet.id, bullet.owner_id, bullet.position, bullet.direction, bullet.speed])
 	for event: GameEvent in source.events:

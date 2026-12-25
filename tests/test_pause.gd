@@ -33,6 +33,31 @@ func test_pause_changes_nothing() -> void:
 	await _close()
 
 
+## A pause while the model of a destroyed enemy shrinks in the reserve, then the ways out of it.
+func test_reserve_in_pause_restart_and_menu() -> void:
+	await _open(false)
+	await _wait_ticks(5)
+	main.simulation.tanks.remove_at(1)
+	await _wait_ticks(3)
+	await _tap(KEY_P)
+	var left: Dictionary = _reserve_ticks()
+	check(left.has(0) and left[0] < left[1], "the first model shrinks")
+	await tree.create_timer(0.5, true, false, true).timeout
+	check_eq(_reserve_ticks(), left, "it stands still in a pause")
+	await _tap(KEY_P)
+	await _wait_ticks(60)
+	check_eq(_reserve_models(), range(1, Stage.ENEMY_COUNT), "gone after the pause")
+	await _tap(KEY_R)
+	check_eq(_reserve_models().size(), Stage.ENEMY_COUNT, "all are back after a restart")
+	main.simulation.tanks = main.simulation.tanks.filter(func(tank: Tank) -> bool: return tank.team == Tank.Team.PLAYER)
+	await _wait_ticks(3)
+	main.call("_pause")
+	main.call("_show_menu")
+	check_eq(_reserve_models().size(), Stage.ENEMY_COUNT, "all in the menu")
+	check_eq(_reserve_ticks().values().min(), _reserve_ticks().values().max(), "none of them shrinks")
+	await _close()
+
+
 ## Shaders have no other clock than this one: the flashing of an enemy stops with it.
 func test_time_of_shaders_stops() -> void:
 	await _open()
@@ -83,6 +108,11 @@ func test_sounds_wait() -> void:
 	check(interface.playing and interface.stream == audio.sounds.resume, "sound of going on")
 	check(not (audio.get("_music") as AudioStreamPlayer).stream_paused, "music goes on")
 	await _close()
+
+
+## Ticks left for every model of the reserve.
+func _reserve_ticks() -> Dictionary:
+	return (((main.get_node("View") as GameView).get("_reserve") as EnemyReserve).get("_ticks_left") as Dictionary).duplicate()
 
 
 ## The battle, the effects with their time left, the animations, the voices and the delayed sounds.
