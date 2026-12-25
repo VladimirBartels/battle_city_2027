@@ -148,9 +148,12 @@ func test_fade_out() -> void:
 	check_eq(_busy(sound), 1, "over after 50 ms")
 	check(not players[0].playing and players[1].playing, "stopped")
 	voices.play(sound, 0)
-	check_eq(_started()[0].volume_db, 0.0, "the next sound on this voice is loud again")
-	voices.advance()
-	check_eq(_busy(sound), 2, "and does not fade")
+	check_eq(_started()[0], players[0], "the same voice is used again")
+	check_eq(players[0].volume_db, 0.0, "the next sound on this voice is loud again")
+	for step: int in 3:
+		voices.advance()
+		check_eq(players[0].volume_db, 0.0, "and does not fade in step %d" % step)
+	check_eq(_busy(sound), 2, "both are still heard")
 	_close()
 
 

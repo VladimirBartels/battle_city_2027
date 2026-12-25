@@ -195,3 +195,16 @@ func test_hit_names_its_tanks() -> void:
 	wait(1)
 	hit = wait_for_hits()[0]
 	check_eq([hit.surface, hit.hit_tank_ids.size(), hit.hit_protection], [GameEvent.Surface.BORDER, 0, false], "no tank")
+
+
+func test_hit_keeps_protection_of_first_tank() -> void:
+	start(Vector2i(0, 24) * HALF, Direction.UP)
+	var guarded: Tank = add_enemy(PLACE, Direction.UP)
+	var usual: Tank = add_enemy(PLACE + Vector2i(TILE, 0), Direction.UP)
+	guarded.protection_left = 1
+	# On the line between the two tanks.
+	add_bullet(Tank.Team.PLAYER, PLACE + Vector2i(TILE, TILE), Direction.UP)
+	wait(1)
+	var hit: GameEvent = events_of(GameEvent.Type.BULLET_HIT)[0]
+	check_eq(hit.hit_tank_ids, PackedInt32Array([guarded.id, usual.id]), "both tanks, the protected one first")
+	check(hit.hit_protection, "the unprotected tank after it does not hide the protection")

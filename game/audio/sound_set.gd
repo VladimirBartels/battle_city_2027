@@ -1,7 +1,8 @@
 class_name SoundSet
 extends Resource
 ## All sounds of a battle, so that they can be replaced without touching code. Every sound is played as loud as
-## it is in its file.
+## it is in its file (0 dB), with two exceptions set in `GameAudio`: an enemy engine that stands for two tanks gets +2 dB,
+## for three or more +3 dB, and the second explosion of a grenade is played at -4 dB.
 
 @export_group("Music")
 @export var stage_start: AudioStream
