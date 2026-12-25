@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/assets/vfx/spawn_effect.glb" id="model"]
+[ext_resource type="Material" path="res://game/assets/materials/burst.tres" id="burst"]
+
+[sub_resource type="Animation" id="animation"]
+resource_name = "play"
+length = 0.8
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Burst:instance_shader_parameters/progress")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.8),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 1.0]
+}
+
+[sub_resource type="AnimationLibrary" id="library"]
+_data = {
+&"play": SubResource("animation")
+}
+
+[node name="SpawnEffect" instance=ExtResource("model")]
+
+[node name="Burst" parent="." index="0"]
+material_override = ExtResource("burst")
+cast_shadow = 0
+custom_aabb = AABB(-1.2, 0, -1.2, 2.4, 1.7, 2.4)
+instance_shader_parameters/progress = 0.0
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("library")
+}
+autoplay = &"play"

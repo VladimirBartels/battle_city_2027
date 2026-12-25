@@ -18,6 +18,32 @@ func test_themes_are_complete() -> void:
 				_check_field(path, property["name"], theme.get(property["name"]))
 
 
+func test_diorama_uses_only_its_own_assets() -> void:
+	var theme: VisualTheme = load(DIORAMA)
+	for property: Dictionary in theme.get_property_list():
+		var value: Variant = theme.get(property["name"]) if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE else null
+		# The text with points has no other version.
+		if value is Resource and property["name"] != "points_popup":
+			check(not (value as Resource).resource_path.contains("placeholder"), "placeholder in the diorama: " + property["name"])
+	for type: Bonus.Type in Bonus.Type.values():
+		var name: String = (Bonus.Type.find_key(type) as String).to_lower()
+		check_eq(theme.bonus(type).resource_path, MODELS + "bonus_%s.tscn" % name, name)
+
+
+func test_effect_animation_fits_its_time() -> void:
+	for path: String in [DIORAMA, PLACEHOLDER]:
+		var theme: VisualTheme = load(path)
+		for field: String in ["spawn_effect", "explosion", "base_explosion", "bullet_impact", "bonus_pickup", "points_popup"]:
+			var node: Node = (theme.get(field) as PackedScene).instantiate()
+			var players: Array[Node] = node.find_children("*", "AnimationPlayer", true, false)
+			check_eq(players.size(), 1, "%s: %s has an animation" % [path, field])
+			for player: AnimationPlayer in players:
+				check(not player.autoplay.is_empty(), "%s: %s starts by itself" % [path, field])
+				var length: float = player.get_animation(player.autoplay).length
+				check(is_equal_approx(length, theme.get(field + "_seconds")), "%s: %s takes %s s" % [path, field, length])
+			node.free()
+
+
 func test_environment_has_one_sky_and_one_sun() -> void:
 	for path: String in [DIORAMA, PLACEHOLDER]:
 		var theme: VisualTheme = load(path)
@@ -59,6 +85,8 @@ func _check_field(path: String, field: String, value: Variant) -> void:
 		check(value > 0.0, title + " is not set")
 		return
 	if value is Material:
+		var shader: Shader = (value as ShaderMaterial).shader if value is ShaderMaterial else null
+		check(not value is ShaderMaterial or shader != null, title + " has no shader")
 		return
 	if field.ends_with("_overlay"):
 		check(false, title + " is not set")

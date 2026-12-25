@@ -4,7 +4,7 @@
 
 The user also liked style D (realistic), and it remains a possible second visual theme. That is why `view` takes models and materials from a visual theme rather than from hard-coded paths. We are not making the second theme now. Style C and neon are not used.
 
-The model set in `game/assets/themes/diorama/` is approved by the user. It is the active theme of the game. The spawn, protection and explosion effects are still the placeholder ones. To regenerate the models, run `python3 tools/art/build.py`, then `tools/godot.sh --headless --path . --import`.
+The model set in `game/assets/themes/diorama/` is approved by the user. It is the active theme of the game, with its bonuses and all its effects. Only the text with points still comes from the placeholder theme. To regenerate the models, run `python3 tools/art/build.py`, then `tools/godot.sh --headless --path . --import`.
 
 ## Look
 A tabletop toy model of a battlefield: wooden stand, rounded shapes, matte materials, warm daylight, soft shadows.
@@ -28,6 +28,8 @@ A tabletop toy model of a battlefield: wooden stand, rounded shapes, matte mater
 | Stand | `#9A6A42` |
 | Forest | `#7FAE4D`, `#6B9D45`, `#93BD58` |
 | Water, ice | `#3FB3D6`, `#DFF4FB` |
+| Bonus: stands, outlines, pickup, flashing enemies | petrol `#0D4F5E` with ivory `#EDEBE3`, used by nothing else |
+| Protection | the blue of the flag |
 
 The armored enemy is crimson rather than the red of the reference, so that it stands apart from brick. Exact colors live in `game/assets/materials/` and `tools/art/`.
 
@@ -38,6 +40,13 @@ The armored enemy is crimson rather than the red of the reference, so that it st
 - Enemies: basic is a plain box, fast has a pointed nose and a rear wing, rapid-fire has two long guns, armored is the widest and loses its plates as it takes hits.
 - The base is marked with our own flag, a blue swallowtail with a diamond, not an eagle.
 - All models, emblems and fonts are original.
+
+## Bonuses and effects
+- The petrol and ivory pair means "bonus". The user chose it over pink, which is not used in the game.
+- The six bonuses stand on a common round base, are recognizable by silhouette and swing gently.
+- An enemy that carries a bonus flashes in the bonus colors, at most 3 changes per second. A frozen enemy turns blue and grows ice.
+- Effects are solid shapes that shrink instead of fading. Each one is a single mesh moved by a shader, without particle systems.
+- Effect colors are corrected for the exposure of the environment. If the exposure changes, update `EXPOSURE` in `tools/art/effects.py` and rebuild.
 
 ## Budget (preliminary, to be refined by measuring on an iPhone)
 - One directional light with a shadow.

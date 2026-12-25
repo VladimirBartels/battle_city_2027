@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/explosion.tscn" id="explosion"]
+
+[node name="BaseExplosion" type="Node3D"]
+
+[node name="Explosion" parent="." instance=ExtResource("explosion")]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0)

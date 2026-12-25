@@ -21,18 +21,22 @@
 [ext_resource type="PackedScene" path="res://game/assets/models/tank_enemy_armored_1.tscn" id="enemy_armored_1"]
 [ext_resource type="PackedScene" path="res://game/assets/models/tank_enemy_armored_2.tscn" id="enemy_armored_2"]
 [ext_resource type="PackedScene" path="res://game/assets/models/tank_enemy_armored_3.tscn" id="enemy_armored_3"]
-[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/spawn_effect.tscn" id="spawn_effect"]
-[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/explosion.tscn" id="explosion"]
-[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/protection.tscn" id="protection"]
-[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/bonus_star.tscn" id="bonus_star"]
-[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/bonus_grenade.tscn" id="bonus_grenade"]
-[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/bonus_clock.tscn" id="bonus_clock"]
-[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/bonus_shovel.tscn" id="bonus_shovel"]
-[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/bonus_tank.tscn" id="bonus_tank"]
-[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/bonus_helmet.tscn" id="bonus_helmet"]
+[ext_resource type="PackedScene" path="res://game/assets/vfx/spawn_effect.tscn" id="spawn_effect"]
+[ext_resource type="PackedScene" path="res://game/assets/vfx/explosion.tscn" id="explosion"]
+[ext_resource type="PackedScene" path="res://game/assets/vfx/protection.tscn" id="protection"]
+[ext_resource type="PackedScene" path="res://game/assets/models/bonus_star.tscn" id="bonus_star"]
+[ext_resource type="PackedScene" path="res://game/assets/models/bonus_grenade.tscn" id="bonus_grenade"]
+[ext_resource type="PackedScene" path="res://game/assets/models/bonus_clock.tscn" id="bonus_clock"]
+[ext_resource type="PackedScene" path="res://game/assets/models/bonus_shovel.tscn" id="bonus_shovel"]
+[ext_resource type="PackedScene" path="res://game/assets/models/bonus_tank.tscn" id="bonus_tank"]
+[ext_resource type="PackedScene" path="res://game/assets/models/bonus_helmet.tscn" id="bonus_helmet"]
+[ext_resource type="PackedScene" path="res://game/assets/vfx/base_explosion.tscn" id="base_explosion"]
+[ext_resource type="PackedScene" path="res://game/assets/vfx/bullet_impact.tscn" id="bullet_impact"]
+[ext_resource type="PackedScene" path="res://game/assets/vfx/bonus_pickup.tscn" id="bonus_pickup"]
+[ext_resource type="PackedScene" path="res://game/assets/vfx/frozen.tscn" id="frozen"]
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/points_popup.tscn" id="points_popup"]
-[ext_resource type="Material" path="res://game/assets/themes/placeholder/flashing_overlay.tres" id="flashing_overlay"]
-[ext_resource type="Material" path="res://game/assets/themes/placeholder/frozen_overlay.tres" id="frozen_overlay"]
+[ext_resource type="Material" path="res://game/assets/materials/enemy_flash.tres" id="flashing_overlay"]
+[ext_resource type="Material" path="res://game/assets/materials/enemy_frozen.tres" id="frozen_overlay"]
 
 [resource]
 script = ExtResource("theme")
@@ -53,8 +57,15 @@ enemy_armored = Array[PackedScene]([ExtResource("enemy_armored_3"), ExtResource(
 spawn_effect = ExtResource("spawn_effect")
 spawn_effect_seconds = 0.8
 explosion = ExtResource("explosion")
-explosion_seconds = 0.5
+explosion_seconds = 0.8
+base_explosion = ExtResource("base_explosion")
+base_explosion_seconds = 1.6
+bullet_impact = ExtResource("bullet_impact")
+bullet_impact_seconds = 0.3
+bonus_pickup = ExtResource("bonus_pickup")
+bonus_pickup_seconds = 0.7
 protection = ExtResource("protection")
+frozen = ExtResource("frozen")
 points_popup = ExtResource("points_popup")
 points_popup_seconds = 0.9
 bonus_star = ExtResource("bonus_star")
@@ -64,7 +75,6 @@ bonus_shovel = ExtResource("bonus_shovel")
 bonus_tank = ExtResource("bonus_tank")
 bonus_helmet = ExtResource("bonus_helmet")
 flashing_overlay = ExtResource("flashing_overlay")
-flashing_seconds = 0.2
 frozen_overlay = ExtResource("frozen_overlay")
 wall_warning_seconds = 3.0
 wall_blink_seconds = 0.25

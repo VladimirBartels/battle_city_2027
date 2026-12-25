@@ -27,6 +27,10 @@ func test_focus_loss_releases_keys() -> void:
 func test_play_lose_and_restart() -> void:
 	await _open()
 	var view: GameView = main.get_node("View")
+	# Until the models of the warm-up are gone.
+	for frame: int in 3:
+		await tree.process_frame
+	await _wait_ticks(2)
 	var origin_nodes: int = view.get_child_count()
 	var outcome: CanvasLayer = main.get_node("Outcome")
 	var first: Simulation = main.simulation

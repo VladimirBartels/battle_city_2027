@@ -5,6 +5,8 @@ extends Node3D
 
 const BULLET_HEIGHT: float = 0.4
 const POPUP_HEIGHT: float = 1.0
+## Under the middle of the field: in front of the camera, but covered by the ground.
+const WARM_UP_PLACE: Vector3 = Vector3(6.5, -3.0, 6.5)
 
 @export var theme: VisualTheme
 
@@ -14,15 +16,18 @@ var _tanks: Dictionary[int, Node3D] = {}
 var _bullets: Dictionary[int, Node3D] = {}
 ## Protection around tanks, by `Tank.id`.
 var _protections: Dictionary[int, Node3D] = {}
+## Ice around frozen tanks, by `Tank.id`.
+var _ice: Dictionary[int, Node3D] = {}
 ## At most one, by `Bonus.id`.
 var _bonuses: Dictionary[int, Node3D] = {}
 ## Ticks left for every effect on screen.
 var _effects: Dictionary[Node3D, int] = {}
+## Drawn once at the start and then removed, see `_warm_up`.
+var _warm_up_models: Node3D
+var _warm_up_frame: int
 var _bricks: TerrainLayer
 var _steel: TerrainLayer
 var _base: Node3D
-## Ticks shown since the start, for blinking.
-var _ticks: int
 # Terrain currently on screen.
 var _shown_cells: PackedByteArray = []
 var _shown_base_alive: bool
@@ -37,9 +42,9 @@ func show_simulation(simulation: Simulation) -> void:
 	_tanks.clear()
 	_bullets.clear()
 	_protections.clear()
+	_ice.clear()
 	_bonuses.clear()
 	_effects.clear()
-	_ticks = 0
 	_simulation = simulation
 	var field: Field = simulation.field
 	_shown_cells = field.cells.duplicate()
@@ -62,16 +67,19 @@ func show_simulation(simulation: Simulation) -> void:
 
 ## Called once after every simulation tick: the events of a tick start effects.
 func refresh() -> void:
-	_ticks += 1
 	var cells: PackedByteArray = _cells_to_show()
 	if _shown_cells != cells:
 		_update_cells(cells)
 	if _shown_base_alive != _simulation.field.base_alive:
 		_base.free()
 		_show_base()
+	# The frame after the one it was added in has been drawn for certain.
+	if is_instance_valid(_warm_up_models) and Engine.get_process_frames() > _warm_up_frame + 1:
+		_warm_up_models.free()
 	_update_effects()
 	var tank_ids: Array[int] = []
 	var protected_ids: Array[int] = []
+	var frozen_ids: Array[int] = []
 	for tank: Tank in _simulation.tanks:
 		tank_ids.append(tank.id)
 		var place: Vector3 = to_world(tank.center())
@@ -80,8 +88,12 @@ func refresh() -> void:
 		if tank.protection_left > 0:
 			protected_ids.append(tank.id)
 			_place(_protections, tank.id, theme.protection, place, tank.direction)
+		if _simulation.is_frozen(tank):
+			frozen_ids.append(tank.id)
+			_place(_ice, tank.id, theme.frozen, place, tank.direction)
 	_remove_missing(_tanks, tank_ids)
 	_remove_missing(_protections, protected_ids)
+	_remove_missing(_ice, frozen_ids)
 	var bullet_ids: Array[int] = []
 	for bullet: Bullet in _simulation.bullets:
 		bullet_ids.append(bullet.id)
@@ -130,8 +142,9 @@ func _tank_scene(tank: Tank) -> PackedScene:
 	return theme.enemy_tank(tank.enemy_type, tank.hits_left)
 
 
+# A tank has one overlay: a frozen one that brings a bonus goes on flashing, the ice around it shows the other state.
 func _tank_overlay(tank: Tank) -> Material:
-	if tank.is_flashing and _is_second_phase(_ticks, theme.flashing_seconds):
+	if tank.is_flashing:
 		return theme.flashing_overlay
 	return theme.frozen_overlay if _simulation.is_frozen(tank) else null
 
@@ -162,13 +175,35 @@ func _update_effects() -> void:
 			_effects.erase(effect)
 			effect.queue_free()
 	for event: GameEvent in _simulation.events:
-		if event.type == GameEvent.Type.TANK_SPAWNED:
-			_add_effect(theme.spawn_effect, theme.spawn_effect_seconds, event.position)
-		elif event.type == GameEvent.Type.TANK_DESTROYED:
-			_add_effect(theme.explosion, theme.explosion_seconds, event.position)
+		match event.type:
+			GameEvent.Type.TANK_SPAWNED:
+				_add_effect(theme.spawn_effect, theme.spawn_effect_seconds, event.position)
+			GameEvent.Type.TANK_DESTROYED:
+				_add_effect(theme.explosion, theme.explosion_seconds, event.position)
+			GameEvent.Type.BASE_DESTROYED:
+				_add_effect(theme.base_explosion, theme.base_explosion_seconds, event.position)
+			GameEvent.Type.BONUS_TAKEN:
+				_add_effect(theme.bonus_pickup, theme.bonus_pickup_seconds, event.position)
+			GameEvent.Type.BULLET_HIT:
+				if _has_impact(event):
+					_add_effect(theme.bullet_impact, theme.bullet_impact_seconds, event.position)
 		if event.points > 0:
 			var popup: Label3D = _add_effect(theme.points_popup, theme.points_popup_seconds, event.position, POPUP_HEIGHT)
 			popup.text = "+%d" % event.points
+
+
+# The base and a destroyed tank have an explosion of their own.
+func _has_impact(hit: GameEvent) -> bool:
+	if hit.surface == GameEvent.Surface.TANK:
+		return not _simulation.events.any(func(event: GameEvent) -> bool:
+			return event.type == GameEvent.Type.TANK_DESTROYED and _is_at_tank(hit.position, event.position))
+	return hit.surface != GameEvent.Surface.NONE and hit.surface != GameEvent.Surface.BASE
+
+
+# Whether a bullet with its tip at `point` touches a tank with this center.
+static func _is_at_tank(point: Vector2i, center: Vector2i) -> bool:
+	var offset: Vector2i = (point - center).abs()
+	return maxi(offset.x, offset.y) < Field.HALF_TILE + Bullet.HALF_WIDTH
 
 
 func _add_effect(scene: PackedScene, seconds: float, point: Vector2i, height: float = 0.0) -> Node3D:
@@ -240,6 +275,28 @@ func _show_environment() -> void:
 		_environment.free()
 	_environment = theme.environment.instantiate()
 	add_child(_environment)
+	_warm_up()
+
+
+# The first time a material is drawn takes several frames. So everything that appears later in the battle is drawn
+# once under the ground while the game starts.
+func _warm_up() -> void:
+	_warm_up_models = Node3D.new()
+	_warm_up_models.position = WARM_UP_PLACE
+	_warm_up_frame = Engine.get_process_frames()
+	for scene: PackedScene in [theme.bullet, theme.bullet_impact, theme.protection, theme.bonus_star, theme.frozen]:
+		_warm_up_models.add_child(scene.instantiate())
+	for overlay: Material in [theme.flashing_overlay, theme.frozen_overlay]:
+		var enemy: Node3D = theme.enemy_basic.instantiate()
+		_warm_up_models.add_child(enemy)
+		_set_overlay(enemy, overlay)
+	# This text is drawn over everything, so it is made transparent. All digits, because letters are prepared one by one.
+	var popup: Label3D = theme.points_popup.instantiate()
+	popup.text = "+0123456789"
+	popup.modulate.a = 0.0
+	popup.outline_modulate.a = 0.0
+	_warm_up_models.add_child(popup)
+	add_child(_warm_up_models)
 
 
 func _show_base() -> void:
