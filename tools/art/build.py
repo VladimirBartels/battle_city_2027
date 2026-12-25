@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the models and effects of the diorama theme: .glb files, their scenes and the wood texture.
+"""Generates the diorama theme: models and effects (.glb files and their scenes), the wood texture and the interface.
 
     python3 tools/art/build.py
 
@@ -15,6 +15,7 @@ import zlib
 
 import bonuses
 import effects
+import interface
 import scenery
 import tanks
 from mesh_kit import write_glb
@@ -193,6 +194,7 @@ def main():
         report(name, meshes)
     write_effects(ASSETS / "vfx")
     write_wood(environment / "wood.png")
+    interface.write(ASSETS / "ui", resource_path, write_import)
 
 
 if __name__ == "__main__":

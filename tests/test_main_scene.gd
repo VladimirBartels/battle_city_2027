@@ -1,4 +1,4 @@
-extends "res://tests/support/base_test.gd"
+extends "res://tests/support/main_test.gd"
 
 const FIELD_SIZE: float = 13.0
 
@@ -8,7 +8,9 @@ func test_whole_field_is_visible_at_any_aspect() -> void:
 	var packed: PackedScene = load(path)
 	var viewport: SubViewport = SubViewport.new()
 	tree.root.add_child(viewport)
-	viewport.add_child(packed.instantiate())
+	var scene: Main = packed.instantiate()
+	scene.settings_path = settings_path
+	viewport.add_child(scene)
 	var camera: Camera3D = viewport.get_camera_3d()
 	check(camera != null, "no active camera in the scene")
 	if camera != null:
@@ -29,9 +31,7 @@ func test_whole_field_is_visible_at_any_aspect() -> void:
 
 
 func test_view_shows_diorama_at_origin() -> void:
-	var packed: PackedScene = load("res://game/main.tscn")
-	var main: Node = packed.instantiate()
-	tree.root.add_child(main)
+	await _open()
 	var view: GameView = main.get_node("View")
 	check_eq(view.theme.resource_path, "res://game/assets/themes/diorama/diorama.tres", "active theme")
 	# Shaders of the terrain use world position.
@@ -39,5 +39,4 @@ func test_view_shows_diorama_at_origin() -> void:
 	# Light and sky come from the theme only.
 	check_eq(main.find_children("*", "WorldEnvironment", true, false).size(), 1, "one sky")
 	check_eq(main.find_children("*", "DirectionalLight3D", true, false).size(), 1, "one sun")
-	main.queue_free()
-	await tree.process_frame
+	await _close()

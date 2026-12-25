@@ -1,0 +1,111 @@
+extends "res://tests/support/base_test.gd"
+## Base of the tests with the whole main scene: real Godot input, simulation, view and windows.
+
+const Main: GDScript = preload("res://game/main.gd")
+
+var main: Main
+## Never the settings of the user.
+var settings_path: String = OS.get_temp_dir().path_join("battle_city_2027_test_%d.cfg" % OS.get_process_id())
+
+
+## Starts a battle right away unless `in_menu` is set. The settings are the default ones unless `keep_settings` is set.
+func _open(peaceful: bool = true, in_menu: bool = false, keep_settings: bool = false) -> void:
+	if not keep_settings:
+		_remove_settings()
+	var packed: PackedScene = load("res://game/main.tscn")
+	main = packed.instantiate()
+	main.settings_path = settings_path
+	# The seed is new every time, so enemies would make these tests random.
+	main.balance = main.balance.duplicate()
+	main.balance.enemy_limit = 0 if peaceful else 4
+	tree.root.add_child(main)
+	if not in_menu:
+		(main.get_node("MainMenu/Center/Lines/Plate/Items/Play") as Button).pressed.emit()
+	await tree.physics_frame
+
+
+func _close(keep_settings: bool = false) -> void:
+	main.queue_free()
+	# The scene waits a moment when it goes. The ticks missed meanwhile follow in the next frame, before any input.
+	for frame: int in 3:
+		await tree.process_frame
+	if not keep_settings:
+		_remove_settings()
+
+
+func _remove_settings() -> void:
+	if FileAccess.file_exists(settings_path):
+		DirAccess.remove_absolute(settings_path)
+
+
+func _wait_ticks(count: int) -> void:
+	for tick: int in count:
+		await tree.physics_frame
+
+
+## Input arrives once per frame, and on a busy computer several ticks fit into one frame.
+func _wait_for_input() -> void:
+	for frame: int in 2:
+		await tree.process_frame
+	await _wait_ticks(2)
+
+
+func _press(key: Key, pressed: bool = true, echo: bool = false) -> void:
+	var event: InputEventKey = InputEventKey.new()
+	event.physical_keycode = key
+	event.pressed = pressed
+	event.echo = echo
+	# Built-in actions compare the character. With a Russian layout only letters have another one.
+	event.keycode = KEY_UNKNOWN if key >= KEY_A and key <= KEY_Z else key
+	Input.parse_input_event(event)
+
+
+func _tap(key: Key) -> void:
+	_press(key)
+	_press(key, false)
+	await _wait_for_input()
+
+
+func _mouse(control: Control, pressed: bool) -> void:
+	var event: InputEventMouseButton = InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = _center(control)
+	event.global_position = event.position
+	event.pressed = pressed
+	Input.parse_input_event(event)
+	await _wait_for_input()
+
+
+func _move(control: Control) -> void:
+	var event: InputEventMouseMotion = InputEventMouseMotion.new()
+	event.position = _center(control)
+	event.global_position = event.position
+	Input.parse_input_event(event)
+	await _wait_for_input()
+
+
+## In pixels of the window.
+func _center(control: Control) -> Vector2:
+	return tree.root.get_final_transform() * control.get_global_rect().get_center()
+
+
+func _click(control: Control) -> void:
+	await _move(control)
+	await _mouse(control, true)
+	await _mouse(control, false)
+
+
+## Name of the selected item, empty without one.
+func _selected() -> String:
+	var control: Control = tree.root.gui_get_focus_owner()
+	if control == null:
+		return ""
+	return String(control.name) if control is Button else String(control.get_parent().name)
+
+
+func _windows() -> Array[String]:
+	var result: Array[String] = []
+	for name: String in ["MainMenu", "PauseMenu", "Outcome"]:
+		if (main.get_node(name) as Control).visible:
+			result.append(name)
+	return result

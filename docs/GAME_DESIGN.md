@@ -98,6 +98,22 @@ Details (all O):
 - Any enemy bullet destroys the player's tank and takes a life. After a short delay the player reappears at their spawn point, or waits until it is free (O). The tank in play counts as one of the lives (O).
 - Upgrades are lost on death, and a new tank gets brief protection (K).
 
+## Menu and pause
+All O.
+
+- The game starts in the main menu: the title, "Play", the volume of sounds and of music, "Quit". Behind it stands the battlefield before the battle: the map without tanks, nothing moves in the battle. The menu theme plays.
+- "Play" starts a new battle. The menu theme gives way to the intro of the stage.
+- `Esc`, `P` or the pause button on the screen pause the battle, `Esc` or `P` again continue it. The pause window has "Continue", "Restart", the same two volumes and "Main menu".
+- When the window loses focus, the battle is paused by itself. It never continues by itself: the player decides when.
+- During a pause the battle stands completely still and its sounds wait. It goes on exactly where it stopped. Keys held when the pause began do not count afterwards until they are pressed again.
+- After victory or defeat the outcome window offers "Play again" and "Main menu". Its buttons work after 1 second, and a key held since the battle does not press them: a player who is still shooting must not skip the result. There is no pause after the outcome.
+- `R` restarts at once during the battle and after the outcome, not in the menu or in a pause.
+- `M` switches all sound off and on everywhere. This is not remembered after the game is closed.
+- Volumes go from 0 to 10, where 10 is the loudness of the files and 0 is silence. They work at once and are remembered between launches. "Sounds" covers the battle and the interface, "Music" the melodies.
+- Leaving a battle for the main menu loses it. No confirmation is asked: a battle is short.
+- Every menu can be used with the mouse, with a touch, and with the keyboard alone: arrows or `W A S D`, `Enter` or `Space`. The selected item is always clearly visible.
+- "Quit" is not shown on iOS.
+
 ## Our values
 Tank and bullet speeds, spawn interval, respawn delay, pause between two shots, length of the protection after respawning, enemy behavior probabilities, slide distance and bonus durations: O. All of them live in `game/data/`.
 

@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/ui/volume_sliders.gd" id="script"]
+
+[node name="Volumes" type="VBoxContainer"]
+theme_override_constants/separation = 0
+script = ExtResource("script")
+
+[node name="Sounds" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Name" type="Label" parent="Sounds"]
+layout_mode = 2
+custom_minimum_size = Vector2(110, 0)
+text = "Sounds"
+
+[node name="Slider" type="HSlider" parent="Sounds"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 10.0
+value = 10.0
+
+[node name="Value" type="Label" parent="Sounds"]
+layout_mode = 2
+custom_minimum_size = Vector2(44, 0)
+text = "10"
+horizontal_alignment = 1
+
+[node name="Music" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Name" type="Label" parent="Music"]
+layout_mode = 2
+custom_minimum_size = Vector2(110, 0)
+text = "Music"
+
+[node name="Slider" type="HSlider" parent="Music"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 10.0
+value = 10.0
+
+[node name="Value" type="Label" parent="Music"]
+layout_mode = 2
+custom_minimum_size = Vector2(44, 0)
+text = "10"
+horizontal_alignment = 1

@@ -2,6 +2,9 @@
 
 [ext_resource type="Script" path="res://game/audio/sound_set.gd" id="set"]
 [ext_resource type="Script" path="res://game/audio/sound_effect.gd" id="effect"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/mus_menu.wav" id="mus_menu"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_pause.wav" id="sfx_pause"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_resume.wav" id="sfx_resume"]
 [ext_resource type="AudioStream" path="res://game/assets/audio/mus_stage_start.wav" id="mus_stage_start"]
 [ext_resource type="AudioStream" path="res://game/assets/audio/mus_victory.wav" id="mus_victory"]
 [ext_resource type="AudioStream" path="res://game/assets/audio/mus_defeat.wav" id="mus_defeat"]
@@ -174,6 +177,7 @@ is_important = true
 
 [resource]
 script = ExtResource("set")
+menu = ExtResource("mus_menu")
 stage_start = ExtResource("mus_stage_start")
 victory = ExtResource("mus_victory")
 defeat = ExtResource("mus_defeat")
@@ -208,3 +212,5 @@ bonus_helmet = SubResource("bonus_helmet")
 life_gained = SubResource("life_gained")
 freeze_end = SubResource("freeze_end")
 wall_warning = SubResource("wall_warning")
+pause = ExtResource("sfx_pause")
+resume = ExtResource("sfx_resume")

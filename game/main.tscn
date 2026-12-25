@@ -6,6 +6,8 @@
 [ext_resource type="Resource" path="res://game/assets/themes/diorama/diorama.tres" id="theme"]
 [ext_resource type="Resource" path="res://game/data/balance.tres" id="balance"]
 [ext_resource type="PackedScene" path="res://game/ui/hud.tscn" id="hud"]
+[ext_resource type="PackedScene" path="res://game/ui/main_menu.tscn" id="main_menu"]
+[ext_resource type="PackedScene" path="res://game/ui/pause_menu.tscn" id="pause_menu"]
 [ext_resource type="PackedScene" path="res://game/ui/outcome.tscn" id="outcome"]
 [ext_resource type="PackedScene" path="res://game/ui/notice.tscn" id="notice"]
 [ext_resource type="Script" path="res://game/audio/game_audio.gd" id="audio_script"]
@@ -31,6 +33,10 @@ script = ExtResource("audio_script")
 sounds = ExtResource("sounds")
 
 [node name="Hud" parent="." instance=ExtResource("hud")]
+
+[node name="MainMenu" parent="." instance=ExtResource("main_menu")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("pause_menu")]
 
 [node name="Outcome" parent="." instance=ExtResource("outcome")]
 

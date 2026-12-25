@@ -1,10 +1,24 @@
 class_name Hud
-extends CanvasLayer
-## Numbers during the battle: lives and score of every player, enemies left.
+extends Control
+## Numbers during the battle: lives and score of every player, enemies left. And the pause button.
+
+signal pause_chosen
+
+## The button works only while there is something to pause. It stays visible, so that the numbers beside it do not move.
+var can_pause: bool:
+	get:
+		return not _pause.disabled
+	set(value):
+		_pause.disabled = not value
 
 @onready var _lives: Label = $Numbers/Lives
 @onready var _score: Label = $Numbers/Score
-@onready var _enemies: Label = $Enemies
+@onready var _enemies: Label = $Right/Enemies
+@onready var _pause: Button = $Right/Pause
+
+
+func _ready() -> void:
+	_pause.pressed.connect(pause_chosen.emit)
 
 
 func refresh(simulation: Simulation) -> void:
