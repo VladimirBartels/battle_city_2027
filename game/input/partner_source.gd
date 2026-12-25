@@ -30,6 +30,8 @@ const POST_PAUSE: int = 45
 const CROWD_PRICE: int = 60
 const HABIT: int = 40
 const STALE_PRICE: int = 200
+## Of the way to the post, higher than any other goal: it counts only when nothing else can be reached.
+const LAST_RESORT: int = 10000
 ## Ticks between two turns at a post.
 const LOOK_TIME: int = 40
 ## Price of a shooting place that is worse than others, for one reason.
@@ -92,6 +94,10 @@ var _is_in_danger: bool = false
 var _first_row: int = -1
 ## Ticks above its own part.
 var _outside_for: int = 0
+## Ticks left for changing to the other side of its part, where to, and ticks until the next change.
+var _cross_left: int = 0
+var _cross_to: Vector2i
+var _cross_pause: int = 0
 var _guard_place: Vector2i
 var _guard_left: int = 0
 ## Posts still to be weighed, the best one so far and its cost.
@@ -157,6 +163,7 @@ func _start_afresh() -> void:
 	_goal = NOBODY
 	_posts.clear()
 	_outside_for = 0
+	_cross_left = 0
 	_look_left = 0
 	_in_way_for = 0
 	_detour_left = 0
@@ -273,7 +280,13 @@ func _update_role() -> void:
 		_first_row = 0 if is_alone else _behavior.home_row
 		_map.set_border(_first_row, _behavior.border_cost)
 		_think_left = 0
-	_outside_for = _outside_for + 1 if RouteMap.nearest(_tank.position).y < _first_row else 0
+	var here: Vector2i = RouteMap.nearest(_tank.position)
+	_outside_for = _outside_for + 1 if here.y < _first_row else 0
+	_cross_pause = maxi(0, _cross_pause - 1)
+	_cross_left = maxi(0, _cross_left - 1)
+	if _outside_for == 0 and RouteMap.nearest(_last_position).y < _first_row:
+		# Back in its part, on either side.
+		_cross_left = 0
 	for id: int in _sightings:
 		var sighting: Sighting = _sightings[id]
 		var row: int = RouteMap.nearest(sighting.position).y
@@ -285,9 +298,31 @@ func _update_role() -> void:
 		sighting.is_fought = sighting.is_fought and sighting.is_threat and _outside_for < _behavior.finish_time
 
 
+# Everything that can be reached from `place` without going higher than its part begins, or than the place itself.
+func _region(place: Vector2i) -> Dictionary[int, bool]:
+	return _map.region(place, _opens_steel(), mini(_first_row, place.y))
+
+
+# Whether an enemy is in its part, but where no way leads from here, and no other player is near it.
+func _is_needed_on_the_other_side() -> bool:
+	var region: Dictionary[int, bool] = _region(RouteMap.nearest(_tank.position))
+	for id: int in _sightings:
+		var position: Vector2i = _sightings[id].position
+		_cross_to = RouteMap.nearest(position)
+		if not _knows(_sightings[id]) or _cross_to.y < _first_row or region.has(RouteMap.to_index(_cross_to)):
+			continue
+		if not _simulation.players.any(func(player: Player) -> bool:
+			return (
+				player.tank != null and player.tank != _tank
+				and _half_tiles_between(player.tank.position, position) <= _behavior.danger_range
+			)):
+			return true
+	return false
+
+
 # The highest row from which the partner may shoot at the enemy.
 func _first_row_for(sighting: Sighting) -> int:
-	if sighting.is_fought:
+	if sighting.is_fought and RouteMap.nearest(sighting.position).y < _first_row:
 		return _first_row - _behavior.border_range
 	return _first_row
 
@@ -316,11 +351,16 @@ func _think() -> void:
 			var id: int = _to_weigh.pop_back()
 			if _sightings.has(id):
 				_weigh(_sightings[id])
-			if _to_weigh.is_empty() and not _map.has_goals():
-				_map.add_goal(_guard_place, 0, GUARD_GOAL)
 		elif _map.search(SEARCH_LIMIT):
 			_is_searching = false
 			_goal = _map.goal_from(RouteMap.nearest(_tank.position))
+			# A danger it cannot get to must not keep it from the others.
+			_is_in_danger = _is_in_danger and _sightings.has(_goal) and _is_danger(_sightings[_goal])
+			if _goal == GUARD_GOAL and _cross_pause == 0 and _is_needed_on_the_other_side():
+				_cross_left = _behavior.cross_time
+				_cross_pause = _behavior.cross_pause
+				_goal = NOBODY
+				_think_left = 0
 	elif not _posts.is_empty():
 		_weigh_posts()
 	elif _think_left <= 0:
@@ -333,7 +373,8 @@ func _begin() -> void:
 		return
 	_is_searching = true
 	var steel_cost: int = RouteMap.STEP + _behavior.steel_cost if _opens_steel() else 0
-	_map.begin(RouteMap.nearest(_tank.position), RouteMap.STEP + _behavior.brick_cost, steel_cost)
+	var here: Vector2i = RouteMap.nearest(_tank.position)
+	_map.begin(here, RouteMap.STEP + _behavior.brick_cost, steel_cost, _highest_row(here))
 	for player: Player in _simulation.players:
 		if player.tank == _tank:
 			continue
@@ -353,9 +394,23 @@ func _begin() -> void:
 		if _knows(_sightings[id]) and _sightings[id].is_threat:
 			_to_weigh.append(id)
 			_is_in_danger = _is_in_danger or _is_danger(_sightings[id])
-	_weigh_bonus()
-	if _to_weigh.is_empty() and not _map.has_goals():
-		_map.add_goal(_guard_place, 0, GUARD_GOAL)
+	if _cross_left > 0:
+		# Only the post on the other side: nothing else keeps it above its part.
+		_to_weigh.clear()
+	else:
+		_weigh_bonus()
+	_map.add_goal(_guard_place, LAST_RESORT, GUARD_GOAL)
+
+
+# No way leads above this row, not even to another place in its own part: water and steel may cut that in two.
+# Outside of it the partner may go on at its height until it is back.
+func _highest_row(here: Vector2i) -> int:
+	if _cross_left > 0:
+		return 0
+	var row: int = mini(_first_row, here.y)
+	for id: int in _sightings:
+		row = mini(row, _first_row_for(_sightings[id]))
+	return maxi(0, row)
 
 
 func _weigh_bonus() -> void:
@@ -413,7 +468,11 @@ func _look_for_posts() -> bool:
 	var danger: Sighting = _find_danger()
 	var base: Vector2i = _simulation.field.base_position / Field.HALF_TILE
 	var place: Vector2i = RouteMap.nearest(danger.position) if danger != null else Vector2i(base.x, 0)
-	var is_at_once: bool = _map.ground(_guard_place) != RouteMap.Ground.FREE or _guard_place.y < _first_row
+	var is_at_once: bool = (
+		_map.ground(_guard_place) != RouteMap.Ground.FREE or _guard_place.y < _first_row
+		# A new tank, or its last post cannot be reached.
+		or _goal == NOBODY
+	)
 	if not is_at_once and danger != null and danger.is_threat and _goal != GUARD_GOAL:
 		# It is busy with an enemy.
 		return false
@@ -428,11 +487,16 @@ func _look_for_posts() -> bool:
 	_weighed_danger = place
 	_best_cost = RouteMap.FAR
 	var reach: int = _behavior.guard_range
+	var region: Dictionary[int, bool] = _region(_cross_to if _cross_left > 0 else RouteMap.nearest(_tank.position))
 	for row: int in range(maxi(_first_row, base.y - reach), LAST + 1):
 		for column: int in range(maxi(0, base.x - reach), mini(LAST, base.x + reach) + 1):
 			# Every second place is enough.
-			if (column + row) % 2 == 0 and _map.ground(Vector2i(column, row)) == RouteMap.Ground.FREE:
-				_posts.append(Vector2i(column, row))
+			var post: Vector2i = Vector2i(column, row)
+			if (column + row) % 2 == 0 and _map.ground(post) == RouteMap.Ground.FREE and region.has(RouteMap.to_index(post)):
+				_posts.append(post)
+	if _posts.is_empty():
+		# Shut in.
+		_guard_place = RouteMap.nearest(_tank.position)
 	return not _posts.is_empty()
 
 
@@ -446,6 +510,8 @@ func _weigh_posts() -> void:
 	if _posts.is_empty() and _best_cost < RouteMap.FAR:
 		_guard_place = _best_post
 		_think_left = 0
+		if _goal == NOBODY:
+			_goal = GUARD_GOAL
 
 
 # A good post lies between the base and the danger, looks far up and to the sides, and is not where others are.

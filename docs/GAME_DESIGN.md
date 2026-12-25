@@ -186,6 +186,7 @@ All O unless marked. The second player is played by the computer, called the par
 How the partner plays:
 - It is a defender (decided by the user). Its place is the lower half of the field, around the base; attacking is the human's part. It takes a position between the base and the enemies, meets those that come near, and shoots from there at what gets into its line.
 - It does not cross into the upper half to hunt. It leaves its half only for a short time to finish an enemy it is already fighting right at the border, or when the human is out of the battle; then it goes further, but returns as soon as an enemy threatens the base.
+- If water or steel cuts its half in two (stage 10), it changes to the other side only when an enemy is there and the human is not near. It crosses the upper half without stopping and then stays on that side.
 - It takes bonuses in its half that lie on its way or near it. A bonus that is nearer to the human is left to the human for 8 seconds; after that the partner may take it as well.
 - It does not shoot when its bullet would hit the human or the base first, does not shoot away the wall around the base, and gets out of the way when it blocks the human.
 - It is a helpful but not a perfect partner: it needs time to react, does not see tanks hidden in the forest, and knows nothing the human cannot see. The human should remain the more important player.

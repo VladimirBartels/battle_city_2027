@@ -230,6 +230,145 @@ func test_start_of_every_stage() -> void:
 		check(maxi(offset.x, offset.y) <= behavior.guard_range, "stage %d: near the base" % (index + 1))
 
 
+## A limit for every stage and for every single trip, not an average.
+func test_stays_in_its_part_on_every_stage() -> void:
+	var paths: PackedStringArray = (load("res://game/data/campaign.tres") as Campaign).stage_paths
+	for index: int in paths.size():
+		_check_time_above(paths[index], [index + 1], 2400, 15 if index == 9 else 5)
+
+
+## Whole battles on stage 10, where water, steel and the wall of the base cut the lower half in two.
+func test_rarely_changes_the_side_of_a_divided_stage() -> void:
+	_check_time_above("res://game/data/stages/stage_10.tres", [2, 4, 7, 11], 6000, 15)
+
+
+## It changes the side once for an enemy there and stays, and not at all with the human near that enemy.
+func test_changes_the_side_for_an_enemy_nobody_meets() -> void:
+	for has_help: bool in [false, true]:
+		_open_shipped(1, 1, "res://game/data/stages/stage_10.tres")
+		_human = simulation.players[0].tank
+		_human.position = (Vector2i(6, 18) if has_help else Vector2i(24, 0)) * HALF
+		partner = simulation.players[1].tank
+		send_no_more()
+		var enemy: Tank = add_enemy(Vector2i(2, 20) * HALF, Direction.UP, Tank.EnemyType.ARMORED)
+		enemy.hits_left = 1000
+		var trips: int = 0
+		var trip: int = 0
+		var longest: int = 0
+		for tick: int in 1800:
+			partner.protection_left = 10
+			_human.protection_left = 10
+			_step()
+			if has_help and (source.get("_sightings") as Dictionary).has(enemy.id):
+				# A fight across the water does not open the way either.
+				(source.get("_sightings") as Dictionary)[enemy.id].is_fought = true
+			if _row() < behavior.home_row:
+				if trip == 0 and trips == 0:
+					# Somebody on the side it leaves does not turn it back.
+					add_enemy(Vector2i(23, 20) * HALF, Direction.UP, Tank.EnemyType.ARMORED).hits_left = 1000
+				trips += int(trip == 0)
+				trip += 1
+				longest = maxi(longest, trip)
+			else:
+				trip = 0
+		check_eq(trips, 0 if has_help else 1, "trips, the human is near: %s" % has_help)
+		check(longest <= behavior.cross_time, "a short one: %d ticks" % longest)
+		check_eq(RouteMap.nearest(partner.position).x < 14, not has_help, "side, the human is near: %s" % has_help)
+		check(enemy.hits_left < 1000 or has_help, "and it fights there")
+
+
+## With an enemy on either side in turn it does not go back and forth.
+func test_does_not_change_the_side_again_at_once() -> void:
+	behavior.cross_pause = 1500
+	_open_shipped(1, 1, "res://game/data/stages/stage_10.tres")
+	_human = simulation.players[0].tank
+	_human.position = Vector2i(24, 0) * HALF
+	partner = simulation.players[1].tank
+	send_no_more()
+	var starts: Array[int] = []
+	var was_above: bool = false
+	for tick: int in 2400:
+		partner.protection_left = 10
+		_human.protection_left = 10
+		if tick % 60 == 0:
+			# Always on the side where it is not.
+			for tank: Tank in simulation.tanks.duplicate():
+				if tank.team == Tank.Team.ENEMY:
+					simulation.tanks.erase(tank)
+			var is_left: bool = RouteMap.nearest(partner.position).x < 14
+			add_enemy((Vector2i(23, 24) if is_left else Vector2i(2, 20)) * HALF, Direction.UP).hits_left = 1000
+		_step()
+		if _row() < behavior.home_row and not was_above:
+			starts.append(tick)
+		was_above = _row() < behavior.home_row
+	check_eq(starts.size(), 2, "trips at %s" % [starts])
+	check(starts.size() < 2 or starts[1] - starts[0] >= behavior.cross_pause - 300, "a pause in between: %s" % [starts])
+
+
+## Turned away on the way, high above its part, it comes back to where it can.
+func test_comes_down_wherever_it_is() -> void:
+	for column: int in [9, 15]:
+		_open_shipped(1, 1, "res://game/data/stages/stage_10.tres")
+		partner = simulation.players[1].tank
+		_human = simulation.players[0].tank
+		partner.position = Vector2i(column, 9) * HALF
+		send_no_more()
+		add_enemy(Vector2i(0, 0), Direction.UP)
+		for tick: int in 300:
+			_step()
+		check(_row() >= behavior.home_row, "from column %d it is in row %d" % [column, _row()])
+
+
+## A new tank starts on the right again, whatever side the last one was on. Without an enemy it stays on its side.
+func test_posts_can_be_reached_from_every_tank() -> void:
+	_open_shipped(1, 1, "res://game/data/stages/stage_10.tres")
+	send_no_more()
+	add_enemy(Vector2i(0, 0), Direction.UP)
+	for place: Vector2i in [Vector2i(16, 24), Vector2i(8, 24), Vector2i(16, 24)]:
+		var tank: Tank = simulation.players[1].tank
+		simulation.tanks.erase(tank)
+		tank = simulation.call("_add_tank", Tank.Team.PLAYER, place * HALF, Direction.UP, balance.player_speed)
+		simulation.players[1].tank = tank
+		tank.protection_left = 100000
+		for tick: int in 900:
+			simulation.tick({tank.id: source.next_command()} as Dictionary[int, TankCommand])
+			var post: Vector2i = source.get("_guard_place")
+			if tick > 60 and (post.x < 14) != (place.x < 14):
+				check(false, "from %s to the post %s in tick %d" % [place, post, tick])
+				break
+		check((RouteMap.nearest(tank.position).x < 14) == (place.x < 14), "from %s it got to %s" % [place, tank.position / HALF])
+
+
+## Steel from the middle down to the border, and the human near the enemy. Once there is a gap, the other side is open.
+func test_wall_shot_away_opens_the_other_side() -> void:
+	put("S", 10, behavior.home_row - 3, 1, Stage.SIZE - behavior.home_row + 3)
+	_open_defender(Vector2i(4, 14), Vector2i(16, 24))
+	var enemy: Tank = add_enemy(Vector2i(3, 20) * HALF, Direction.UP, Tank.EnemyType.ARMORED)
+	enemy.hits_left = 1000
+	for tick: int in 900:
+		_step()
+		if partner.position.x < 11 * HALF or _row() < behavior.home_row:
+			check(false, "it left its side in tick %d" % tick)
+			return
+	for row: int in [20, 21, 22]:
+		simulation.field.fill(Vector2i(10, row), Field.Terrain.EMPTY)
+	for tick: int in 600:
+		_step()
+	check(enemy.hits_left < 1000, "through the gap it gets to the enemy")
+
+
+## Shut in completely it stands still instead of looking for a way for ever, and does not disturb anybody.
+func test_shut_in() -> void:
+	put("S", 15, 21, 4, 1)
+	put("S", 15, 22, 1, 4)
+	put("S", 18, 22, 1, 4)
+	put("S", 16, 23, 2, 1)
+	_open_defender(Vector2i(4, 24), Vector2i(16, 24))
+	for tick: int in 300:
+		_step()
+	check_eq(RouteMap.nearest(partner.position), Vector2i(16, 24), "where it was")
+
+
 func test_does_not_chase_enemies_above_its_part() -> void:
 	_open_defender(Vector2i(4, 24), Vector2i(16, 24))
 	var enemy: Tank = add_enemy(Vector2i(2, 2) * HALF, Direction.UP, Tank.EnemyType.ARMORED)
@@ -501,6 +640,25 @@ func test_map_keeps_up_with_the_field() -> void:
 	check(map.get("_covers") == fresh.get("_covers"), "cover")
 
 
+func test_map_does_not_lead_above_a_row() -> void:
+	# A wall with an opening at the top, and a brick in it.
+	put("S", 12, 4, 1, 22)
+	_open(Vector2i(0, 0), Vector2i(20, 20))
+	var map: RouteMap = RouteMap.new(simulation.field, [])
+	for first_row: int in [0, 10]:
+		map.begin(Vector2i(20, 20), RouteMap.STEP, 0, first_row)
+		map.add_goal(Vector2i(4, 20), 0, 7)
+		map.add_goal(Vector2i(22, 5), 5000, 8)
+		while not map.search(1000):
+			pass
+		check_eq(map.goal_from(Vector2i(20, 20)), 7 if first_row == 0 else RouteMap.NO_GOAL, "goal with first row %d" % first_row)
+		check_eq(map.region(Vector2i(20, 20), false, first_row).has(RouteMap.to_index(Vector2i(4, 20))), first_row == 0, "region with first row %d" % first_row)
+	simulation.field.fill(Vector2i(12, 20), Field.Terrain.BRICK)
+	simulation.field.fill(Vector2i(12, 21), Field.Terrain.BRICK)
+	map.update(simulation.field)
+	check(map.region(Vector2i(20, 20), false, 10).has(RouteMap.to_index(Vector2i(4, 20))), "brick can be shot away")
+
+
 func test_map_finds_the_cheapest_way() -> void:
 	# A wall over the whole field with a gap on the right and brick in the middle.
 	put("S", 0, 12, 24)
@@ -547,6 +705,32 @@ func _check_battle(path: String, battle_seed: int) -> void:
 	check(driven > 500 or simulation.state != Simulation.State.PLAYING, "%s: it drove in %d ticks" % [path, driven])
 
 
+## One battle for every seed, while the human is in it.
+func _check_time_above(path: String, seeds: Array[int], ticks: int, percent: int) -> void:
+	var above: int = 0
+	var longest: int = 0
+	var alive: int = 0
+	for battle_seed: int in seeds:
+		_open_shipped(battle_seed, battle_seed, path)
+		var trip: int = 0
+		for tick: int in ticks:
+			simulation.tick(_battle.next_commands())
+			if simulation.state != Simulation.State.PLAYING or simulation.players[0].lives == 0:
+				break
+			var tank: Tank = simulation.players[1].tank
+			# A tank that an ally or a clock holds up there cannot come back.
+			if tank == null or simulation.is_held(tank):
+				continue
+			alive += 1
+			trip = trip + 1 if _row() < behavior.home_row else 0
+			above += int(trip > 0)
+			longest = maxi(longest, trip)
+	var title: String = "%s, seeds %s" % [path.get_file(), seeds]
+	check(alive > 1000, "%s: %d ticks" % [title, alive])
+	check(above * 100 <= alive * percent, "%s: %d of %d ticks above its part" % [title, above, alive])
+	check(longest <= behavior.cross_time, "%s: a trip of %d ticks" % [title, longest])
+
+
 ## Places are in half tiles.
 func _open(human_place: Vector2i, partner_place: Vector2i, stars: int = 0) -> void:
 	_human = start(human_place * HALF, Direction.UP, 0, 2)
@@ -576,6 +760,7 @@ func _row() -> int:
 func _post(place: Vector2i) -> void:
 	source.set("_guard_place", place)
 	source.set("_guard_left", 1000000)
+	source.set("_goal", PartnerSource.GUARD_GOAL)
 	(source.get("_posts") as Array).clear()
 	source.set("_weighed_danger", Vector2i(12, 0))
 
