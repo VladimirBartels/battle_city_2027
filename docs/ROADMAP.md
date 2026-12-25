@@ -51,6 +51,8 @@ Wanted by the user, without a date or a fixed order. Each one is decided separat
 - [ ] **Partner a little more forward**: about 10 % of its time in the upper half of the field instead of the present 2 to 3 %
 - [ ] **Time for the last bonus**: after the last enemy of a stage is destroyed, the battle goes on for 5 more seconds, so that a bonus still on the field can be taken. To decide: whether the time ends at once when no bonus is left
 - [ ] **A more colorful sign for an extra life**: more striking than the text with points, with a heart
+- [ ] **Version of the game**: a version number that grows with every release and is shown in the main menu, so that friends can see whether they have the same one
+- [ ] **Moving tracks**: the tracks of a tank visibly run while it drives, and stand still when it stands
 - [ ] **iOS version**: touch controls, safe areas, icon, export preset. Needs Xcode and the iOS export templates
 - [ ] **Test on an iPhone**: speed, heat and battery, sound, readability on the small screen, touch controls. Needs the iOS version. A free Apple account is enough for the user's own device
 - [ ] **App Store for macOS and iOS**: needs a paid Apple Developer account, a public name of its own (open question 1), signing and sandbox, store texts and pictures, privacy details, and a check of Apple's rules. For iOS the test on an iPhone comes first

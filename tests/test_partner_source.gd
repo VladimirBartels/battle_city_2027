@@ -317,6 +317,20 @@ func test_alone_it_attacks_and_comes_back_for_the_base() -> void:
 	check_eq(near.hits_left, 0, "the danger for the base comes first")
 
 
+## An enemy right in line does not hold it up when another one is near the base.
+func test_alone_the_danger_comes_before_an_enemy_in_line() -> void:
+	_open_defender(Vector2i(4, 24), Vector2i(20, 4))
+	_remove_human()
+	var in_line: Tank = add_enemy(Vector2i(20, 16) * HALF, Direction.UP, Tank.EnemyType.ARMORED)
+	in_line.hits_left = 1000
+	var near_base: Tank = add_enemy(Vector2i(8, 22) * HALF, Direction.UP)
+	for tick: int in 900:
+		if near_base.hits_left > 0:
+			_step()
+	check_eq(near_base.hits_left, 0, "the danger is gone")
+	check(in_line.hits_left >= 998, "%d shots at the other one meanwhile" % (1000 - in_line.hits_left))
+
+
 func test_leaves_bonuses_above_its_part() -> void:
 	for row: int in [behavior.home_row - 4, behavior.home_row + 2]:
 		behavior.bonus_patience = 0
@@ -361,6 +375,18 @@ func test_gives_way_to_one_side() -> void:
 				free_after = tick
 				break
 		check(free_after > 0, "the human gets past, offset %d" % offset)
+	# After its first step to the left it is still a little in the way, and there is more room to the right.
+	put("S", 14, 16, 2, 6)
+	put("S", 4, 16, 2, 6)
+	_open_defender(Vector2i(10, 20), Vector2i(10, 18))
+	_post(Vector2i(10, 18))
+	var needed: int = 0
+	for tick: int in 400:
+		_step(TankCommand.new(Direction.UP))
+		if _human.position.y < 19 * HALF:
+			break
+		needed += 1
+	check(needed <= 100, "the human waits for %d ticks" % needed)
 	# A corridor too narrow for both: it must not tremble.
 	put("S", 7, 0, 2, 22)
 	put("S", 12, 0, 2, 22)
