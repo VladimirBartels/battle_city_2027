@@ -11,7 +11,7 @@ var tank: Tank = null
 ## Ticks until a new tank may appear.
 var respawn_left: int = 0
 var score: int = 0
-## The life for `Balance.extra_life_score` is given only once.
+## The life for `Balance.extra_life_score` is given only once in a game.
 var has_extra_life: bool = false
 
 

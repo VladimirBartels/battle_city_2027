@@ -26,7 +26,7 @@ func test_field_and_its_sides_are_visible_at_any_aspect() -> void:
 			points.append(STAND.get_endpoint(corner))
 		var view: GameView = scene.get_node("View")
 		# The game has one player so far, but there is room for two.
-		view.show_simulation(Simulation.new(load(scene.stage_path) as Stage, scene.balance, RandomNumberGenerator.new(), 2))
+		view.show_simulation(Simulation.new(load(scene.campaign.stage_paths[0]) as Stage, scene.balance, RandomNumberGenerator.new(), 2))
 		var reserve: Node = (view.get("_reserve") as Node).get_child(0)
 		var boards: Array[Node3D] = (view.get("_player_boards") as Node).get("_boards")
 		check_eq(boards.size(), 2, "player boards")
@@ -74,7 +74,7 @@ func test_scores_stay_above_the_field() -> void:
 				var point: Vector3 = mesh.global_transform * mesh.get_aabb().get_endpoint(corner)
 				far_edge = minf(far_edge, viewport.get_camera_3d().unproject_position(point).y)
 		for count: int in [1, 2]:
-			hud.refresh(Simulation.new(load(scene.stage_path) as Stage, scene.balance, RandomNumberGenerator.new(), count))
+			hud.refresh(Simulation.new(load(scene.campaign.stage_paths[0]) as Stage, scene.balance, RandomNumberGenerator.new(), count))
 			await tree.process_frame
 			var tags: Rect2 = (hud.get_node("Scores") as Control).get_global_rect()
 			check(tags.end.y <= far_edge, "%d players at %s: the tags end at %s, the stand begins at %s" % [count, size, tags.end.y, far_edge])

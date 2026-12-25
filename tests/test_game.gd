@@ -4,7 +4,7 @@ extends "res://tests/support/main_test.gd"
 const CoreTest: GDScript = preload("res://tests/support/core_test.gd")
 
 
-func test_play_lose_and_restart() -> void:
+func test_play_lose_and_start_again() -> void:
 	await _open()
 	var view: GameView = main.get_node("View")
 	# Until the models of the warm-up are gone.
@@ -34,8 +34,8 @@ func test_play_lose_and_restart() -> void:
 	check(first.field.cells != origin_cells, "brick destroyed")
 	check(outcome.visible, "defeat text is visible")
 
-	_press(KEY_R, true)
-	_press(KEY_R, false)
+	await _tap(KEY_R)
+	_skip_opening()
 	await _wait_ticks(3)
 	check(main.simulation != first, "a new game started")
 	check(main.battle_seed != first_seed, "with a new seed")
@@ -47,7 +47,7 @@ func test_play_lose_and_restart() -> void:
 	await _close()
 
 
-func test_battle_runs_and_restarts() -> void:
+func test_battle_runs_and_starts_again() -> void:
 	await _open(false)
 	await _wait_ticks(5)
 	var first: Simulation = main.simulation
@@ -68,16 +68,16 @@ func test_battle_runs_and_restarts() -> void:
 	first.field.base_alive = false
 	await _wait_ticks(2)
 	check_eq(first.state, Simulation.State.GAME_OVER, "defeat")
-	_press(KEY_R, true)
-	_press(KEY_R, false)
+	await _tap(KEY_R)
+	_skip_opening()
 	await _wait_ticks(3)
 	check(main.simulation != first, "a new battle")
 	check_eq(main.simulation.players[0].lives, 3, "all lives are back")
 	check_eq(main.simulation.enemies_left(), 20, "all enemies are back")
 	check_eq([main.simulation.players[0].score, main.simulation.freeze_left], [0, 0], "no score, no clock")
-	check_eq(_scores(), ["0"], "score after the restart")
+	check_eq(_scores(), ["0"], "score of a new game")
 	check_eq(main.simulation.state, Simulation.State.PLAYING, "in progress")
-	_check_battle(3, 20, "after the restart")
+	_check_battle(3, 20, "in a new game")
 	await _close()
 
 
@@ -100,10 +100,8 @@ func test_sound_can_be_switched_off() -> void:
 	check(audio.is_muted, "holding the key changes nothing")
 	_press(KEY_M, false)
 	var first: Simulation = main.simulation
-	_press(KEY_R, true)
-	_press(KEY_R, false)
-	await _wait_for_input()
-	check(main.simulation != first and audio.is_muted, "a restart keeps it off")
+	main.call("_start_game")
+	check(main.simulation != first and audio.is_muted, "a new game keeps it off")
 	await _close()
 	await _open()
 	audio = main.get_node("Audio")
@@ -127,8 +125,8 @@ func test_battle_is_heard() -> void:
 	for tick: int in 100:
 		main.call("_physics_process", 0.0)
 	check_eq(music.stream, audio.sounds.defeat, "defeat")
-	main.call("_start")
-	check_eq(music.stream, audio.sounds.stage_start, "the intro after a restart")
+	main.call("_start_game")
+	check_eq(music.stream, audio.sounds.stage_start, "the intro of a new game")
 	await _close()
 
 
@@ -137,9 +135,10 @@ func test_battle_repeats_from_its_seed() -> void:
 	main.set_physics_process(false)
 	# The first enemy brings a bonus, so chance for bonuses matters from the start.
 	main.balance.flashing_enemies = [1]
-	main.call("_start")
+	main.call("_start_game")
+	_skip_opening()
 	var again: Simulation = Simulation.new(
-		load(main.stage_path) as Stage, main.balance, CoreTest.make_generator(main.battle_seed + 1)
+		load(main.campaign.stage_paths[0]) as Stage, main.balance, CoreTest.make_generator(main.battle_seed + 1)
 	)
 	var commands: BattleCommands = BattleCommands.new(
 		again, [KeyboardSource.new()] as Array[CommandSource], main.balance.enemy_behavior,

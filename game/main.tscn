@@ -5,17 +5,19 @@
 [ext_resource type="Script" path="res://game/view/game_view.gd" id="view_script"]
 [ext_resource type="Resource" path="res://game/assets/themes/diorama/diorama.tres" id="theme"]
 [ext_resource type="Resource" path="res://game/data/balance.tres" id="balance"]
+[ext_resource type="Resource" path="res://game/data/campaign.tres" id="campaign"]
 [ext_resource type="PackedScene" path="res://game/ui/hud.tscn" id="hud"]
 [ext_resource type="PackedScene" path="res://game/ui/main_menu.tscn" id="main_menu"]
 [ext_resource type="PackedScene" path="res://game/ui/pause_menu.tscn" id="pause_menu"]
 [ext_resource type="PackedScene" path="res://game/ui/outcome.tscn" id="outcome"]
+[ext_resource type="PackedScene" path="res://game/ui/opening.tscn" id="opening"]
 [ext_resource type="PackedScene" path="res://game/ui/notice.tscn" id="notice"]
 [ext_resource type="Script" path="res://game/audio/game_audio.gd" id="audio_script"]
 [ext_resource type="Resource" path="res://game/assets/audio/sound_set.tres" id="sounds"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("main_script")
-stage_path = "res://game/data/stages/stage_01.tres"
+campaign = ExtResource("campaign")
 balance = ExtResource("balance")
 
 [node name="Camera" type="Camera3D" parent="."]
@@ -38,5 +40,7 @@ sounds = ExtResource("sounds")
 [node name="PauseMenu" parent="." instance=ExtResource("pause_menu")]
 
 [node name="Outcome" parent="." instance=ExtResource("outcome")]
+
+[node name="Opening" parent="." instance=ExtResource("opening")]
 
 [node name="Notice" parent="." instance=ExtResource("notice")]

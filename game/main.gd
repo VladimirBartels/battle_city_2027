@@ -1,10 +1,10 @@
 extends Node3D
 ## Connects command sources, the simulation, the view, the sound and the windows.
 
-enum State { MENU, BATTLE, PAUSE, OUTCOME }
+enum State { MENU, OPENING, BATTLE, PAUSE, OUTCOME }
 
 const PAUSE_KEYS: Array[Key] = [KEY_ESCAPE, KEY_P]
-const RESTART_KEY: Key = KEY_R
+const NEW_GAME_KEY: Key = KEY_R
 const MUTE_KEY: Key = KEY_M
 ## Menus are used with the same keys as the tank. Added to the arrows by physical position, like in `KeyboardSource`.
 const MENU_KEYS: Dictionary[StringName, Key] = {
@@ -14,19 +14,27 @@ const MENU_KEYS: Dictionary[StringName, Key] = {
 const FOCUS_CLICK_MSEC: int = 200
 ## Enough for the audio thread to let go of stopped sounds.
 const EXIT_DELAY_MSEC: int = 100
+## How long the name of a stage is shown before its battle.
+const OPENING_SECONDS: float = 2.0
 
-@export_file("*.tres") var stage_path: String
+@export var campaign: Campaign
 @export var balance: Balance
 ## Tests put their own file here.
 @export var settings_path: String = GameSettings.DEFAULT_PATH
 
 var state: State = State.MENU
-## In the menu a battlefield without tanks that never ticks.
+## In the menu the first battlefield without tanks, which never ticks.
 var simulation: Simulation
 ## New for every battle. The same seed and input give the same battle.
 var battle_seed: int
 
-var _stage: Stage
+## All stages of the campaign, loaded at the start.
+var _stages: Array[Stage] = []
+## Of the battle in progress, in `_stages`.
+var _stage_index: int = 0
+## Ticks until the battle begins.
+var _opening_left: int = 0
+var _has_focus: bool = true
 var _settings: GameSettings
 var _keyboard: KeyboardSource = KeyboardSource.new()
 ## One source per player, in spawn point order.
@@ -42,6 +50,7 @@ var _focus_msec: int = -FOCUS_CLICK_MSEC
 @onready var _main_menu: MainMenu = $MainMenu
 @onready var _pause_menu: PauseMenu = $PauseMenu
 @onready var _outcome: Outcome = $Outcome
+@onready var _opening: Opening = $Opening
 @onready var _notice: Notice = $Notice
 
 
@@ -51,19 +60,17 @@ func _ready() -> void:
 	_settings = GameSettings.new(settings_path)
 	_settings.changed.connect(_apply_volumes)
 	_apply_volumes()
-	var loader: StageLoader = StageLoader.new()
-	_stage = loader.load_stage(stage_path)
-	if _stage == null:
-		push_error("Stage %s rejected: %s" % [stage_path, "; ".join(loader.problems)])
+	if not _load_stages():
 		set_physics_process(false)
 		return
-	_main_menu.play_chosen.connect(_start)
+	_main_menu.play_chosen.connect(_start_game)
 	_main_menu.quit_chosen.connect(get_tree().quit)
 	_hud.pause_chosen.connect(_pause)
 	_pause_menu.continue_chosen.connect(_resume)
-	_pause_menu.restart_chosen.connect(_start)
+	_pause_menu.new_game_chosen.connect(_start_game)
 	_pause_menu.main_menu_chosen.connect(_show_menu)
-	_outcome.play_again_chosen.connect(_start)
+	_outcome.next_stage_chosen.connect(_start_next_stage)
+	_outcome.play_again_chosen.connect(_start_game)
 	_outcome.main_menu_chosen.connect(_show_menu)
 	_show_menu()
 
@@ -77,9 +84,13 @@ func _exit_tree() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_has_focus = false
+		_update_clock()
 		if state == State.BATTLE:
 			_pause()
 	elif what == NOTIFICATION_WM_WINDOW_FOCUS_IN or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_has_focus = true
+		_update_clock()
 		_focus_msec = Time.get_ticks_msec()
 
 
@@ -110,8 +121,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key == MUTE_KEY:
 		_audio.is_muted = not _audio.is_muted
 		_notice.show_text("Sound off" if _audio.is_muted else "Sound on")
-	elif key == RESTART_KEY and (state == State.BATTLE or state == State.OUTCOME):
-		_start()
+	elif key == NEW_GAME_KEY and state == State.OUTCOME and not _has_next_stage():
+		_start_game()
 	elif PAUSE_KEYS.has(key):
 		if state == State.BATTLE:
 			_pause()
@@ -121,6 +132,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # After the outcome the ticks go on for the effects and the music that are still due.
 func _physics_process(_delta: float) -> void:
+	if state == State.OPENING and _has_focus:
+		_opening_left -= 1
+		if _opening_left <= 0:
+			_enter(State.BATTLE)
+		return
 	if state != State.BATTLE and state != State.OUTCOME:
 		return
 	simulation.tick(_commands.next_commands())
@@ -129,39 +145,56 @@ func _physics_process(_delta: float) -> void:
 	_hud.refresh(simulation)
 	if state == State.BATTLE and simulation.state != Simulation.State.PLAYING:
 		_enter(State.OUTCOME)
-		_outcome.open(simulation)
+		_outcome.open(simulation, _stage_index + 1, _has_next_stage())
 
 
 func _show_menu() -> void:
 	_enter(State.MENU)
 	# Without players there are no tanks, and without ticks no enemies.
-	simulation = Simulation.new(_stage, balance, RandomNumberGenerator.new(), 0)
+	simulation = Simulation.new(_stages[0], balance, RandomNumberGenerator.new(), 0)
 	_view.show_simulation(simulation)
 	_audio.show_menu()
 	_hud.refresh(simulation)
 	_main_menu.open(_settings)
 
 
-func _start() -> void:
-	_enter(State.BATTLE)
+func _start_game() -> void:
+	_open_stage(0, [])
+
+
+func _start_next_stage() -> void:
+	_open_stage(_stage_index + 1, simulation.progress())
+
+
+# The new battle is complete, but its ticks begin only after the opening.
+func _open_stage(index: int, carried: Array[PlayerProgress]) -> void:
+	_stage_index = index
+	_opening_left = roundi(OPENING_SECONDS * Engine.physics_ticks_per_second)
+	_enter(State.OPENING)
 	var generator: RandomNumberGenerator = RandomNumberGenerator.new()
 	generator.randomize()
 	battle_seed = generator.seed
 	var bonus_generator: RandomNumberGenerator = RandomNumberGenerator.new()
 	bonus_generator.seed = battle_seed + 1
-	simulation = Simulation.new(_stage, balance, bonus_generator, _sources.size())
+	simulation = Simulation.new(_stages[index], balance, bonus_generator, _sources.size(), carried)
 	_commands = BattleCommands.new(simulation, _sources, balance.enemy_behavior, generator)
 	_view.show_simulation(simulation)
 	var sound_generator: RandomNumberGenerator = RandomNumberGenerator.new()
 	sound_generator.seed = battle_seed + 2
 	_audio.show_simulation(simulation, sound_generator)
 	_hud.refresh(simulation)
+	_opening.open(index + 1)
+
+
+# After a victory, unless it was the last stage.
+func _has_next_stage() -> bool:
+	return simulation.state == Simulation.State.WON and _stage_index + 1 < _stages.size()
 
 
 func _pause() -> void:
 	_enter(State.PAUSE)
 	_audio.pause()
-	_pause_menu.open(_settings)
+	_pause_menu.open(_settings, _stage_index + 1)
 
 
 func _resume() -> void:
@@ -174,12 +207,31 @@ func _enter(new_state: State) -> void:
 	state = new_state
 	_keyboard.release_all()
 	_fresh_keys.clear()
-	# Stops animations and the `TIME` of shaders. Ticks do not depend on it, `_physics_process` skips them.
-	Engine.time_scale = 0.0 if state == State.PAUSE else 1.0
+	_update_clock()
 	_hud.visible = state != State.MENU
 	_hud.can_pause = state == State.BATTLE
-	for window: Control in [_main_menu, _pause_menu, _outcome]:
+	for window: Control in [_main_menu, _pause_menu, _outcome, _opening]:
 		window.hide()
+
+
+# Stops animations and the `TIME` of shaders. Ticks do not depend on it, `_physics_process` skips them.
+func _update_clock() -> void:
+	var is_waiting: bool = state == State.PAUSE or (state == State.OPENING and not _has_focus)
+	Engine.time_scale = 0.0 if is_waiting else 1.0
+
+
+# All at once, so that a broken stage is found before the game and not in the middle of it.
+func _load_stages() -> bool:
+	var loader: StageLoader = StageLoader.new()
+	for path: String in campaign.stage_paths:
+		var stage: Stage = loader.load_stage(path)
+		if stage == null:
+			push_error("Stage %s rejected: %s" % [path, "; ".join(loader.problems)])
+			return false
+		_stages.append(stage)
+	if _stages.is_empty():
+		push_error("The campaign has no stages")
+	return not _stages.is_empty()
 
 
 func _apply_volumes() -> void:

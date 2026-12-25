@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://game/ui/pause_menu.gd" id="script"]
+[ext_resource type="Script" path="res://game/ui/confirm_button.gd" id="confirm"]
 [ext_resource type="Theme" path="res://game/assets/ui/diorama_ui.tres" id="theme"]
 [ext_resource type="PackedScene" path="res://game/ui/volume_sliders.tscn" id="volumes"]
 
@@ -46,14 +47,20 @@ theme_type_variation = &"HeadingLabel"
 text = "Pause"
 horizontal_alignment = 1
 
+[node name="Stage" type="Label" parent="Center/Plate/Items"]
+layout_mode = 2
+text = "Stage 1"
+horizontal_alignment = 1
+
 [node name="Continue" type="Button" parent="Center/Plate/Items"]
 layout_mode = 2
 theme_type_variation = &"PlayButton"
 text = "Continue"
 
-[node name="Restart" type="Button" parent="Center/Plate/Items"]
+[node name="NewGame" type="Button" parent="Center/Plate/Items"]
 layout_mode = 2
-text = "Restart"
+text = "New game"
+script = ExtResource("confirm")
 
 [node name="Volumes" parent="Center/Plate/Items" instance=ExtResource("volumes")]
 layout_mode = 2
@@ -61,3 +68,4 @@ layout_mode = 2
 [node name="MainMenu" type="Button" parent="Center/Plate/Items"]
 layout_mode = 2
 text = "Main menu"
+script = ExtResource("confirm")

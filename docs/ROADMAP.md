@@ -19,18 +19,31 @@
   - Right: 20 small models of the enemy tanks, each disappears when its tank is destroyed
   - Left: a board for each player with the tank, lives and rank
   - Above: a tag with the score of each player
-- [ ] **8. Campaign of 10 stages**
+- [x] **8. Campaign of 10 stages**
   - 10 original stages with growing difficulty, the present one is the first; every stage has its own list of 20 enemies
   - After a victory: outcome with "Next stage", a short "Stage N" screen, the next battle. Score, lives and stars are kept
-  - After a defeat the game starts again from the first stage, with 3 lives and no points. There is no choice of a stage and no saved progress
+  - After a defeat, by lives or by the base, the game starts again from the first stage, with 3 lives and no points. There is no choice of a stage and no saved progress
   - After the last stage: a final screen with the total score
-- [ ] **9. Second player, played by the computer**
+- [ ] **9. Required changes**, wanted by the user after playing the campaign
+  - Music of its own for the victory of the whole game, after the last stage
+  - A hit by an enemy costs the player's tank a star instead of the tank. Only a tank without stars is destroyed
+  - All enemies in one range of grays, from light to dark. The types then have to differ clearly in shape, also in the small enemy reserve, and the damage of the armored tank needs a sign other than its color
+  - Enemies react to bonuses. What exactly they do is still to be decided with the user
+- [ ] **10. Second player, played by the computer**
   - Choice in the menu: "1 player" or "With computer". A second human can be added there later
   - The partner has a tank of another color, 3 lives and a score of its own. It protects the base, hunts enemies, takes bonuses and avoids shooting at the player and the base
   - Up to 6 enemies on the field at once instead of 4
   - A bullet that hits an ally does no harm but stops the ally for a short time
   - Defeat when the base is destroyed or both have no lives left. If only the human is out, the partner goes on alone
-- [ ] **Later**: second human player, visual theme D (realistic), iOS
+- [ ] **Later**: second human player, visual theme D (realistic)
+
+## Optional
+Wanted by the user, without a date or a fixed order. Each one is decided separately before it starts.
+
+- [ ] **iOS version**: touch controls, safe areas, icon, export preset. Needs Xcode and the iOS export templates
+- [ ] **Test on an iPhone**: speed, heat and battery, sound, readability on the small screen, touch controls. Needs the iOS version. A free Apple account is enough for the user's own device
+- [ ] **App Store for macOS and iOS**: needs a paid Apple Developer account, a public name of its own (open question 1), signing and sandbox, store texts and pictures, privacy details, and a check of Apple's rules. For iOS the test on an iPhone comes first
+- [ ] **Network game**: two players on different devices. The simulation is a good base: it is deterministic, uses integers and takes only commands. To decide: same network or internet, a server or a direct connection, what happens on a delay or a lost connection. Comes after the second player
 
 Assets for stages 4 and 5 can be created in parallel with stage 3. The developer connects them to the game as a separate task after stage 3.
 

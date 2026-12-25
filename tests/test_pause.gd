@@ -34,7 +34,7 @@ func test_pause_changes_nothing() -> void:
 
 
 ## A pause while the model of a destroyed enemy shrinks in the reserve, then the ways out of it.
-func test_reserve_in_pause_restart_and_menu() -> void:
+func test_reserve_in_pause_new_game_and_menu() -> void:
 	await _open(false)
 	await _wait_ticks(5)
 	main.simulation.tanks.remove_at(1)
@@ -47,8 +47,10 @@ func test_reserve_in_pause_restart_and_menu() -> void:
 	await _tap(KEY_P)
 	await _wait_ticks(60)
 	check_eq(_reserve_models(), range(1, Stage.ENEMY_COUNT), "gone after the pause")
-	await _tap(KEY_R)
-	check_eq(_reserve_models().size(), Stage.ENEMY_COUNT, "all are back after a restart")
+	main.call("_start_game")
+	check_eq(_reserve_models().size(), Stage.ENEMY_COUNT, "all are back in a new game")
+	_skip_opening()
+	await _wait_ticks(3)
 	main.simulation.tanks = main.simulation.tanks.filter(func(tank: Tank) -> bool: return tank.team == Tank.Team.PLAYER)
 	await _wait_ticks(3)
 	main.call("_pause")
@@ -76,7 +78,7 @@ func test_battle_with_pauses_is_the_same() -> void:
 	await _open(false)
 	main.set_physics_process(false)
 	var again: Simulation = Simulation.new(
-		load(main.stage_path) as Stage, main.balance, CoreTest.make_generator(main.battle_seed + 1)
+		load(main.campaign.stage_paths[0]) as Stage, main.balance, CoreTest.make_generator(main.battle_seed + 1)
 	)
 	var commands: BattleCommands = BattleCommands.new(
 		again, [KeyboardSource.new()] as Array[CommandSource], main.balance.enemy_behavior,

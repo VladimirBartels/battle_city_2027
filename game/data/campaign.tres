@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Campaign" format=3]
+
+[ext_resource type="Script" path="res://game/core/campaign.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+stage_paths = Array[String]([
+"res://game/data/stages/stage_01.tres",
+"res://game/data/stages/stage_02.tres",
+"res://game/data/stages/stage_03.tres",
+"res://game/data/stages/stage_04.tres",
+"res://game/data/stages/stage_05.tres",
+"res://game/data/stages/stage_06.tres",
+"res://game/data/stages/stage_07.tres",
+"res://game/data/stages/stage_08.tres",
+"res://game/data/stages/stage_09.tres",
+"res://game/data/stages/stage_10.tres"
+])

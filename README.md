@@ -1,6 +1,6 @@
 # Battle City 2027
 
-A 3D game based on the mechanics of classic tank arcades. Godot 4, GDScript. A complete battle on one map is playable, with bonuses and score, the "Diorama" models and effects, and sound. There is no music during the battle, only at its start and end.
+A 3D game based on the mechanics of classic tank arcades. Godot 4, GDScript. A campaign of 10 stages is playable from the first to the last, with bonuses and score, the "Diorama" models and effects, and sound. There is no music during the battle, only at its start and end.
 
 ## Running the game
 You need Godot 4.8. From the project root:
@@ -19,7 +19,7 @@ The result is `build/macos/Battle City 2027.app`, which opens by double click on
 The app has only an ad-hoc signature: there is no Apple developer certificate behind it, and Apple has not notarized it. On another Mac, macOS (Gatekeeper) blocks a downloaded copy when it is opened. To play there, build the app from source on that Mac.
 
 ## How to play
-Destroy all 20 enemy tanks to win. You lose if the base is destroyed, even by your own bullet, or if you run out of your 3 lives. Up to 4 enemies are on the field at once:
+Destroy all 20 enemy tanks to win the stage. The next one follows, and you keep your score, your lives and the stars of your tank. After a defeat the game starts again from stage 1. You lose if the base is destroyed, even by your own bullet, or if you run out of your 3 lives. Up to 4 enemies are on the field at once:
 
 - light gray: basic
 - teal: fast
@@ -35,9 +35,9 @@ Enemies number 4, 11 and 18 flash ivory and petrol, a dark blue-green. The first
 - tank: an extra life
 - helmet: 10 seconds of protection
 
-Score: 100, 200, 300 and 400 points for the enemies in the order of the list above, 500 for every bonus, and an extra life at 20,000. The score starts from zero in every battle.
+Score: 100, 200, 300 and 400 points for the enemies in the order of the list above, 500 for every bonus, and an extra life at 20,000, once per game. The score starts from zero in every game.
 
-Controls: arrow keys or WASD to move, Space to shoot, `R` to restart, `M` to switch the sound off and on.
+Controls: arrow keys or WASD to move, Space to shoot, `Esc` or `P` to pause, `R` for a new game after a defeat or after the last stage, `M` to switch the sound off and on.
 
 ## Documents
 
