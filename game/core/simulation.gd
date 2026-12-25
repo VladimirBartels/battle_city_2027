@@ -15,10 +15,14 @@ var enemy_order: Array[Tank.EnemyType] = []
 var bonus: Bonus = null
 ## Ticks during which the enemies stand still.
 var freeze_left: int = 0
+## Ticks during which the players stand still.
+var players_freeze_left: int = 0
 ## Half tiles of the wall around the base.
 var wall: Array[Vector2i] = []
-## Ticks during which the wall is made of steel.
+## Ticks during which the wall is made of steel. At most one of the two is running.
 var steel_wall_left: int = 0
+## Ticks during which the wall is gone.
+var open_wall_left: int = 0
 var state: State = State.PLAYING
 ## Events of the last tick, or the start events before the first tick.
 var events: Array[GameEvent] = []
@@ -30,8 +34,12 @@ var _generator: RandomNumberGenerator
 var _next_tank_id: int = 0
 var _next_bullet_id: int = 0
 var _next_bonus_id: int = 0
-## How many enemies have arrived so far, also the index of the next one in `enemy_order`.
-var _arrived_enemies: int = 0
+## Enemies yet to arrive, as indices in `enemy_order`. Those that come back after a tank bonus are at the end.
+var _waiting: Array[int] = []
+## Enemies destroyed so far, the last one at the end. A tank bonus takes it away again.
+var _destroyed: Array[int] = []
+## Indices of the enemies that have yet to arrive flashing. An enemy does so only once.
+var _flashing: Array[int] = []
 ## Ticks until the next enemy may arrive.
 var _arrival_left: int = 0
 ## Index of the enemy spawn point whose turn it is.
@@ -51,6 +59,9 @@ func _init(
 	field = Field.new(stage)
 	wall = stage.find_wall()
 	enemy_order = stage.enemy_types()
+	_waiting.assign(range(enemy_order.size()))
+	for number: int in balance.flashing_enemies:
+		_flashing.append(number - 1)
 	_emit(GameEvent.Type.STAGE_STARTED)
 	for index: int in player_count:
 		var player: Player = Player.new(stage.player_spawns[index] * Field.HALF_TILE, balance.start_lives)
@@ -65,7 +76,7 @@ func _init(
 			_spawn_player_tank(player, stars)
 
 
-## What the players take to the next stage, in their order. Stars are lost with the tank.
+## What the players take to the next stage, in their order. Without a tank there are no stars.
 func progress() -> Array[PlayerProgress]:
 	var result: Array[PlayerProgress] = []
 	for player: Player in players:
@@ -80,19 +91,19 @@ func add_enemy(type: Tank.EnemyType, position: Vector2i, direction: int = Direct
 	var tank: Tank = _add_tank(Tank.Team.ENEMY, position, direction, stats.speed)
 	tank.enemy_type = type
 	tank.hits_left = stats.hits
+	tank.stars = stats.stars
 	_emit_for(GameEvent.Type.TANK_SPAWNED, tank)
 	return tank
 
 
 ## Enemies still to be destroyed: on the field and yet to arrive.
 func enemies_left() -> int:
-	return enemy_order.size() - _arrived_enemies + _count_enemies()
+	return _waiting.size() + _count_enemies()
 
 
 ## The same as indices in `enemy_order`, not sorted. An enemy added outside of the order has none.
 func remaining_order() -> Array[int]:
-	var indices: Array[int] = []
-	indices.assign(range(_arrived_enemies, enemy_order.size()))
+	var indices: Array[int] = _waiting.duplicate()
 	for tank: Tank in tanks:
 		if tank.order_index >= 0:
 			indices.append(tank.order_index)
@@ -101,7 +112,14 @@ func remaining_order() -> Array[int]:
 
 ## A frozen tank keeps its place and direction and ignores commands.
 func is_frozen(tank: Tank) -> bool:
-	return freeze_left > 0 and tank.team == Tank.Team.ENEMY
+	return (freeze_left if tank.team == Tank.Team.ENEMY else players_freeze_left) > 0
+
+
+## The part of the wall that can be built now. Half tiles touched by a tank stay as they are.
+func free_wall() -> Array[Vector2i]:
+	return wall.filter(func(place: Vector2i) -> bool:
+		var area: Rect2i = Rect2i(place * Field.HALF_TILE, Vector2i.ONE * Field.HALF_TILE)
+		return not tanks.any(func(tank: Tank) -> bool: return tank.rect().intersects(area)))
 
 
 ## Commands by `Tank.id`. A tank without a command stands still. Nothing changes after the outcome.
@@ -148,7 +166,11 @@ func _fire(tank: Tank) -> void:
 	for bullet: Bullet in bullets:
 		if bullet.owner_id == tank.id:
 			in_flight += 1
-	var limit: int = stats.bullet_limit if is_enemy else _balance.bullet_limit[tank.stars]
+	# An enemy that has taken a star shoots like a player with its star level, but never worse than its type.
+	var has_level: bool = not is_enemy or tank.is_improved
+	var limit: int = _balance.bullet_limit[tank.stars] if has_level else 0
+	if is_enemy:
+		limit = maxi(limit, stats.bullet_limit)
 	if in_flight >= limit or (in_flight > 0 and tank.shot_pause_left > 0):
 		return
 	# Set even with a limit of one: a star may raise it before the next shot.
@@ -161,9 +183,13 @@ func _fire(tank: Tank) -> void:
 	bullet.player = _player_of(tank)
 	bullet.position = tank.muzzle()
 	bullet.direction = tank.direction
-	bullet.speed = stats.bullet_speed if is_enemy else _balance.bullet_speed[tank.stars]
-	bullet.brick_depth = stats.brick_depth if is_enemy else _balance.brick_depth[tank.stars]
-	bullet.pierces_steel = not is_enemy and _balance.pierces_steel[tank.stars]
+	if has_level:
+		bullet.speed = _balance.bullet_speed[tank.stars]
+		bullet.brick_depth = _balance.brick_depth[tank.stars]
+		bullet.pierces_steel = _balance.pierces_steel[tank.stars]
+	if is_enemy:
+		bullet.speed = maxi(bullet.speed, stats.bullet_speed)
+		bullet.brick_depth = maxi(bullet.brick_depth, stats.brick_depth)
 	bullets.append(bullet)
 	_emit_for(GameEvent.Type.SHOT_FIRED, tank).position = bullet.position
 
@@ -201,7 +227,11 @@ func _damage(tank: Tank, shooter: Player) -> bool:
 		return false
 	var was_flashing: bool = tank.is_flashing
 	tank.is_flashing = false
-	tank.hits_left -= 1
+	# The stars of a player go before the tank does.
+	if tank.team == Tank.Team.PLAYER and tank.stars > 0:
+		tank.stars -= 1
+	else:
+		tank.hits_left -= 1
 	if tank.hits_left > 0:
 		_emit_for(GameEvent.Type.TANK_HIT, tank)
 	else:
@@ -212,6 +242,8 @@ func _damage(tank: Tank, shooter: Player) -> bool:
 # Without a `shooter` nobody gets the points.
 func _destroy(tank: Tank, shooter: Player = null) -> void:
 	tanks.erase(tank)
+	if tank.order_index >= 0:
+		_destroyed.append(tank.order_index)
 	var event: GameEvent = _emit_for(GameEvent.Type.TANK_DESTROYED, tank)
 	var player: Player = _player_of(tank)
 	if player != null:
@@ -244,7 +276,11 @@ func _spawn_bonus() -> void:
 	for player: Player in players:
 		if player.lives > 0:
 			starts.append(player.spawn)
-	var places: Array[Vector2i] = Bonus.find_places(field, starts)
+	# An enemy must not get it without moving.
+	var places: Array[Vector2i] = Bonus.find_places(field, starts).filter(func(place: Vector2i) -> bool:
+		var area: Rect2i = Rect2i(place, Vector2i.ONE * Field.TILE)
+		return not tanks.any(func(tank: Tank) -> bool:
+			return tank.team == Tank.Team.ENEMY and tank.rect().intersects(area)))
 	if places.is_empty():
 		return
 	var type: Bonus.Type = _generator.randi_range(0, Bonus.Type.size() - 1) as Bonus.Type
@@ -259,13 +295,14 @@ func _count_down() -> void:
 		tank.protection_left = maxi(0, tank.protection_left - 1)
 		tank.shot_pause_left = maxi(0, tank.shot_pause_left - 1)
 	freeze_left = maxi(0, freeze_left - 1)
-	if steel_wall_left > 0:
-		steel_wall_left -= 1
-		if steel_wall_left == 0:
-			_build_wall(Field.Terrain.BRICK)
+	players_freeze_left = maxi(0, players_freeze_left - 1)
+	if steel_wall_left == 1 or open_wall_left == 1:
+		_build_wall(Field.Terrain.BRICK)
+	steel_wall_left = maxi(0, steel_wall_left - 1)
+	open_wall_left = maxi(0, open_wall_left - 1)
 
 
-# If several players touch the bonus in one tick, the first in `players` gets it.
+# If several tanks touch the bonus in one tick, players come before enemies, and then the first in the list gets it.
 func _take_bonus() -> void:
 	for player: Player in players:
 		if bonus != null and player.tank != null and player.tank.rect().intersects(bonus.rect()):
@@ -276,6 +313,15 @@ func _take_bonus() -> void:
 			bonus = null
 			_add_score(player, event.points)
 			_apply_bonus(event.bonus.type, player)
+	for tank: Tank in tanks:
+		if bonus != null and tank.team == Tank.Team.ENEMY and not is_frozen(tank) and tank.rect().intersects(bonus.rect()):
+			var event: GameEvent = _emit_for(GameEvent.Type.BONUS_TAKEN, tank)
+			event.position = bonus.center()
+			event.bonus = bonus
+			bonus = null
+			_apply_enemy_bonus(event.bonus.type, tank)
+			# The list may have changed.
+			return
 
 
 func _apply_bonus(type: Bonus.Type, player: Player) -> void:
@@ -284,12 +330,13 @@ func _apply_bonus(type: Bonus.Type, player: Player) -> void:
 			player.tank.stars = mini(player.tank.stars + 1, Tank.MAX_STARS)
 		Bonus.Type.GRENADE:
 			for tank: Tank in tanks.duplicate():
-				if tank.team == Tank.Team.ENEMY:
+				if tank.team == Tank.Team.ENEMY and tank.protection_left == 0:
 					_destroy(tank)
 		Bonus.Type.CLOCK:
 			freeze_left = _balance.clock_time
 		Bonus.Type.SHOVEL:
 			steel_wall_left = _balance.shovel_time
+			open_wall_left = 0
 			_build_wall(Field.Terrain.STEEL)
 		Bonus.Type.TANK:
 			_add_life(player)
@@ -297,12 +344,32 @@ func _apply_bonus(type: Bonus.Type, player: Player) -> void:
 			player.tank.protection_left = maxi(player.tank.protection_left, _balance.helmet_time)
 
 
-# Half tiles touched by a tank stay as they are.
+func _apply_enemy_bonus(type: Bonus.Type, enemy: Tank) -> void:
+	match type:
+		Bonus.Type.STAR:
+			enemy.stars = mini(enemy.stars + 1, Tank.MAX_STARS)
+			enemy.is_improved = true
+		Bonus.Type.GRENADE:
+			for player: Player in players:
+				if player.tank != null:
+					_damage(player.tank, null)
+		Bonus.Type.CLOCK:
+			players_freeze_left = _balance.players_clock_time
+		Bonus.Type.SHOVEL:
+			open_wall_left = _balance.open_wall_time
+			steel_wall_left = 0
+			for place: Vector2i in wall:
+				field.fill(place, Field.Terrain.EMPTY)
+		Bonus.Type.TANK:
+			if not _destroyed.is_empty():
+				_waiting.append(_destroyed.pop_back())
+		Bonus.Type.HELMET:
+			enemy.protection_left = maxi(enemy.protection_left, _balance.enemy_helmet_time)
+
+
 func _build_wall(terrain: Field.Terrain) -> void:
-	for place: Vector2i in wall:
-		var area: Rect2i = Rect2i(place * Field.HALF_TILE, Vector2i.ONE * Field.HALF_TILE)
-		if not tanks.any(func(tank: Tank) -> bool: return tank.rect().intersects(area)):
-			field.fill(place, terrain)
+	for place: Vector2i in free_wall():
+		field.fill(place, terrain)
 
 
 func _respawn_players() -> void:
@@ -319,17 +386,18 @@ func _respawn_players() -> void:
 # A flashing enemy removes `old_bonus`, but not a bonus created in this tick.
 func _bring_enemy(old_bonus: Bonus) -> void:
 	_arrival_left = maxi(0, _arrival_left - 1)
-	if _arrival_left > 0 or _arrived_enemies == enemy_order.size() or _count_enemies() >= _balance.enemy_limit:
+	if _arrival_left > 0 or _waiting.is_empty() or _count_enemies() >= _balance.enemy_limit:
 		return
 	var count: int = _stage.enemy_spawns.size()
 	for step: int in count:
 		var index: int = (_next_enemy_spawn + step) % count
 		var place: Vector2i = _stage.enemy_spawns[index] * Field.HALF_TILE
 		if not TankMotion.is_taken(place, tanks):
-			var enemy: Tank = add_enemy(enemy_order[_arrived_enemies], place)
-			enemy.order_index = _arrived_enemies
-			_arrived_enemies += 1
-			if _balance.flashing_enemies.has(_arrived_enemies):
+			var order_index: int = _waiting.pop_front()
+			var enemy: Tank = add_enemy(enemy_order[order_index], place)
+			enemy.order_index = order_index
+			if _flashing.has(order_index):
+				_flashing.erase(order_index)
 				enemy.is_flashing = true
 				if bonus == old_bonus:
 					bonus = null

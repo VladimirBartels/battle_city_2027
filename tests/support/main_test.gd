@@ -25,6 +25,11 @@ func _open(peaceful: bool = true, in_menu: bool = false, keep_settings: bool = f
 	await tree.physics_frame
 
 
+## The main menu accepts clicks at once.
+func _accept_clicks() -> void:
+	main.set("_no_clicks_until_msec", 0)
+
+
 ## The battle begins at once.
 func _skip_opening() -> void:
 	check_eq(main.state, Main.State.OPENING, "an opening to skip")
@@ -33,7 +38,7 @@ func _skip_opening() -> void:
 
 ## The last enemy is gone in the next tick.
 func _win() -> void:
-	main.simulation.set("_arrived_enemies", Stage.ENEMY_COUNT)
+	(main.simulation.get("_waiting") as Array).clear()
 	main.simulation.tanks = main.simulation.tanks.filter(func(tank: Tank) -> bool: return tank.team == Tank.Team.PLAYER)
 
 
@@ -89,6 +94,14 @@ func _mouse(control: Control, pressed: bool) -> void:
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.position = _center(control)
 	event.global_position = event.position
+	event.pressed = pressed
+	Input.parse_input_event(event)
+	await _wait_for_input()
+
+
+func _touch(control: Control, pressed: bool) -> void:
+	var event: InputEventScreenTouch = InputEventScreenTouch.new()
+	event.position = _center(control)
 	event.pressed = pressed
 	Input.parse_input_event(event)
 	await _wait_for_input()

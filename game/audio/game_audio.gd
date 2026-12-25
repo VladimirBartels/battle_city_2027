@@ -10,7 +10,8 @@ const LIFE_DELAY: float = 0.35
 ## A grenade destroys all enemies in one tick. Two explosions stand for all of them.
 const SECOND_EXPLOSION_DELAY: float = 0.08
 const SECOND_EXPLOSION_DB: float = -4.0
-const RAPID_FIRE_PITCH: float = 1.15
+## Of an enemy with fast bullets.
+const FAST_SHOT_PITCH: float = 1.15
 ## Ticks left when a warning sounds.
 const FREEZE_WARNING: int = 60
 const WALL_WARNINGS: Array[int] = [180, 120, 60]
@@ -27,6 +28,8 @@ var is_muted: bool:
 		AudioServer.set_bus_mute(0, value)
 
 var _simulation: Simulation
+## What a won stage sounds like.
+var _victory: AudioStream
 var _effects: EffectVoices = EffectVoices.new()
 var _music: AudioStreamPlayer = AudioStreamPlayer.new()
 ## Not part of the battle, so a pause does not stop it.
@@ -42,7 +45,8 @@ var _is_paused: bool = false
 # State in the previous tick, slides by player.
 var _slides: PackedInt32Array = []
 var _freeze_left: int = 0
-var _steel_wall_left: int = 0
+var _players_freeze_left: int = 0
+var _wall_left: int = 0
 
 
 func _init() -> void:
@@ -92,9 +96,11 @@ func resume() -> void:
 
 ## Silences everything and starts from scratch: for every new battle. `generator` chooses between variants
 ## of a sound: it must not be shared with the simulation or the enemies.
-func show_simulation(simulation: Simulation, generator: RandomNumberGenerator) -> void:
+## `is_last_stage`: a victory wins the whole game.
+func show_simulation(simulation: Simulation, generator: RandomNumberGenerator, is_last_stage: bool = false) -> void:
 	stop()
 	_simulation = simulation
+	_victory = sounds.campaign_won if is_last_stage else sounds.victory
 	_effects.generator = generator
 	for engine: EngineLoop in _engines():
 		engine.free()
@@ -111,7 +117,8 @@ func show_simulation(simulation: Simulation, generator: RandomNumberGenerator) -
 	_slides.resize(simulation.players.size())
 	_slides.fill(0)
 	_freeze_left = 0
-	_steel_wall_left = 0
+	_players_freeze_left = 0
+	_wall_left = 0
 	# Only the intro. The engines start with the first tick.
 	_play_events()
 
@@ -150,7 +157,7 @@ func _play_events() -> void:
 			GameEvent.Type.STAGE_STARTED:
 				_play_music(sounds.stage_start)
 			GameEvent.Type.STAGE_WON:
-				_delay(VICTORY_DELAY, _play_music.bind(sounds.victory))
+				_delay(VICTORY_DELAY, _play_music.bind(_victory))
 			GameEvent.Type.GAME_OVER:
 				_delay(DEFEAT_DELAY, _play_music.bind(sounds.defeat))
 			GameEvent.Type.TANK_SPAWNED:
@@ -174,8 +181,11 @@ func _play_events() -> void:
 			GameEvent.Type.BONUS_SPAWNED:
 				_effects.play(sounds.bonus_spawn)
 			GameEvent.Type.BONUS_TAKEN:
-				_effects.play(sounds.bonus_taken)
-				_effects.play(sounds.bonus(event.bonus.type))
+				if is_enemy:
+					_effects.play(sounds.bonus_lost)
+				else:
+					_effects.play(sounds.bonus_taken)
+					_effects.play(sounds.bonus(event.bonus.type))
 			GameEvent.Type.LIFE_GAINED:
 				if _has_taken(Bonus.Type.TANK):
 					_delay(LIFE_DELAY, _effects.play.bind(sounds.life_gained))
@@ -188,8 +198,7 @@ func _play_shot(event: GameEvent) -> void:
 	if event.team == Tank.Team.PLAYER:
 		_effects.play(sounds.shot_player if event.stars == 0 else sounds.shot_player_fast, event.tank_id)
 	else:
-		var is_rapid: bool = event.enemy_type == Tank.EnemyType.RAPID_FIRE
-		_effects.play(sounds.shot_enemy, -1, RAPID_FIRE_PITCH if is_rapid else 1.0)
+		_effects.play(sounds.shot_enemy, -1, FAST_SHOT_PITCH if event.stars > 0 else 1.0)
 
 
 # The base and a damaged or destroyed tank have events of their own.
@@ -223,16 +232,21 @@ func _play_warnings() -> void:
 	if freeze_left == FREEZE_WARNING and freeze_left < _freeze_left:
 		_effects.play(sounds.freeze_end)
 	_freeze_left = freeze_left
-	var steel_wall_left: int = _simulation.steel_wall_left
-	if WALL_WARNINGS.has(steel_wall_left) and steel_wall_left < _steel_wall_left:
+	var players_freeze_left: int = _simulation.players_freeze_left
+	if players_freeze_left == FREEZE_WARNING and players_freeze_left < _players_freeze_left:
+		_effects.play(sounds.freeze_end)
+	_players_freeze_left = players_freeze_left
+	# At most one of them is running.
+	var wall_left: int = _simulation.steel_wall_left + _simulation.open_wall_left
+	if WALL_WARNINGS.has(wall_left) and wall_left < _wall_left:
 		_effects.play(sounds.wall_warning)
-	_steel_wall_left = steel_wall_left
+	_wall_left = wall_left
 
 
 func _update_slides() -> void:
 	for index: int in _slides.size():
 		var tank: Tank = _simulation.players[index].tank
-		var left: int = tank.slide_left if tank != null else 0
+		var left: int = tank.slide_left if tank != null and not _simulation.is_frozen(tank) else 0
 		if left > _slides[index]:
 			_effects.play(sounds.ice_slide, index)
 		elif left == 0 and _slides[index] > (tank.speed if tank != null else 0):
@@ -245,7 +259,7 @@ func _update_engines() -> void:
 	var is_playing: bool = _simulation.state == Simulation.State.PLAYING
 	for index: int in _simulation.players.size():
 		var tank: Tank = _simulation.players[index].tank
-		var is_running: bool = is_playing and tank != null
+		var is_running: bool = is_playing and tank != null and not _simulation.is_frozen(tank)
 		_idle_engines[index].advance(1.0 if is_running and not tank.is_driving else 0.0)
 		_drive_engines[index].advance(1.0 if is_running and tank.is_driving else 0.0)
 	var counts: Dictionary[AudioStream, int] = {}
@@ -309,9 +323,10 @@ func _has_event(type: GameEvent.Type) -> bool:
 	return _simulation.events.any(func(event: GameEvent) -> bool: return event.type == type)
 
 
+# By a player.
 func _has_taken(type: Bonus.Type) -> bool:
 	return _simulation.events.any(func(event: GameEvent) -> bool:
-		return event.type == GameEvent.Type.BONUS_TAKEN and event.bonus.type == type)
+		return event.type == GameEvent.Type.BONUS_TAKEN and event.team == Tank.Team.PLAYER and event.bonus.type == type)
 
 
 class Delayed:

@@ -1,15 +1,15 @@
 [gd_scene format=3]
 
 [sub_resource type="StandardMaterial3D" id="mat_t"]
-albedo_color = Color(0.169, 0.157, 0.161, 1)
+albedo_color = Color(0.36, 0.38, 0.4, 1)
 roughness = 0.85
 
 [sub_resource type="StandardMaterial3D" id="mat_h"]
-albedo_color = Color(0.369, 0.102, 0.157, 1)
+albedo_color = Color(0.19, 0.2, 0.22, 1)
 roughness = 0.85
 
 [sub_resource type="StandardMaterial3D" id="mat_u"]
-albedo_color = Color(0.541, 0.141, 0.22, 1)
+albedo_color = Color(0.27, 0.28, 0.3, 1)
 roughness = 0.85
 
 [sub_resource type="BoxMesh" id="mesh_0"]

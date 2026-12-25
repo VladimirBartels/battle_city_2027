@@ -12,6 +12,8 @@ const MENU_KEYS: Dictionary[StringName, Key] = {
 }
 ## A click that brings the window back must not press what happens to be under it.
 const FOCUS_CLICK_MSEC: int = 200
+## An extra click on "Main menu" must not press what lies under it in the main menu.
+const MENU_CLICK_MSEC: int = 500
 ## Enough for the audio thread to let go of stopped sounds.
 const EXIT_DELAY_MSEC: int = 100
 ## How long the name of a stage is shown before its battle.
@@ -42,7 +44,8 @@ var _sources: Array[CommandSource] = [_keyboard]
 var _commands: BattleCommands
 ## Keys pressed since the last change of the state. Others that are still held must not move the selection.
 var _fresh_keys: Dictionary[Key, bool] = {}
-var _focus_msec: int = -FOCUS_CLICK_MSEC
+## Until this time of the computer the pointer presses nothing.
+var _no_clicks_until_msec: int = 0
 
 @onready var _view: GameView = $View
 @onready var _audio: GameAudio = $Audio
@@ -91,13 +94,14 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_WM_WINDOW_FOCUS_IN or what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_has_focus = true
 		_update_clock()
-		_focus_msec = Time.get_ticks_msec()
+		_ignore_clicks(FOCUS_CLICK_MSEC)
 
 
-# Before the windows see it.
+# Before the windows see it. Buttons react to a touch itself, sliders to the mouse button Godot makes from it.
+# Without its press a later release does nothing.
 func _input(event: InputEvent) -> void:
-	var button_event: InputEventMouseButton = event as InputEventMouseButton
-	if button_event != null and button_event.pressed and Time.get_ticks_msec() - _focus_msec < FOCUS_CLICK_MSEC:
+	var is_click: bool = event is InputEventMouseButton or event is InputEventScreenTouch
+	if is_click and event.is_pressed() and Time.get_ticks_msec() < _no_clicks_until_msec:
 		get_viewport().set_input_as_handled()
 	var key_event: InputEventKey = event as InputEventKey
 	if key_event == null:
@@ -156,6 +160,7 @@ func _show_menu() -> void:
 	_audio.show_menu()
 	_hud.refresh(simulation)
 	_main_menu.open(_settings)
+	_ignore_clicks(MENU_CLICK_MSEC)
 
 
 func _start_game() -> void:
@@ -181,14 +186,18 @@ func _open_stage(index: int, carried: Array[PlayerProgress]) -> void:
 	_view.show_simulation(simulation)
 	var sound_generator: RandomNumberGenerator = RandomNumberGenerator.new()
 	sound_generator.seed = battle_seed + 2
-	_audio.show_simulation(simulation, sound_generator)
+	_audio.show_simulation(simulation, sound_generator, _is_last_stage())
 	_hud.refresh(simulation)
 	_opening.open(index + 1)
 
 
 # After a victory, unless it was the last stage.
 func _has_next_stage() -> bool:
-	return simulation.state == Simulation.State.WON and _stage_index + 1 < _stages.size()
+	return simulation.state == Simulation.State.WON and not _is_last_stage()
+
+
+func _is_last_stage() -> bool:
+	return _stage_index + 1 == _stages.size()
 
 
 func _pause() -> void:
@@ -207,6 +216,7 @@ func _enter(new_state: State) -> void:
 	state = new_state
 	_keyboard.release_all()
 	_fresh_keys.clear()
+	_no_clicks_until_msec = 0
 	_update_clock()
 	_hud.visible = state != State.MENU
 	_hud.can_pause = state == State.BATTLE
@@ -232,6 +242,10 @@ func _load_stages() -> bool:
 	if _stages.is_empty():
 		push_error("The campaign has no stages")
 	return not _stages.is_empty()
+
+
+func _ignore_clicks(msec: int) -> void:
+	_no_clicks_until_msec = maxi(_no_clicks_until_msec, Time.get_ticks_msec() + msec)
 
 
 func _apply_volumes() -> void:

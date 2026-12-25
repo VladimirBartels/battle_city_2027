@@ -114,6 +114,72 @@ func test_two_bullets_in_one_tick() -> void:
 	check_eq(simulation.players[0].lives, 2, "two bullets take one life")
 
 
+## Three stars, then the tank itself.
+func test_hits_take_stars_from_a_player() -> void:
+	var tank: Tank = start(PLACE, Direction.RIGHT, 3)
+	for left: int in [2, 1, 0]:
+		aim_at(tank)
+		wait(1)
+		check_eq(events_of(GameEvent.Type.TANK_HIT).size(), 1, "hit, %d stars left" % left)
+		check_eq(events_of(GameEvent.Type.TANK_DESTROYED).size(), 0, "not destroyed, %d stars left" % left)
+		check_eq([tank.stars, simulation.players[0].lives, tank.protection_left], [left, 3, 0], "only a star is lost")
+		check(simulation.players[0].tank == tank and tank.position == PLACE and tank.direction == Direction.RIGHT, "the same tank")
+	aim_at(tank)
+	wait(1)
+	check_eq(events_of(GameEvent.Type.TANK_HIT).size(), 0, "no damage event")
+	check(simulation.players[0].tank == null, "destroyed without stars")
+	check_eq(simulation.players[0].lives, 2, "a life is lost")
+
+
+func test_two_bullets_take_two_stars() -> void:
+	for stars: int in [3, 2, 1]:
+		var tank: Tank = start(PLACE, Direction.UP, stars)
+		aim_at(tank)
+		add_bullet(Tank.Team.ENEMY, tank.center() + Vector2i(HALF, 0), Direction.LEFT)
+		wait(1)
+		check_eq(events_of(GameEvent.Type.BULLET_HIT).size(), 2, "both hits are reported")
+		check_eq(events_of(GameEvent.Type.TANK_HIT).size(), mini(stars, 2), "stars lost of %d" % stars)
+		check_eq(simulation.tanks.has(tank), stars > 1, "survives with %d stars" % stars)
+		check_eq(simulation.players[0].lives, 3 if stars > 1 else 2, "lives with %d stars" % stars)
+		if stars > 1:
+			check_eq(tank.stars, stars - 2, "stars left of %d" % stars)
+
+
+func test_protection_saves_the_stars() -> void:
+	var tank: Tank = start(PLACE, Direction.UP, 2)
+	tank.protection_left = 1
+	aim_at(tank)
+	wait(1)
+	check_eq([tank.stars, events_of(GameEvent.Type.TANK_HIT).size()], [2, 0], "protected")
+	add_bullet(Tank.Team.PLAYER, tank.center() - Vector2i(HALF, 0), Direction.RIGHT)
+	wait(1)
+	check_eq(tank.stars, 2, "bullets of players take nothing")
+
+
+## Bullets in flight stay as they are, the next shot follows the lower level.
+func test_shots_after_the_loss_of_a_star() -> void:
+	var tank: Tank = start(Vector2i(0, 10) * HALF, Direction.RIGHT, 3)
+	shoot()
+	wait(balance.shot_pause)
+	shoot()
+	check_eq(simulation.bullets.size(), 2, "two in flight")
+	var strong: Array[Bullet] = simulation.bullets.duplicate()
+	for left: int in [2, 1]:
+		aim_at(tank)
+		wait(1)
+	check_eq([tank.stars, simulation.bullets], [1, strong], "both fly on")
+	for bullet: Bullet in strong:
+		check(bullet.pierces_steel and bullet.brick_depth == 2 and bullet.speed == FAST, "as strong as before")
+	wait(balance.shot_pause)
+	for allowed: bool in [false, false, true]:
+		shoot()
+		check_eq(events_of(GameEvent.Type.SHOT_FIRED).size(), 1 if allowed else 0, "a shot with %d bullets in flight" % (simulation.bullets.size() - int(allowed)))
+		if not allowed:
+			simulation.bullets.pop_back()
+	var weak: Bullet = simulation.bullets[0]
+	check(not weak.pierces_steel and weak.brick_depth == 1, "a bullet of the first level")
+
+
 func test_bullet_hits_two_tanks_side_by_side() -> void:
 	start(Vector2i(0, 24) * HALF, Direction.UP)
 	var left: Tank = add_enemy(PLACE, Direction.UP)

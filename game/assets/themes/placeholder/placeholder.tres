@@ -38,6 +38,18 @@
 [ext_resource type="Material" path="res://game/assets/materials/enemy_flash.tres" id="flashing_overlay"]
 [ext_resource type="Material" path="res://game/assets/materials/enemy_frozen.tres" id="frozen_overlay"]
 
+[sub_resource type="StandardMaterial3D" id="enemy_star_1"]
+albedo_color = Color(0.9, 0.45, 0.42, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="enemy_star_2"]
+albedo_color = Color(0.72, 0.16, 0.16, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="enemy_star_3"]
+albedo_color = Color(0.42, 0.05, 0.08, 1)
+roughness = 0.85
+
 [resource]
 script = ExtResource("theme")
 environment = ExtResource("environment")
@@ -79,6 +91,7 @@ bonus_clock = ExtResource("bonus_clock")
 bonus_shovel = ExtResource("bonus_shovel")
 bonus_tank = ExtResource("bonus_tank")
 bonus_helmet = ExtResource("bonus_helmet")
+enemy_star_materials = Array[Material]([SubResource("enemy_star_1"), SubResource("enemy_star_2"), SubResource("enemy_star_3")])
 flashing_overlay = ExtResource("flashing_overlay")
 frozen_overlay = ExtResource("frozen_overlay")
 wall_warning_seconds = 3.0

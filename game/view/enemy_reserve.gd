@@ -1,10 +1,10 @@
 class_name EnemyReserve
 extends Node3D
 ## Small models beside the field, one for every enemy of the stage that is still to be destroyed.
-## The model of a destroyed enemy shrinks and is gone.
+## The model of a destroyed enemy shrinks and is gone. If the enemy comes back, its model grows again.
 
 var _shrink_ticks: int
-## Visible models by index in `Simulation.enemy_order`: ticks until the model is gone, all of them while the enemy remains.
+## Visible models by index in `Simulation.enemy_order`: ticks until the model would be gone, all of them at full size.
 var _ticks_left: Dictionary[int, int] = {}
 ## By index in `Simulation.enemy_order`.
 var _slots: Array[Transform3D] = []
@@ -45,10 +45,12 @@ func _init(theme: VisualTheme, simulation: Simulation, shrink_ticks: int) -> voi
 
 ## Once per tick. `remaining`: indices of the enemies still to be destroyed.
 func refresh(remaining: Array[int]) -> void:
-	for index: int in _ticks_left.keys():
-		if remaining.has(index):
+	for index: int in _types.size():
+		var before: int = _ticks_left.get(index, 0)
+		var now: int = clampi(before + (1 if remaining.has(index) else -1), 0, _shrink_ticks)
+		if now == before:
 			continue
-		_ticks_left[index] -= 1
+		_ticks_left[index] = now
 		var batch: ModelBatch = _batches[_types[index]]
 		if _ticks_left[index] > 0:
 			var size: float = float(_ticks_left[index]) / _shrink_ticks

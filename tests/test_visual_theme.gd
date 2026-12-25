@@ -25,6 +25,9 @@ func test_diorama_uses_only_its_own_assets() -> void:
 		# The text with points has no other version.
 		if value is Resource and property["name"] != "points_popup":
 			check(not (value as Resource).resource_path.contains("placeholder"), "placeholder in the diorama: " + property["name"])
+	for stars: int in range(1, Tank.MAX_STARS + 1):
+		var material: Material = theme.enemy_star_materials[stars - 1]
+		check_eq(material.resource_path, "res://game/assets/materials/enemy_rank_%d.tres" % stars, "red of %d stars" % stars)
 	for type: Bonus.Type in Bonus.Type.values():
 		var name: String = (Bonus.Type.find_key(type) as String).to_lower()
 		check_eq(theme.bonus(type).resource_path, MODELS + "bonus_%s.tscn" % name, name)
@@ -123,6 +126,11 @@ func _check_field(path: String, field: String, value: Variant) -> void:
 		return
 	if field.ends_with("_overlay"):
 		check(false, title + " is not set")
+		return
+	if field == "enemy_star_materials":
+		check_eq((value as Array).size(), Tank.MAX_STARS, title + ": one for every star")
+		for material: Material in value:
+			_check_field(path, field + " item", material)
 		return
 	var scenes: Array = value if value is Array else [value]
 	for scene: PackedScene in scenes:

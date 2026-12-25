@@ -1,0 +1,7 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://game/assets/materials/enemy_rank.gdshader" id="shader"]
+
+[resource]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.690, 0.075, 0.173, 1)

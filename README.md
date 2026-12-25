@@ -19,21 +19,30 @@ The result is `build/macos/Battle City 2027.app`, which opens by double click on
 The app has only an ad-hoc signature: there is no Apple developer certificate behind it, and Apple has not notarized it. On another Mac, macOS (Gatekeeper) blocks a downloaded copy when it is opened. To play there, build the app from source on that Mac.
 
 ## How to play
-Destroy all 20 enemy tanks to win the stage. The next one follows, and you keep your score, your lives and the stars of your tank. After a defeat the game starts again from stage 1. You lose if the base is destroyed, even by your own bullet, or if you run out of your 3 lives. Up to 4 enemies are on the field at once:
+Destroy all 20 enemy tanks to win the stage. The next one follows, and you keep your score, your lives and the stars of your tank. After a defeat the game starts again from stage 1. You lose if the base is destroyed, even by your own bullet, or if you run out of your 3 lives. An enemy bullet destroys your tank only when it has no stars left. Up to 4 enemies are on the field at once:
 
-- light gray: basic
-- teal: fast
-- violet: fires fast bullets
-- crimson: armored, takes 4 hits and gets darker with each one
+- almost white, a plain box: basic
+- light gray, an arrow with a wing: fast
+- medium gray, two long guns: fires fast bullets
+- dark gray, a broad block: armored, takes 4 hits and loses parts with each one
 
 Enemies number 4, 11 and 18 flash ivory and petrol, a dark blue-green. The first hit on one of them makes a bonus appear somewhere on the field. Drive over it to take it, before the next flashing enemy arrives and it disappears:
 
-- star: 1 fast bullets, 2 two bullets at once, 3 bullets pierce steel; lost with the tank
+- star: 1 fast bullets, 2 two bullets at once, 3 bullets pierce steel; every hit by an enemy takes one star
 - grenade: destroys all enemies on the field, without points for them
 - clock: stops the enemies for 10 seconds, they turn blue and wear ice
 - shovel: repairs the wall around the base and makes it steel for 20 seconds, it blinks before the end
 - tank: an extra life
 - helmet: 10 seconds of protection
+
+An enemy that happens to drive over a bonus takes it away from you, with a falling sound:
+
+- star: its shots get better in the same three steps as yours, and it turns light red, red and dark red
+- grenade: every player's tank takes one hit
+- clock: you stand still for 3 seconds, in ice
+- shovel: the wall around the base is gone for 10 seconds, it blinks before it comes back
+- tank: the enemy destroyed last comes back at the end
+- helmet: the enemy cannot be harmed for 5 seconds
 
 Score: 100, 200, 300 and 400 points for the enemies in the order of the list above, 500 for every bonus, and an extra life at 20,000, once per game. The score starts from zero in every game.
 

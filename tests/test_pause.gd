@@ -12,6 +12,10 @@ func test_pause_changes_nothing() -> void:
 	simulation.bonus = Bonus.new(0, Bonus.Type.HELMET, Vector2i(24, 24) * Field.HALF_TILE)
 	simulation.bullets.append(_bullet(simulation.tanks[0]))
 	await _wait_ticks(4)
+	# Taken by an enemy.
+	simulation.players_freeze_left = 100
+	simulation.open_wall_left = 100
+	await _wait_ticks(1)
 	var view: GameView = main.get_node("View")
 	var audio: GameAudio = main.get_node("Audio")
 	audio.call("_delay", 5.0, func() -> void: pass)

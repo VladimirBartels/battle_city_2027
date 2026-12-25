@@ -47,6 +47,32 @@ func test_model_shrinks_and_is_gone() -> void:
 		_close()
 
 
+## The last one comes back: a model that is gone grows to its full size, one that still shrinks turns around.
+func test_model_of_returned_enemy_grows_back() -> void:
+	for path: String in THEMES:
+		for wait_until_gone: bool in [true, false]:
+			_open(path)
+			_bring(4)
+			aim_at(simulation.tanks[3])
+			_step()
+			var ticks: int = ceili(view.theme.reserve_shrink_seconds * 60)
+			if wait_until_gone:
+				_finish_shrinking()
+				check_eq(_missing(), [2], "gone")
+			else:
+				for tick: int in 5:
+					_step()
+			var left: Dictionary = (view.get("_reserve") as EnemyReserve).get("_ticks_left")
+			var before: int = left.get(2, 0)
+			balance.enemy_limit = 0
+			simulation.bonus = Bonus.new(0, Bonus.Type.TANK, simulation.tanks[1].position)
+			for tick: int in range(1, ticks + 1):
+				_step()
+				check_eq(left[2], mini(before + tick, ticks), "grows in tick %d: %s" % [tick, path])
+			check_eq(_missing(), [], "all are there: " + path)
+			_close()
+
+
 func test_two_bullets_in_one_tick_and_grenade() -> void:
 	_open()
 	_bring(4)

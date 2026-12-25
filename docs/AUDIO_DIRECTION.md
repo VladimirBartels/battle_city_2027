@@ -5,10 +5,10 @@
 A modern sound with a hint of 8-bit: simple synth waves on top of full-bodied impacts. All melodies are original.
 
 ## List for the first version
-- Music: short stage intro, victory, defeat, menu theme. No music during battle for now, so the engines can be heard. It may be added later.
+- Music: short stage intro, victory, victory of the whole game, defeat, menu theme. No music during battle for now, so the engines can be heard. It may be added later.
 - Tank: engine idling and moving, sliding on ice.
 - Battle: shot, hits on brick, steel and armor, tank explosion, base explosion.
-- Events: enemy appears, bonus appears and is picked up, extra life, pause.
+- Events: enemy appears, bonus appears and is picked up, bonus lost to an enemy, extra life, pause.
 
 Buses: `Master`, `Music`, `SFX`, `UI`.
 

@@ -9,6 +9,8 @@ extends Resource
 @export var menu: AudioStream
 @export var stage_start: AudioStream
 @export var victory: AudioStream
+## Instead of `victory` after the last stage.
+@export var campaign_won: AudioStream
 @export var defeat: AudioStream
 
 ## Seamless loops.
@@ -36,7 +38,7 @@ extends Resource
 @export var hit_steel: SoundEffect
 @export var hit_border: SoundEffect
 @export var hit_bullets: SoundEffect
-## The tank is damaged, but survives.
+## The tank is damaged, but survives: an armored enemy or a player who loses a star.
 @export var hit_armor: SoundEffect
 ## The tank cannot be harmed.
 @export var hit_protection: SoundEffect
@@ -52,10 +54,12 @@ extends Resource
 @export var bonus_shovel: SoundEffect
 @export var bonus_tank: SoundEffect
 @export var bonus_helmet: SoundEffect
+## An enemy took the bonus, whatever its kind. Instead of the sounds above.
+@export var bonus_lost: SoundEffect
 @export var life_gained: SoundEffect
-## The enemies are about to move again.
+## The enemies, or the players, are about to move again.
 @export var freeze_end: SoundEffect
-## The steel wall around the base is about to turn into brick.
+## The steel wall around the base is about to turn into brick, or a missing one to come back.
 @export var wall_warning: SoundEffect
 
 @export_group("Interface")

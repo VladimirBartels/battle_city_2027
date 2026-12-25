@@ -80,6 +80,7 @@ func test_pause_and_back() -> void:
 func test_mouse_and_touch() -> void:
 	await _open(true, true)
 	await _wait_for_input()
+	_accept_clicks()
 	await _click(main.get_node(PLAY) as Control)
 	_check_state(Main.State.OPENING, ["Opening"], "", "Play")
 	_skip_opening()
@@ -92,12 +93,48 @@ func test_mouse_and_touch() -> void:
 		var pressed: bool = step % 2 == 0
 		if step == 2:
 			await _wait_for_lock()
-		var touch: InputEventScreenTouch = InputEventScreenTouch.new()
-		touch.position = tree.root.get_final_transform() * button.get_global_rect().get_center()
-		touch.pressed = pressed
-		Input.parse_input_event(touch)
-		await _wait_for_input()
+		await _touch(button, pressed)
 	_check_state(Main.State.MENU, ["MainMenu"], "Play", "two touches")
+	await _close()
+
+
+## "Main menu" lies over "Quit" after a pause and over a slider after a defeat.
+func test_extra_clicks_do_not_reach_the_main_menu() -> void:
+	var quits: Array[int] = [0]
+	await _open()
+	var menu: MainMenu = main.get_node("MainMenu")
+	menu.quit_chosen.disconnect(tree.quit)
+	menu.quit_chosen.connect(func() -> void: quits[0] += 1)
+	var quit: Control = menu.get_node("Center/Lines/Plate/Items/Quit")
+	var slider: HSlider = menu.get_node("Center/Lines/Plate/Items/Volumes/Music/Slider")
+	var settings: GameSettings = main.get("_settings")
+	settings.music = 3
+	for by_touch: bool in [false, true]:
+		var press: Callable = _touch if by_touch else _mouse
+		for target: Control in [quit, slider]:
+			main.call("_show_menu")
+			var title: String = "%s, touch: %s" % [target.name, by_touch]
+			await _move(target)
+			await press.call(target, true)
+			await press.call(target, false)
+			# Again and again, the last press ends after the lock.
+			main.call("_ignore_clicks", Main.MENU_CLICK_MSEC)
+			await press.call(target, true)
+			await tree.create_timer(Main.MENU_CLICK_MSEC / 1000.0 + 0.05).timeout
+			await press.call(target, false)
+			check_eq([main.state, quits[0], settings.music], [Main.State.MENU, 0, 3], "nothing pressed: " + title)
+	await _touch(slider, true)
+	await _touch(slider, false)
+	check(settings.music != 3, "later the slider works")
+	await _click(quit)
+	check_eq(quits[0], 1, "and the button")
+	# The keyboard does not wait, and a click in the battle does not either.
+	main.call("_show_menu")
+	await _tap(KEY_ENTER)
+	check_eq(main.state, Main.State.OPENING, "Enter works at once")
+	_skip_opening()
+	await _click(main.get_node(PAUSE_BUTTON) as Control)
+	check_eq(main.state, Main.State.PAUSE, "the pause button as well")
 	await _close()
 
 

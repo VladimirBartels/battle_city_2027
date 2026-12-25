@@ -74,7 +74,7 @@ func test_enemy_waits_when_all_points_are_occupied() -> void:
 
 
 func test_player_loses_life_and_returns() -> void:
-	var tank: Tank = start(Vector2i(4, 10) * HALF, Direction.LEFT, 3)
+	var tank: Tank = start(Vector2i(4, 10) * HALF, Direction.LEFT)
 	var player: Player = simulation.players[0]
 	check_eq(player.lives, 3, "lives at the start, the tank in play included")
 	aim_at(tank)
@@ -88,7 +88,7 @@ func test_player_loses_life_and_returns() -> void:
 	check_eq(events_of(GameEvent.Type.TANK_SPAWNED).size(), 1, "event")
 	check_eq(player.tank.position, stage.player_spawns[0] * HALF, "at the own spawn point")
 	check_eq(player.tank.direction, Direction.UP, "looks up")
-	check_eq(player.tank.stars, 0, "stars are lost")
+	check_eq(player.tank.stars, 0, "no stars")
 	check_eq(player.tank.protection_left, balance.protection_time, "protected")
 	check(player.tank.id != tank.id, "a different tank")
 	check_eq(player.lives, 2, "returning costs nothing")

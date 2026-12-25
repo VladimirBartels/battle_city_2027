@@ -178,14 +178,6 @@ func test_touch_is_enough_and_side_by_side_is_not() -> void:
 	check_eq(simulation.players[0].score, 500, "points")
 
 
-func test_enemy_drives_over_bonus() -> void:
-	start(Vector2i(0, 24) * HALF, Direction.UP)
-	add_enemy(PLACE, Direction.UP)
-	_put_bonus(Bonus.Type.GRENADE, PLACE)
-	wait(5)
-	check(simulation.bonus != null, "the bonus stays")
-
-
 func test_first_player_in_order_wins_a_tie() -> void:
 	for swapped: bool in [false, true]:
 		start(PLACE + Vector2i(TILE if swapped else -TILE, 0), Direction.UP, 0, 2)
@@ -230,14 +222,25 @@ func test_star_and_helmet_on_tank_destroyed_in_same_tick() -> void:
 		check_eq([simulation.players[0].score, simulation.players[0].lives], [0, 2], "no points, no life")
 
 
+## The hit comes first, so it takes the old star and not the tank.
+func test_star_and_hit_in_same_tick() -> void:
+	for stars: int in [1, 2, 3]:
+		var tank: Tank = start(PLACE, Direction.UP, stars)
+		_put_bonus(Bonus.Type.STAR, PLACE)
+		aim_at(tank)
+		wait(1)
+		check(simulation.tanks.has(tank) and simulation.bonus == null, "survives and takes the bonus")
+		check_eq(tank.stars, stars, "one lost, one gained, %d stars" % stars)
+
+
 func test_death_right_after_pickup() -> void:
 	start(PLACE, Direction.UP)
-	_take(Bonus.Type.STAR)
+	_take(Bonus.Type.TANK)
 	aim_at(simulation.players[0].tank)
 	wait(1)
 	check(simulation.players[0].tank == null, "destroyed in the next tick")
+	check_eq(simulation.players[0].lives, 3, "the new life stays")
 	wait(balance.respawn_delay)
-	check_eq(simulation.players[0].tank.stars, 0, "the star is lost")
 	check_eq(simulation.players[0].score, 500, "the points stay")
 	simulation.players[0].tank.position = PLACE
 	simulation.players[0].tank.protection_left = 0
@@ -598,6 +601,11 @@ func test_balance_file() -> void:
 	check(data.clock_time > 0 and data.shovel_time > 0, "times are set")
 	check(data.helmet_time > data.protection_time, "a helmet lasts longer than the protection of a new tank")
 	check_eq(data.shot_pause, 10, "pause between shots")
+	check(data.players_clock_time > 0 and data.players_clock_time < data.clock_time, "the clock of the enemies is shorter")
+	check(data.open_wall_time > 0 and data.open_wall_time < data.shovel_time, "their shovel as well")
+	check(data.enemy_helmet_time > 0 and data.enemy_helmet_time < data.helmet_time, "and their helmet")
+	check_eq(data.enemies.map(func(stats: EnemyStats) -> int: return stats.stars), [0, 0, 1, 0], "rapid-fire begins at step 1")
+	check_eq(data.enemies[Tank.EnemyType.RAPID_FIRE].bullet_speed, data.bullet_speed[1], "with the bullets of step 1")
 
 
 func _add_flashing(position: Vector2i, type: Tank.EnemyType = Tank.EnemyType.BASIC) -> Tank:

@@ -259,6 +259,21 @@ def bonus_helmet(rng):
     return add(out, bell(F6, 0.1), 0.3, 0.25)
 
 
+def bonus_lost(rng):
+    """An enemy has the bonus: the pickup turned around. Three quick notes tumble down in minor, a toy horn sags below them."""
+    drop = fade(tone("sine", [(0, 1046.5), (0.09, 380)], 0.2), 0.05, 0.002)
+    out = mix(0.75, (drop, 0, 0.45), (strike(bar(390, 0.6, 0.02), 0.1), 0, 0.8))
+    for note, at in ((C6, 0), (A5 * 2 ** (-1 / 12), 0.075), (F5, 0.15)):
+        add(out, bell(note, 0.07), at, 0.5)
+        add(out, chip(note, 0.2, 0.05), at, 0.6)
+    # The two voices are a tritone apart and stay it while they slide.
+    for top, level in ((493.88, 0.75), (349.23, 0.5)):
+        horn = tone("pulse", [(0, top), (0.16, top * 0.97), (0.5, top * 0.56)], 0.5, 10, 0.02, 11)
+        horn = filtered(horn, "low", [(0, 3600), (0.5, 1100)])
+        add(out, shape(horn, [(0, 0), (0.006, 1), (0.2, 0.85), (0.5, 0)]), 0.235, level)
+    return out
+
+
 def life_gained(rng):
     out = silence(1.25)
     for note, below, at in ((A5, F5, 0), (F5, C5, 0.12), (D6, A5, 0.24), (C6, G5, 0.42), (F6, A5, 0.54)):
@@ -357,6 +372,7 @@ ALL = {
     "bonus_spawn": (bonus_spawn, -16.5, 1), "bonus_taken": (bonus_taken, -18.5, 1), "bonus_star": (bonus_star, -17, 1),
     "bonus_grenade": (bonus_grenade, -16, 1), "bonus_clock": (bonus_clock, -17, 1), "bonus_shovel": (bonus_shovel, -17, 1),
     "bonus_tank": (bonus_tank, -17.5, 1), "bonus_helmet": (bonus_helmet, -17.5, 1), "life_gained": (life_gained, -15.5, 1),
+    "bonus_lost": (bonus_lost, -15.5, 1),
     "pause": (pause, -20, 1), "resume": (resume, -20, 1), "ice_slide": (ice_slide, -25, 1),
 }
 # Loops, by average loudness.

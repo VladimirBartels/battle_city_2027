@@ -51,7 +51,7 @@ func test_fresh_progress_changes_nothing() -> void:
 
 
 func test_victory_while_waiting_for_a_tank() -> void:
-	var tank: Tank = start(PLACE, Direction.UP, 3)
+	var tank: Tank = start(PLACE, Direction.UP)
 	aim_at(tank)
 	wait(1)
 	_be_last(add_enemy(Vector2i(20, 10) * HALF, Direction.UP))
@@ -64,15 +64,24 @@ func test_victory_while_waiting_for_a_tank() -> void:
 
 ## The tank and the last enemy destroy each other.
 func test_life_lost_in_the_last_tick() -> void:
+	var tank: Tank = start(PLACE, Direction.UP)
+	_be_last(add_enemy(Vector2i(20, 10) * HALF, Direction.UP))
+	aim_at(tank)
+	wait(1)
+	check_eq(simulation.state, Simulation.State.WON, "won")
+	check_eq(_summary(_next()), [[2, 100, 0, false]], "the life is lost")
+	# Nothing changes after the outcome, so it does not matter when the next stage starts.
+	wait(100)
+	check_eq(_summary(_next()), [[2, 100, 0, false]], "later")
+
+
+func test_star_lost_in_the_last_tick() -> void:
 	var tank: Tank = start(PLACE, Direction.UP, 3)
 	_be_last(add_enemy(Vector2i(20, 10) * HALF, Direction.UP))
 	aim_at(tank)
 	wait(1)
 	check_eq(simulation.state, Simulation.State.WON, "won")
-	check_eq(_summary(_next()), [[2, 100, 0, false]], "the life and the stars are lost")
-	# Nothing changes after the outcome, so it does not matter when the next stage starts.
-	wait(100)
-	check_eq(_summary(_next()), [[2, 100, 0, false]], "later")
+	check_eq(_summary(_next()), [[3, 100, 2, false]], "a star less in the next stage")
 
 
 func test_life_and_star_gained_in_the_last_tick() -> void:
@@ -89,7 +98,7 @@ func test_life_and_star_gained_in_the_last_tick() -> void:
 
 ## The last life is lost, and the last enemy brings the extra one.
 func test_extra_life_saves_in_the_last_tick() -> void:
-	var tank: Tank = start(PLACE, Direction.UP, 2)
+	var tank: Tank = start(PLACE, Direction.UP)
 	_set_player(0, 1, 19900, false)
 	_be_last(add_enemy(Vector2i(20, 10) * HALF, Direction.UP))
 	aim_at(tank)
@@ -143,7 +152,7 @@ func _set_player(index: int, lives: int, score: int, has_extra_life: bool) -> vo
 
 ## The first player destroys `enemy` in the next tick, and no other is left.
 func _be_last(enemy: Tank) -> void:
-	simulation.set("_arrived_enemies", Stage.ENEMY_COUNT)
+	send_no_more()
 	_shoot_at(enemy)
 
 

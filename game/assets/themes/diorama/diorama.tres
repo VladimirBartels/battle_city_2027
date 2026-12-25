@@ -39,6 +39,9 @@
 [ext_resource type="PackedScene" path="res://game/assets/environment/player_boards.tscn" id="player_boards"]
 [ext_resource type="PackedScene" path="res://game/assets/environment/player_board.tscn" id="player_board"]
 [ext_resource type="Material" path="res://game/assets/materials/enemy_flash.tres" id="flashing_overlay"]
+[ext_resource type="Material" path="res://game/assets/materials/enemy_rank_1.tres" id="enemy_rank_1"]
+[ext_resource type="Material" path="res://game/assets/materials/enemy_rank_2.tres" id="enemy_rank_2"]
+[ext_resource type="Material" path="res://game/assets/materials/enemy_rank_3.tres" id="enemy_rank_3"]
 [ext_resource type="Material" path="res://game/assets/materials/enemy_frozen.tres" id="frozen_overlay"]
 
 [resource]
@@ -81,6 +84,7 @@ bonus_clock = ExtResource("bonus_clock")
 bonus_shovel = ExtResource("bonus_shovel")
 bonus_tank = ExtResource("bonus_tank")
 bonus_helmet = ExtResource("bonus_helmet")
+enemy_star_materials = Array[Material]([ExtResource("enemy_rank_1"), ExtResource("enemy_rank_2"), ExtResource("enemy_rank_3")])
 flashing_overlay = ExtResource("flashing_overlay")
 frozen_overlay = ExtResource("frozen_overlay")
 wall_warning_seconds = 3.0

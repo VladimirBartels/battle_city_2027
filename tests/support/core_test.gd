@@ -78,6 +78,11 @@ func aim_at(tank: Tank) -> void:
 	add_bullet(team, tank.center() - Vector2i(HALF, 0), Direction.RIGHT)
 
 
+## Those on the field are the last enemies.
+func send_no_more() -> void:
+	(simulation.get("_waiting") as Array).clear()
+
+
 func wait(ticks: int) -> void:
 	for tick: int in ticks:
 		simulation.tick({})
@@ -132,11 +137,13 @@ static func snapshot(source: Simulation) -> Array:
 	var result: Array = [source.state, source.field.cells.duplicate(), source.field.base_alive, source.enemies_left()]
 	for player: Player in source.players:
 		result.append([player.lives, player.respawn_left, player.score, player.has_extra_life])
-	result.append([source.freeze_left, source.steel_wall_left])
+	result.append([source.freeze_left, source.steel_wall_left, source.players_freeze_left, source.open_wall_left])
+	for list: String in ["_waiting", "_destroyed", "_flashing"]:
+		result.append((source.get(list) as Array).duplicate())
 	if source.bonus != null:
 		result.append([source.bonus.id, source.bonus.type, source.bonus.position])
 	for tank: Tank in source.tanks:
-		result.append([tank.id, tank.position, tank.direction, tank.stars, tank.is_driving, tank.slide_left])
+		result.append([tank.id, tank.position, tank.direction, tank.stars, tank.is_driving, tank.slide_left, tank.is_improved])
 		result.append([tank.team, tank.enemy_type, tank.hits_left, tank.protection_left])
 		result.append([tank.is_flashing, tank.shot_pause_left, tank.order_index])
 	for bullet: Bullet in source.bullets:
@@ -161,6 +168,9 @@ static func _make_balance() -> Balance:
 	result.clock_time = 40
 	result.shovel_time = 50
 	result.helmet_time = 30
+	result.players_clock_time = 25
+	result.open_wall_time = 35
+	result.enemy_helmet_time = 15
 	result.shot_pause = 6
 	# Speed, bullet speed, hits, points.
 	for values: Array in [[SPEED, SLOW, 1, 100], [SPEED * 2, SLOW, 1, 200], [SPEED, FAST, 1, 300], [SPEED, SLOW, 4, 400]]:
@@ -172,6 +182,7 @@ static func _make_balance() -> Balance:
 		stats.hits = values[2]
 		stats.points = values[3]
 		result.enemies.append(stats)
+	result.enemies[Tank.EnemyType.RAPID_FIRE].stars = 1
 	# No enemies arrive by themselves, a test that needs them raises the limit.
 	result.enemy_limit = 0
 	result.enemy_interval = 30

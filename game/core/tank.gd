@@ -18,9 +18,12 @@ var position: Vector2i
 var direction: int
 ## Tile units per tick.
 var speed: int
-## Star level from 0 to MAX_STARS. Only for players.
+## Star level from 0 to MAX_STARS. A hit takes a star from a player, and only without stars it counts in `hits_left`.
+## For an enemy it is only a rank, no armor.
 var stars: int = 0
-## Hits until the tank is destroyed.
+## An enemy that has taken a star.
+var is_improved: bool = false
+## Hits until the tank is destroyed, for a player after its stars are gone.
 var hits_left: int = 1
 ## Ticks during which bullets stop at the tank without harm.
 var protection_left: int = 0

@@ -2,7 +2,7 @@ class_name GameEvent
 extends RefCounted
 ## Tick event for view, audio and ui.
 
-## TANK_HIT: the tank was damaged and survived. A bullet that stops at a tank without harm gives only BULLET_HIT.
+## TANK_HIT: the tank was damaged and survived. For a player it means one star less, `stars` is what is left. A bullet that stops at a tank without harm gives only BULLET_HIT.
 enum Type {
 	STAGE_STARTED, TANK_SPAWNED, SHOT_FIRED, BULLET_HIT, TANK_HIT, TANK_DESTROYED, BASE_DESTROYED, STAGE_WON, GAME_OVER,
 	BONUS_SPAWNED, BONUS_TAKEN, LIFE_GAINED
@@ -26,7 +26,7 @@ var hit_tank_ids: PackedInt32Array = []
 var hit_protection: bool = false
 ## For BONUS_SPAWNED and BONUS_TAKEN, null otherwise.
 var bonus: Bonus = null
-## What a player got for TANK_DESTROYED or BONUS_TAKEN.
+## What a player got for TANK_DESTROYED or BONUS_TAKEN. An enemy gets nothing for a bonus.
 var points: int = 0
 
 

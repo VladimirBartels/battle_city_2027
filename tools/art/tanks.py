@@ -1,22 +1,31 @@
 """Tank models. Front is -Z. The body fits into 0.92 m, barrels end at the tile edge (z = -0.5)."""
 import math
 
-from mesh_kit import Mesh, circle, mix, rot, rounded
+from mesh_kit import Mesh, _linear, circle, rgb, rot, rounded
 
 RUBBER = "#34343A"
 CLEAT = "#4A4A52"
 DARK = "#2C2C32"
 CREAM = "#FFF3D6"
+# Enemies are neutral grays, slightly cool, one tone per type: main and second paint, from the least to the most dangerous.
+BASIC_PAINT = ("#F0F2F4", "#AEB5BB")
+FAST_PAINT = ("#ABB1B8", "#7A8188")
+RAPID_PAINT = ("#6A6F75", "#474B50")
+ARMORED_PAINT = ("#3A3D42", "#282A2E")
+# Marks and torn edges of the armored tank. Its tracks are lighter than its hull, so that they show when the plates are gone.
+BARE_METAL = "#C3C9CE"
+ARMORED_RUBBER, ARMORED_CLEAT = "#5B6067", "#A0A7AE"
 
 
-def tracks(m, wheel, x=0.35, width=0.2, length=0.88, height=0.24, wheels=4, cleats=True, z=0.0):
+def tracks(m, wheel, x=0.35, width=0.2, length=0.88, height=0.24, wheels=4, cleats=True, z=0.0, sides=(-1, 1),
+           rubber=RUBBER, cleat=CLEAT):
     r = height * 0.499
     half = length / 2
     side = [(-half, 0.0), (half, 0.0), (half, height), (-half, height)]
-    for s in (-1, 1):
+    for s in sides:
         # The outline lies in the ZY plane and is extruded along X.
         turn = ((0, 1, 0), (0, 0, 1), (1, 0, 0))
-        m.prism(rounded(side, r, 4), -width / 2, width / 2, 0.022, RUBBER, at=(s * x, 0.0, z), turn=turn)
+        m.prism(rounded(side, r, 4), -width / 2, width / 2, 0.022, rubber, at=(s * x, 0.0, z), turn=turn)
         if cleats:
             run = length - 2 * r
             step = 0.082
@@ -35,7 +44,7 @@ def tracks(m, wheel, x=0.35, width=0.2, length=0.88, height=0.24, wheels=4, clea
                     y, cz, tilt = height / 2 + math.cos(a) * height / 2, run / 2 + math.sin(a) * r, math.degrees(a)
                 if y < height * 0.12:
                     continue
-                m.box((width * 0.88, 0.018, 0.042), (s * x, y, cz + z), CLEAT, bevel=0, turn=rot(-tilt if d < arc else tilt),
+                m.box((width * 0.88, 0.018, 0.042), (s * x, y, cz + z), cleat, bevel=0, turn=rot(-tilt if d < arc else tilt),
                       caps=(False, True), solid=False)
         for i in range(wheels):
             wz = (-half + r) + (length - 2 * r) * i / (wheels - 1)
@@ -64,6 +73,16 @@ def pips(m, count, y, z, color=CREAM):
     """Upgrade marks on the turret roof: one dash per star."""
     for i in range(count):
         m.box((0.05, 0.016, 0.085), ((i - (count - 1) / 2) * 0.08, y, z), color, bevel=0.008, solid=False)
+
+
+def finish_enemy(m, paint):
+    """Marks what is painted for enemy_rank.gdshader, which colors only that: U is the brightness of the main paint."""
+    painted = [rgb(color) for color in paint]
+    red, green, blue = (_linear(c) for c in painted[0])
+    level = 0.2126 * red + 0.7152 * green + 0.0722 * blue
+    m.uvs = [(level, 0.0) if tuple(color) in painted else (0.0, 0.0) for color in m.colors]
+    m.bake_occlusion()
+    return {"Body": m}
 
 
 def player(level):
@@ -118,8 +137,8 @@ def player(level):
 
 
 def enemy_basic():
-    """Plain box: square hull, square turret, short gun, bare tracks."""
-    main, second = "#DDE4E8", "#93A1AC"
+    """Plain box: square hull, square turret, short gun, bare dark tracks."""
+    main, second = BASIC_PAINT
     m = Mesh()
     tracks(m, second, x=0.345, width=0.2, length=0.84)
     m.box((0.48, 0.17, 0.76), (0, 0.1, 0.02), main, bevel=0.02, radius=0.025)
@@ -130,101 +149,99 @@ def enemy_basic():
     m.box((0.14, 0.03, 0.14), (0.05, 0.435, 0.03), second, bevel=0.01)
     m.box((0.13, 0.1, 0.06), (0, 0.3, -0.18), second, bevel=0.015)
     gun(m, second, 0.036, -0.16, -0.4, 0.35)
-    lamps(m, 0.17, 0.21, -0.36, "#F2A43A")
-    m.bake_occlusion()
-    return {"Body": m}
+    lamps(m, 0.17, 0.21, -0.36, DARK)
+    return finish_enemy(m, BASIC_PAINT)
 
 
 def enemy_fast():
-    """Arrow: pointed nose, narrow tracks set back, small round turret at the rear, two exhausts."""
-    main, second = "#2FB59B", "#1C7F70"
+    """Arrow: a long pointed nose with nothing beside it, short tracks at the rear, a wing as wide as the tracks."""
+    main, second = FAST_PAINT
     m = Mesh()
-    tracks(m, main, x=0.315, width=0.14, length=0.66, height=0.21, z=0.1)
-    nose = rounded([(-0.055, -0.47), (0.055, -0.47), (0.24, 0.0), (0.24, 0.42), (-0.24, 0.42), (-0.24, 0.0)], 0.04, 1)
-    m.prism(nose, 0, 0.17, 0.03, main, top=(0.8, 0.86), shift=(0, 0.035), at=(0, 0.08, 0))
-    m.prism(rounded([(-0.02, -0.33), (0.02, -0.33), (0.075, -0.05), (-0.075, -0.05)], 0.012, 1), 0, 0.02, 0.006, CREAM, at=(0, 0.243, 0.02), solid=False)
-    m.prism(circle(0.155, 16), 0, 0.13, 0.035, main, top=(0.8, 0.8), at=(0, 0.24, 0.12))
-    m.disc(0.07, 0.03, (0.0, 0.365, 0.13), second, sides=12)
+    tracks(m, main, x=0.33, width=0.14, length=0.5, height=0.21, wheels=3, z=0.17)
+    nose = rounded([(-0.04, -0.485), (0.04, -0.485), (0.27, 0.06), (0.27, 0.42), (-0.27, 0.42), (-0.27, 0.06)], 0.03, 1)
+    m.prism(nose, 0, 0.17, 0.03, main, top=(0.8, 0.88), shift=(0, 0.03), at=(0, 0.08, 0))
+    m.prism(rounded([(-0.02, -0.35), (0.02, -0.35), (0.075, -0.06), (-0.075, -0.06)], 0.012, 1), 0, 0.02, 0.006, DARK, at=(0, 0.243, 0.02), solid=False)
+    m.prism(circle(0.14, 16), 0, 0.12, 0.035, main, top=(0.8, 0.8), at=(0, 0.24, 0.12))
+    m.disc(0.07, 0.03, (0.0, 0.355, 0.12), second, sides=12)
     gun(m, second, 0.026, 0.0, -0.36, 0.3, brake=0.038, brake_length=0.05)
     # Tail wing and exhausts.
     for s in (-1, 1):
-        m.box((0.03, 0.13, 0.1), (s * 0.17, 0.23, 0.36), second, bevel=0.01)
+        m.box((0.03, 0.105, 0.1), (s * 0.17, 0.23, 0.36), second, bevel=0.01)
+        m.box((0.03, 0.11, 0.2), (s * 0.385, 0.295, 0.36), second, bevel=0.01)
         m.barrel(0.045, 0.47, 0.3, DARK, sides=8, x=s * 0.1, y=0.21)
-    m.box((0.62, 0.03, 0.13), (0, 0.355, 0.37), main, bevel=0.012)
-    m.bake_occlusion()
-    return {"Body": m}
+    m.box((0.76, 0.03, 0.16), (0, 0.33, 0.36), main, bevel=0.012)
+    return finish_enemy(m, FAST_PAINT)
 
 
 def enemy_rapid():
-    """Gun carrier: wide flat turret with two long guns far apart and ammunition drums on the sides."""
-    main, second = "#A56BD6", "#6B3FA0"
+    """Fork: two long thick guns far apart, open ground between and beside them, everything else is a short wide rear."""
+    main, second = RAPID_PAINT
     m = Mesh()
-    tracks(m, second, x=0.335, width=0.2, length=0.84)
-    m.box((0.48, 0.17, 0.78), (0, 0.09, 0.02), main, bevel=0.03, radius=0.08, segments=2, top=(0.92, 0.9))
-    fenders(m, second, x=0.335, z0=0.12, z1=0.4)
-    m.box((0.5, 0.14, 0.26), (0, 0.27, 0.08), main, bevel=0.03, radius=0.05, segments=2, top=(0.9, 0.85))
+    tracks(m, second, x=0.355, width=0.18, length=0.64, z=0.13)
+    m.box((0.54, 0.17, 0.6), (0, 0.09, 0.13), main, bevel=0.03, radius=0.06, segments=2, top=(0.92, 0.92))
+    m.box((0.62, 0.15, 0.3), (0, 0.27, 0.14), main, bevel=0.03, radius=0.05, segments=2, top=(0.94, 0.88))
     for s in (-1, 1):
-        m.prism(circle(0.125, 14), 0, 0.13, 0.025, second, at=(s * 0.27, 0.36, 0.1), turn=rot(0, 0, -90 * s))
-        m.disc(0.06, 0.02, (s * 0.395, 0.36, 0.1), CREAM, sides=10, bevel=0.006, turn=rot(0, 0, -90 * s), solid=False)
-        gun(m, second, 0.034, 0.0, -0.5, 0.35, x=s * 0.17, brake=0.05, brake_length=0.13)
-        for z in (-0.13, -0.22):
-            m.barrel(0.042, z + 0.018, z - 0.018, main, x=s * 0.17, y=0.35, bevel=0.006)
-    m.box((0.14, 0.05, 0.16), (0, 0.4, 0.08), second, bevel=0.02)
-    m.box((0.32, 0.12, 0.14), (0, 0.24, 0.32), second, bevel=0.025)
-    m.bake_occlusion()
-    return {"Body": m}
-
-
-# Armored tank by the number of hits taken: main paint, second paint.
-ARMORED_PAINT = [("#A81F3C", "#6E1228"), ("#A81F3C", "#6E1228"), ("#6F2A35", "#4A1C25"), ("#45383A", "#2F2729")]
+        # Ammunition drums.
+        m.prism(circle(0.135, 14), 0, 0.14, 0.025, second, at=(s * 0.31, 0.36, 0.15), turn=rot(0, 0, -90 * s))
+        gun(m, main, 0.05, 0.02, -0.5, 0.35, x=s * 0.21, brake=0.068, brake_length=0.12)
+        m.box((0.15, 0.15, 0.12), (s * 0.21, 0.275, -0.05), second, bevel=0.025)
+    m.box((0.16, 0.05, 0.16), (0, 0.42, 0.13), second, bevel=0.02)
+    m.box((0.36, 0.12, 0.13), (0, 0.24, 0.36), second, bevel=0.025)
+    return finish_enemy(m, RAPID_PAINT)
 
 
 def enemy_armored(hits):
-    """Fortress: the widest tank, plates over the tracks, eight-sided turret, thick short gun.
+    """Fortress: a dark block as wide as the tile, plates over the tracks, eight-sided turret, thick short gun.
 
-    Hit 1 tears off the track plates, hit 2 the turret plates, hit 3 leaves a burnt hull with embers.
+    The paint stays the same, parts go. Hit 1 tears the plates off the right side, hit 2 those of the left side and of the
+    turret, hit 3 half of the right track, the roof of the turret and a corner of the hull.
     """
-    main, second = ARMORED_PAINT[hits]
-    trim = CREAM if hits < 2 else mix(CREAM, DARK, 0.3 if hits == 2 else 0.65)
-    metal = "#8C939B"
-    m, glow = Mesh(), Mesh()
-    tracks(m, second, x=0.36, width=0.2, length=0.9, height=0.25)
-    m.box((0.54, 0.22, 0.88), (0, 0.09, 0.01), main, bevel=0.035, radius=0.05, top=(0.94, 0.9), shift=(0, 0.02))
-    if hits == 0:
-        for s in (-1, 1):
-            m.box((0.25, 0.05, 0.88), (s * 0.355, 0.275, 0.0), main, bevel=0.018)
-            for z in (-0.295, 0.0, 0.295):
-                m.box((0.04, 0.2, 0.275), (s * 0.46, 0.09, z), main, bevel=0.014)
-                m.box((0.13, 0.014, 0.05), (s * 0.355, 0.325, z), trim, bevel=0, solid=False)
+    main, second = ARMORED_PAINT
+    m = Mesh()
+    paint = {"height": 0.25, "x": 0.36, "width": 0.2, "rubber": ARMORED_RUBBER, "cleat": ARMORED_CLEAT}
+    if hits < 3:
+        tracks(m, second, length=0.9, **paint)
+        m.box((0.54, 0.22, 0.88), (0, 0.09, 0.01), main, bevel=0.035, radius=0.05, top=(0.94, 0.9), shift=(0, 0.02))
     else:
-        # Brackets that held the plates.
-        for s in (-1, 1):
-            for z in (-0.2, 0.2):
-                m.box((0.2, 0.03, 0.05), (s * 0.33, 0.262, z), metal, bevel=0.008)
+        tracks(m, second, length=0.9, sides=(-1,), **paint)
+        tracks(m, second, length=0.46, wheels=3, z=0.22, sides=(1,), **paint)
+        # What is left of the front half: bare wheels on their axles.
+        for z in (-0.13, -0.34):
+            m.disc(0.085, 0.05, (0.31, 0.1, z), ARMORED_CLEAT, sides=10, turn=rot(0, 0, -90))
+            m.disc(0.04, 0.012, (0.36, 0.1, z), DARK, sides=8, bevel=0, turn=rot(0, 0, -90), solid=False)
+        hull = [(-0.27, -0.44), (0.12, -0.44), (0.27, -0.24), (0.27, 0.44), (-0.27, 0.44)]
+        m.prism(rounded(hull, 0.03, 1), 0, 0.22, 0.03, main, top=(0.94, 0.9), shift=(0, 0.02), at=(0, 0.09, 0.01))
+        m.box((0.24, 0.012, 0.05), (0.165, 0.306, -0.27), BARE_METAL, bevel=0, turn=rot(0, -53), solid=False)
+    for s, has_plates in ((-1, hits < 2), (1, hits < 1)):
+        if has_plates:
+            m.box((0.25, 0.06, 0.92), (s * 0.35, 0.275, 0.0), main, bevel=0.02)
+            for z in (-0.31, 0.0, 0.31):
+                m.box((0.05, 0.21, 0.29), (s * 0.455, 0.08, z), main, bevel=0.014)
+                m.box((0.13, 0.014, 0.06), (s * 0.355, 0.335, z), BARE_METAL, bevel=0, solid=False)
+        elif hits < 3:
+            # Brackets that held the plates.
+            for z in (-0.26, 0.26):
+                m.box((0.09, 0.03, 0.07), (s * 0.255, 0.3, z), BARE_METAL, bevel=0.008)
     head = [(-0.14, -0.25), (0.14, -0.25), (0.27, -0.12), (0.27, 0.14), (0.14, 0.27), (-0.14, 0.27), (-0.27, 0.14), (-0.27, -0.12)]
-    m.prism(rounded(head, 0.035, 1), 0, 0.18, 0.035, main, top=(0.82, 0.82), at=(0, 0.31, 0.06), turn=rot(0, 0 if hits < 3 else -7))
+    m.prism(rounded(head, 0.035, 1), 0, 0.18 if hits < 3 else 0.1, 0.035, main, top=(0.82, 0.82), at=(0, 0.31, 0.06))
     if hits < 2:
         # Turret plates stand apart from the turret.
         for s in (-1, 1):
             m.box((0.04, 0.17, 0.32), (s * 0.3, 0.33, 0.07), second, bevel=0.014)
+            m.box((0.05, 0.014, 0.2), (s * 0.13, 0.489, 0.1), BARE_METAL, bevel=0, solid=False)
         m.box((0.34, 0.16, 0.04), (0, 0.33, 0.37), second, bevel=0.014)
-        for s in (-1, 1):
-            m.box((0.05, 0.014, 0.2), (s * 0.13, 0.489, 0.1), trim, bevel=0, solid=False)
     m.box((0.24, 0.16, 0.1), (0, 0.325, -0.2), second, bevel=0.03)
-    gun(m, second, 0.065, -0.2, -0.47, 0.405, brake=0.09, brake_length=0.1, tip=DARK if hits < 3 else "#1E1A1A")
-    m.disc(0.09, 0.035, (0.0, 0.485, 0.03), second, sides=12)
-    if hits >= 2:
-        # Scorch marks lie flat on the armor.
-        for x, z, r in ((-0.14, -0.27, 0.06), (0.165, 0.34, 0.05)):
-            m.disc(r, 0.008, (x, 0.306, z), "#1C1718", sides=7, bevel=0, solid=False)
-        m.disc(0.058, 0.008, (0.1, 0.487, 0.165), "#1C1718", sides=7, bevel=0, solid=False)
-    if hits == 3:
-        # The first one lies on the slanted rear edge of the hull.
-        glow.box((0.3, 0.014, 0.04), (0, 0.288, 0.408), "#FF9A2E", bevel=0, turn=rot(45))
-        for x, y, z, w, d, a in ((-0.14, 0.309, -0.27, 0.1, 0.035, 35), (0.165, 0.309, 0.34, 0.08, 0.028, -30), (0.1, 0.49, 0.165, 0.1, 0.035, 50), (-0.12, 0.487, 0.12, 0.14, 0.025, -60)):
-            glow.box((w, 0.014, d), (x, y, z), "#FF9A2E", bevel=0, turn=rot(0, a))
-    m.bake_occlusion()
-    return {"Body": m, "Glow": glow} if hits == 3 else {"Body": m}
+    gun(m, second, 0.065, -0.2, -0.47, 0.405, brake=0.09, brake_length=0.1)
+    if hits < 3:
+        m.disc(0.09, 0.035, (0.0, 0.485, 0.03), second, sides=12)
+    else:
+        # The open turret: a hole with a torn rim.
+        m.disc(0.165, 0.008, (0, 0.408, 0.07), "#0E0F11", sides=8, bevel=0, solid=False)
+        for i, tall in enumerate((0.09, 0.05, 0.12, 0.06, 0.1, 0.05, 0.08)):
+            a = math.radians(-60 + 50 * i)
+            m.box((0.13, tall, 0.025), (0.18 * math.cos(a), 0.395, 0.07 + 0.18 * math.sin(a)), BARE_METAL, bevel=0,
+                  top=(0.35, 1.0), turn=rot(0, 90 - math.degrees(a)), solid=False)
+    return finish_enemy(m, ARMORED_PAINT)
 
 
 ALL = {
