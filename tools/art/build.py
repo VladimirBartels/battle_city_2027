@@ -168,6 +168,7 @@ def write_effects(folder):
     turn = {t * 4 / 4: "Vector3(0, %g, 0)" % (t * math.tau / 4) for t in range(5)}
     write("protection", effects.protection(), animation(4, {"Plates:rotation": turn}, True), True)
     write("frozen", effects.frozen())
+    write("stopped", effects.stopped(), animation(0.8, {"Burst:instance_shader_parameters/progress": {0: "0.0", 0.8: "1.0"}}, True), False, (0.5, 0.8))
 
 
 def bonus_motion():

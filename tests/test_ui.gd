@@ -74,7 +74,13 @@ func test_outcome_says_why() -> void:
 	simulation.state = Simulation.State.WON
 	simulation.players[1].score = 700
 	outcome.open(simulation, 3, true)
-	check_eq(_text(outcome, "Center/Plate/Items/Score"), "Score P1: 0\nScore P2: 700", "scores of two players")
+	check_eq(_text(outcome, "Center/Plate/Items/Score"), "You: 0\nComputer: 700", "scores of two players")
+	simulation.players[0].score = 1300
+	outcome.open(simulation, 10, false)
+	check_eq(_text(outcome, "Center/Plate/Items/Score"), "You: 1300\nComputer: 700\nTotal: 2000", "with the sum after the last stage")
+	simulation.state = Simulation.State.GAME_OVER
+	outcome.open(simulation, 10, false)
+	check_eq(_text(outcome, "Center/Plate/Items/Score"), "You: 1300\nComputer: 700", "no sum after a defeat")
 	outcome.free()
 
 
@@ -91,7 +97,7 @@ func test_no_quit_on_ios() -> void:
 ## The designer's theme finds its styles by these names, and is set in one place per scene.
 func test_scenes_use_the_theme() -> void:
 	var expected: Dictionary[String, Dictionary] = {
-		"main_menu": {"Backdrop": "Backdrop", "Center/Lines/Plate/Items/Play": "PlayButton"},
+		"main_menu": {"Backdrop": "Backdrop", "Center/Lines/Plate/Items/OnePlayer": "PlayButton", "Center/Lines/Plate/Items/WithComputer": "PlayButton"},
 		"pause_menu": {"Backdrop": "Backdrop", "Center/Plate/Items/Title": "HeadingLabel", "Center/Plate/Items/Continue": "PlayButton"},
 		"outcome": {"Backdrop": "Backdrop", "Center/Plate/Items/Title": "HeadingLabel", "Center/Plate/Items/PlayAgain": "PlayButton", "Center/Plate/Items/NextStage": "PlayButton"},
 		"opening": {"Center/Plate/Title": "HeadingLabel"},

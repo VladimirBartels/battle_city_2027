@@ -2,8 +2,8 @@
 
 Status of each value: **C** confirmed by the sources we found, **K** known from the classic game but not yet confirmed by a source, **O** our own value, tuned by playtesting.
 
-## First version
-One player, original maps, the full loop: start, battle, victory or defeat, score, replay. No online play, second player or map editor.
+## The game
+One player, alone or with a partner played by the computer, original maps, the full loop: start, battle, victory or defeat, score, replay. No online play or map editor.
 
 ## Field
 - 13 × 13 tiles (C). The map is defined in half-tile steps and brick is stored in quarter-tile steps: a tile is 4 × 4 cells (K).
@@ -64,7 +64,7 @@ Clarifications made during implementation (all O):
 - Protection also applies to the player's first tank in a battle. A new enemy can act and be hit at once.
 - A bullet that touches two tanks at the same distance damages both.
 - A bullet of a destroyed tank keeps flying and does not count towards the limit of the player's new tank.
-- A bullet of one player stops at the other player's tank without harm until the rule for allies is decided.
+- A bullet of one player stops at the other player's tank, see "Second player".
 
 ## Bonuses
 Picking one up gives 500 points (C).
@@ -116,7 +116,7 @@ Wanted by the user, all O. The classic game has nothing of this.
 - One falling sound of its own tells the player that an enemy took the bonus. What it does is seen: the red color, the hit on the player's tank, the ice, the missing wall, the model back in the reserve, the ring of protection.
 
 ## Lives and score
-- 3 lives at the start (K). An extra one at 20,000 points (C), once per game (O).
+- 3 lives at the start (K). An extra one for every 20,000 points (at 20,000: C, again at 40,000, 60,000 and so on: O, decided by the user). The text "+1 life" shows where it was earned, for a life from the tank bonus as well (O).
 - Points for an enemy go to the player whose bullet destroyed it, even if that player's tank is already gone. Each player has their own score (O). It starts from zero in every game, and there is no saved record yet (O).
 - An enemy bullet that hits the player's tank takes one star from it (O, chosen by the user; in the classic game the tank is destroyed at once). The tank stays where it is and goes on with what the lower star level can do; bullets in flight do not change. Every bullet counts, two in one tick take two stars. There is no protection after such a hit.
 - A tank without stars is destroyed by a hit and takes a life with it. After a short delay the player reappears at their spawn point, or waits until it is free (O). The tank in play counts as one of the lives (O).
@@ -126,9 +126,9 @@ Wanted by the user, all O. The classic game has nothing of this.
 All O unless marked.
 
 - The game has 10 stages in a fixed order. Every stage has a map and a list of 20 enemies of its own. The terrain and the mix of enemies get harder from stage to stage, the values in `balance.tres` stay the same.
-- "Play" always starts a new game at stage 1. There is no choice of a stage and no saved progress.
+- A new game always starts at stage 1. There is no choice of a stage and no saved progress.
 - Every stage opens with its name, "Stage 3", for 2 seconds. The map is visible behind it, the battle waits. The intro melody plays. While the window has no focus, this time stands still.
-- After a victory the next stage follows. Every player keeps score, lives and the stars of the tank (K). Whoever waits for a new tank at that moment starts the next stage with a new tank without stars, the life is already lost. The extra life for points is given once per game, not per stage.
+- After a victory the next stage follows. Every player keeps score, lives and the stars of the tank (K). Whoever waits for a new tank at that moment starts the next stage with a new tank without stars, the life is already lost. The points for extra lives are counted over the whole game, not per stage: a life already given is not given again.
 - A new stage begins like any battle: new terrain, no bonus on the field, no effects running, tanks at their spawn points with the short protection.
 - After a defeat, by lives or by the base, the game is over. The next one starts at stage 1 with 3 lives, no points and no stars.
 - After the victory on stage 10 the game is won: a final window shows the total score, with a melody of its own instead of the one for a won stage.
@@ -154,8 +154,8 @@ Enemy reserve, on the right:
 ## Menu and pause
 All O.
 
-- The game starts in the main menu: the title, "Play", the volume of sounds and of music, "Quit". Behind it stands the battlefield before the battle: the map without tanks, nothing moves in the battle. The menu theme plays.
-- "Play" starts a new battle. The menu theme gives way to the intro of the stage.
+- The game starts in the main menu: the title, "1 player", "With computer", the volume of sounds and of music, "Quit". Behind it stands the battlefield before the battle: the map without tanks, nothing moves in the battle. The menu theme plays.
+- Both start a new game. The menu theme gives way to the intro of the stage.
 - `Esc`, `P` or the pause button on the screen pause the battle, `Esc` or `P` again continue it. The pause window shows the number of the stage and has "Continue", "New game", the same two volumes and "Main menu".
 - When the window loses focus, the battle is paused by itself. It never continues by itself: the player decides when.
 - During a pause the battle stands completely still and its sounds wait. It goes on exactly where it stopped. Keys held when the pause began do not count afterwards until they are pressed again.
@@ -171,8 +171,25 @@ All O.
 ## Our values
 Tank and bullet speeds, spawn interval, respawn delay, pause between two shots, length of the protection after respawning, enemy behavior probabilities, slide distance and bonus durations: O. All of them live in `game/data/`.
 
-## Second player (later)
-A human or the computer. The rule for hitting an ally will be decided when the mode is added.
+## Second player
+All O unless marked. The second player is played by the computer, called the partner here. A second human can be added later: nothing but the source of the commands depends on who plays.
+
+- The main menu starts a game with "1 player" or "With computer". A new game after a defeat or from the pause window keeps this choice.
+- The partner starts at the place for player 2. Its tank is indigo (decided by the user), with the same four star levels as the player's. It has 3 lives, a score, stars and the extra life for points of its own. All rules for players hold for it as well.
+- Up to 6 enemies are on the field at once instead of 4 (K). This does not change when one of the two is out.
+- A bullet that hits an ally does no harm and takes no star. It stops, and the ally cannot move or shoot for 1 second (K, length O). Protection helps against it. A tank that is already stopped in this way is not stopped anew before the time is over. Bullets of the two fly through each other.
+- A bonus belongs to the one who takes it: star, life and helmet to that tank only. Grenade, clock and shovel work for both.
+- Defeat when the base is destroyed or both have no lives left. If only one is out, the other goes on alone; a human who is out watches and can still pause or leave.
+- Whoever is out when the stage is won comes back on the next stage with 1 life, without stars and with the score kept.
+- The outcome window shows the scores of both, "You" and "Computer", and after the last stage also the sum of both.
+
+How the partner plays:
+- It is a defender (decided by the user). Its place is the lower half of the field, around the base; attacking is the human's part. It takes a position between the base and the enemies, meets those that come near, and shoots from there at what gets into its line.
+- It does not cross into the upper half to hunt. It leaves its half only for a short time to finish an enemy it is already fighting right at the border, or when the human is out of the battle; then it goes further, but returns as soon as an enemy threatens the base.
+- It takes bonuses in its half that lie on its way or near it. A bonus that is nearer to the human is left to the human for 8 seconds; after that the partner may take it as well.
+- It does not shoot when its bullet would hit the human or the base first, does not shoot away the wall around the base, and gets out of the way when it blocks the human.
+- It is a helpful but not a perfect partner: it needs time to react, does not see tanks hidden in the forest, and knows nothing the human cannot see. The human should remain the more important player.
+- Its choices come from the seed of the battle: the same seed and the same commands of the human give the same battle.
 
 ## Sources
 - https://en.wikipedia.org/wiki/Battle_City

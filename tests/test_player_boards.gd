@@ -94,7 +94,7 @@ func _check(index: int, lives: int, stars: int, title: String) -> void:
 		check_eq((board.get_node("Stars/Star%d" % (star + 1)) as Node3D).visible, star < stars, "star %d: %s" % [star + 1, title])
 	var models: Array[Node] = board.get_node("Tank").get_children()
 	var looks: Array = models.map(func(node: Node) -> String: return node.scene_file_path)
-	check_eq(looks, [view.theme.player_tank(stars).resource_path] if lives > 0 else [], "tank: " + title)
+	check_eq(looks, [view.theme.player_tank(index, stars).resource_path] if lives > 0 else [], "tank: " + title)
 	for mesh: MeshInstance3D in board.get_node("Tank").find_children("*", "MeshInstance3D", true, false):
 		check_eq(mesh.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "no shadow: " + title)
 

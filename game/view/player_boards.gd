@@ -47,7 +47,7 @@ func _show(index: int) -> void:
 	(board.get_node("Out") as Node3D).visible = lives == 0
 	for star: int in Tank.MAX_STARS:
 		(board.get_node("Stars/Star%d" % (star + 1)) as Node3D).visible = star < stars
-	_show_tank(board.get_node("Tank"), _theme.player_tank(stars) if lives > 0 else null)
+	_show_tank(board.get_node("Tank"), _theme.player_tank(index, stars) if lives > 0 else null)
 
 
 # null removes the model.

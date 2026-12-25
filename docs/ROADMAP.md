@@ -30,21 +30,30 @@
   - All enemies in one range of grays, from light to dark. The types then have to differ clearly in shape, also in the small enemy reserve, and the damage of the armored tank needs a sign other than its color
   - Enemies react to bonuses: an enemy that happens to drive over a bonus takes it. Enemies never drive to a bonus on purpose, not even to a near one (decided by the user)
     - The effects are in the section "Bonuses taken by enemies" of `GAME_DESIGN.md`
-- [ ] **10. Second player, played by the computer**
+- [x] **10. Second player, played by the computer**
   - Choice in the menu: "1 player" or "With computer". A second human can be added there later
-  - The partner has a tank of another color, 3 lives and a score of its own. It protects the base, hunts enemies, takes bonuses and avoids shooting at the player and the base
+  - The partner has a tank of another color, 3 lives and a score of its own. It defends the base in the lower half of the field, takes bonuses there and avoids shooting at the player and the base
   - Up to 6 enemies on the field at once instead of 4
   - A bullet that hits an ally does no harm but stops the ally for a short time
   - Defeat when the base is destroyed or both have no lives left. If only the human is out, the partner goes on alone
-- [ ] **Later**: second human player, visual theme D (realistic)
+- [x] **Extra life for every 20,000 points** instead of once per game, with the text "+1 life" on the field (decided by the user), done together with stage 10
+- [ ] **11. Network game over the internet** with someone the player knows (decided by the user): a remote human instead of the partner played by the computer. One player creates a game and gets an invitation code, the other one enters it. No search for strangers, no accounts, no ranking
+  - Comes right after stage 10, before the levels of difficulty and iOS (decided by the user). The first version is only for testing with friends: as simple as possible, no public release
+  - The simulation is a good base: it is deterministic, uses integers and takes only commands, so only commands have to be sent
+  - To decide: how the two computers reach each other (direct connection, a small relay server, or a service such as Game Center) and what it costs; what happens on a delay, a pause or a lost connection, for example the computer takes over
+  - The friends have Macs with M2 and M4 (told by the user), so Apple silicon to Apple silicon is enough for the first version. The app needs macOS 13 or later there. To give them the app without a block by macOS it needs a paid Apple Developer account for signing and notarization; the App Store itself is not needed. Without the account they would have to build the game from source
+- [ ] **12. Three levels of difficulty**: easy, medium, hard, wanted by the user. The present balance is the starting point for medium. To decide: what changes (for example pauses between shots and arrivals of the enemies, their number on the field, lives, how active the partner is), where it is chosen in the menu, whether it is remembered
+- [ ] **Later**: second human player on the same device, visual theme D (realistic)
 
 ## Optional
 Wanted by the user, without a date or a fixed order. Each one is decided separately before it starts.
 
+- [ ] **Partner a little more forward**: about 10 % of its time in the upper half of the field instead of the present 2 to 3 %
+- [ ] **Time for the last bonus**: after the last enemy of a stage is destroyed, the battle goes on for 5 more seconds, so that a bonus still on the field can be taken. To decide: whether the time ends at once when no bonus is left
+- [ ] **A more colorful sign for an extra life**: more striking than the text with points, with a heart
 - [ ] **iOS version**: touch controls, safe areas, icon, export preset. Needs Xcode and the iOS export templates
 - [ ] **Test on an iPhone**: speed, heat and battery, sound, readability on the small screen, touch controls. Needs the iOS version. A free Apple account is enough for the user's own device
 - [ ] **App Store for macOS and iOS**: needs a paid Apple Developer account, a public name of its own (open question 1), signing and sandbox, store texts and pictures, privacy details, and a check of Apple's rules. For iOS the test on an iPhone comes first
-- [ ] **Network game**: two players on different devices. The simulation is a good base: it is deterministic, uses integers and takes only commands. To decide: same network or internet, a server or a direct connection, what happens on a delay or a lost connection. Comes after the second player
 
 Assets for stages 4 and 5 can be created in parallel with stage 3. The developer connects them to the game as a separate task after stage 3.
 

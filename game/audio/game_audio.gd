@@ -171,6 +171,9 @@ func _play_events() -> void:
 				_play_hit(event)
 			GameEvent.Type.TANK_HIT:
 				_effects.play(sounds.hit_armor)
+			GameEvent.Type.TANK_STOPPED:
+				# The clank of a bullet without effect. The engine falls silent as well.
+				_effects.play(sounds.hit_steel)
 			GameEvent.Type.TANK_DESTROYED:
 				if is_enemy:
 					enemy_explosions += 1
@@ -246,7 +249,7 @@ func _play_warnings() -> void:
 func _update_slides() -> void:
 	for index: int in _slides.size():
 		var tank: Tank = _simulation.players[index].tank
-		var left: int = tank.slide_left if tank != null and not _simulation.is_frozen(tank) else 0
+		var left: int = tank.slide_left if tank != null and not _simulation.is_held(tank) else 0
 		if left > _slides[index]:
 			_effects.play(sounds.ice_slide, index)
 		elif left == 0 and _slides[index] > (tank.speed if tank != null else 0):
@@ -259,12 +262,12 @@ func _update_engines() -> void:
 	var is_playing: bool = _simulation.state == Simulation.State.PLAYING
 	for index: int in _simulation.players.size():
 		var tank: Tank = _simulation.players[index].tank
-		var is_running: bool = is_playing and tank != null and not _simulation.is_frozen(tank)
+		var is_running: bool = is_playing and tank != null and not _simulation.is_held(tank)
 		_idle_engines[index].advance(1.0 if is_running and not tank.is_driving else 0.0)
 		_drive_engines[index].advance(1.0 if is_running and tank.is_driving else 0.0)
 	var counts: Dictionary[AudioStream, int] = {}
 	for tank: Tank in _simulation.tanks:
-		if is_playing and tank.team == Tank.Team.ENEMY and not _simulation.is_frozen(tank):
+		if is_playing and tank.team == Tank.Team.ENEMY and not _simulation.is_held(tank):
 			var stream: AudioStream = sounds.enemy_engine(tank.enemy_type)
 			counts[stream] = counts.get(stream, 0) + 1
 	for stream: AudioStream in _enemy_engines:

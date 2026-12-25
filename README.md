@@ -19,7 +19,7 @@ The result is `build/macos/Battle City 2027.app`, which opens by double click on
 The app has only an ad-hoc signature: there is no Apple developer certificate behind it, and Apple has not notarized it. On another Mac, macOS (Gatekeeper) blocks a downloaded copy when it is opened. To play there, build the app from source on that Mac.
 
 ## How to play
-Destroy all 20 enemy tanks to win the stage. The next one follows, and you keep your score, your lives and the stars of your tank. After a defeat the game starts again from stage 1. You lose if the base is destroyed, even by your own bullet, or if you run out of your 3 lives. An enemy bullet destroys your tank only when it has no stars left. Up to 4 enemies are on the field at once:
+Destroy all 20 enemy tanks to win the stage. The next one follows, and you keep your score, your lives and the stars of your tank. After a defeat the game starts again from stage 1. You lose if the base is destroyed, even by your own bullet, or if you run out of your 3 lives, with a partner only when both of you have. An enemy bullet destroys your tank only when it has no stars left. Up to 4 enemies are on the field at once, 6 in a game with the computer:
 
 - almost white, a plain box: basic
 - light gray, an arrow with a wing: fast
@@ -44,7 +44,9 @@ An enemy that happens to drive over a bonus takes it away from you, with a falli
 - tank: the enemy destroyed last comes back at the end
 - helmet: the enemy cannot be harmed for 5 seconds
 
-Score: 100, 200, 300 and 400 points for the enemies in the order of the list above, 500 for every bonus, and an extra life at 20,000, once per game. The score starts from zero in every game.
+"With computer" in the menu gives you a partner that the computer drives. It has its own lives, stars and score. Your bullets do not harm each other, but a hit stops the other tank for a second. Grenade, clock and shovel help both, the other bonuses only the one who takes them. If one of you runs out of lives, the other goes on alone, and whoever is out comes back in the next stage with 1 life.
+
+Score: 100, 200, 300 and 400 points for the enemies in the order of the list above, 500 for every bonus, and an extra life for every 20,000. The score starts from zero in every game.
 
 Controls: arrow keys or WASD to move, Space to shoot, `Esc` or `P` to pause, `R` for a new game after a defeat or after the last stage, `M` to switch the sound off and on.
 

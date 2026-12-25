@@ -3,9 +3,10 @@ extends RefCounted
 ## Tick event for view, audio and ui.
 
 ## TANK_HIT: the tank was damaged and survived. For a player it means one star less, `stars` is what is left. A bullet that stops at a tank without harm gives only BULLET_HIT.
+## TANK_STOPPED: the bullet of an ally stopped the tank for a while, together with a BULLET_HIT.
 enum Type {
 	STAGE_STARTED, TANK_SPAWNED, SHOT_FIRED, BULLET_HIT, TANK_HIT, TANK_DESTROYED, BASE_DESTROYED, STAGE_WON, GAME_OVER,
-	BONUS_SPAWNED, BONUS_TAKEN, LIFE_GAINED
+	BONUS_SPAWNED, BONUS_TAKEN, LIFE_GAINED, TANK_STOPPED
 }
 ## What the bullet hit. If it hits several targets at once, the one lowest in this list is reported.
 enum Surface { NONE, BORDER, BRICK, STEEL, BASE, TANK, BULLET }
@@ -13,8 +14,9 @@ enum Surface { NONE, BORDER, BRICK, STEEL, BASE, TANK, BULLET }
 var type: Type
 ## Position in tile units.
 var position: Vector2i
-## Tank that spawned, fired, was hit or destroyed, -1 if not relevant to the event. For BULLET_HIT, the tank that fired.
+## Tank that spawned, fired, was hit, stopped or destroyed, -1 if not relevant to the event. For BULLET_HIT, the tank that fired.
 ## For BONUS_TAKEN, the tank that took the bonus. LIFE_GAINED has it only if the player has a tank at that moment.
+## Its position is where the life was earned. There is one event for every life.
 var tank_id: int
 ## Side, kind and stars of that tank at the moment of the event. Not set for BULLET_HIT.
 var team: Tank.Team

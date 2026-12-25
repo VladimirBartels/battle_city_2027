@@ -15,6 +15,9 @@ SMOKE, SOOT, DUST = "#8B7C72", "#4B413D", "#F1E2C6"
 SKY, BLUE = "#7FD3FF", "#1677E6"
 # The color of everything about bonuses: stands, outlines, picking one up. enemy_flash.tres is for their carriers.
 BONUS, BONUS_LIGHT, BONUS_RING, BONUS_CENTER = "#0D4F5E", "#7FC0C8", "#EDEBE3", "#EDEBE3"
+VIOLET = "#4B2A86"  # rim of the sign of a stopped tank
+# The ring of protection. The helmet in bonuses.py has the same hue, the bubble gets it from protection.tres.
+PROTECTION = "#1FB84A"
 EXPOSURE = 0.68  # game/assets/environment/diorama.tscn
 
 
@@ -220,7 +223,7 @@ def protection():
     plates, bubble = Burst(), Mesh()
     for k in range(4):
         a = 90 * k
-        plates.arc(0.62, 0.73, 0.05, 0.24, a - 29, a + 29, BLUE, solid=False)
+        plates.arc(0.62, 0.73, 0.05, 0.24, a - 29, a + 29, PROTECTION, solid=False)
         plates.arc(0.655, 0.695, 0.24, 0.25, a - 25, a + 25, WHITE, solid=False)
     plates.still()
     bubble.lathe([(0.68 * math.cos(a), 0.3 + 0.5 * math.sin(a)) for a in (math.radians(v) for v in range(-36, 91, 9))], WHITE, sides=32)
@@ -241,6 +244,32 @@ def frozen():
         t = min(p[1] / 0.4, 1.0)
         m.colors[i] = tuple(c + (1.0 - c) * t * 0.8 for c in m.colors[i])
     return {"Frost": m}
+
+
+def stopped():
+    """A dizzy swirl over the turret of a tank stopped by its partner: white with a violet rim, both used by no other sign.
+
+    It turns around its middle once per loop of the animation. The turret and the gun stay visible between its arms.
+    """
+    b = Burst()
+    steps, turns = 30, 1.6
+
+    def swirl(width, y, color, extra):
+        points = []
+        for i in range(steps + 1):
+            t = -extra + (1 + 2 * extra) * i / steps
+            a, r = t * turns * math.tau, 0.05 + 0.29 * t
+            # Pointed at the outer end.
+            w = width / 2 * min(1.0, 0.35 + 3 * (1 - i / steps))
+            points += [((r + s * w) * math.cos(a), y, (r + s * w) * math.sin(a)) for s in (-1, 1)]
+        triangles = [t for i in range(0, 2 * steps, 2) for t in ((i, i + 1, i + 3), (i, i + 3, i + 2))]
+        b.add(points, [(0, 1, 0)] * len(points), triangles, color, solid=False)
+
+    swirl(0.135, 0.0, VIOLET, 0.03)
+    swirl(0.07, 0.012, WHITE, 0.0)
+    # Never reaches the end of its life, so that it does not blink when the loop starts anew.
+    b.piece(0, 1.0001, (0, 0.62, 0), turns=1, keep=1)
+    return b.finish()
 
 
 # Name -> how to make it, seconds, half size of the space it takes, height.

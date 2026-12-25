@@ -1,7 +1,7 @@
 extends "res://tests/support/main_test.gd"
 ## Windows and the way between them.
 
-const PLAY: String = "MainMenu/Center/Lines/Plate/Items/Play"
+const PLAY: String = "MainMenu/Center/Lines/Plate/Items/OnePlayer"
 const PAUSE_BUTTON: String = "Hud/Pause"
 const FOCUS_OUT: Array[int] = [Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT, Node.NOTIFICATION_APPLICATION_FOCUS_OUT]
 
@@ -9,7 +9,7 @@ const FOCUS_OUT: Array[int] = [Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT, Node.NOTIF
 func test_game_starts_in_menu() -> void:
 	await _open(false, true)
 	await _wait_ticks(5)
-	_check_state(Main.State.MENU, ["MainMenu"], "Play", "start")
+	_check_state(Main.State.MENU, ["MainMenu"], "OnePlayer", "start")
 	check_eq(main.simulation.tanks.size(), 0, "no tanks")
 	check(main.simulation.field.cells.count(Field.Terrain.BRICK) > 0, "but the map")
 	check_eq(_reserve_models().size(), Stage.ENEMY_COUNT, "all enemies in the reserve")
@@ -20,7 +20,7 @@ func test_game_starts_in_menu() -> void:
 	check(not (main.get_node("Hud") as Control).visible, "no numbers")
 	for key: Key in [KEY_R, KEY_P, KEY_ESCAPE]:
 		await _tap(key)
-		_check_state(Main.State.MENU, ["MainMenu"], "Play", OS.get_keycode_string(key))
+		_check_state(Main.State.MENU, ["MainMenu"], "OnePlayer", OS.get_keycode_string(key))
 	# The key that starts the battle must not fire in it.
 	_press(KEY_SPACE)
 	await _wait_for_input()
@@ -70,7 +70,7 @@ func test_pause_and_back() -> void:
 	await _tap(KEY_ENTER)
 	await _wait_for_lock()
 	await _tap(KEY_ENTER)
-	_check_state(Main.State.MENU, ["MainMenu"], "Play", "menu")
+	_check_state(Main.State.MENU, ["MainMenu"], "OnePlayer", "menu")
 	check_eq(main.simulation.tanks.size(), 0, "an empty field")
 	check_eq(_scores(), [], "no scores")
 	check_eq(Engine.time_scale, 1.0, "time runs")
@@ -82,7 +82,7 @@ func test_mouse_and_touch() -> void:
 	await _wait_for_input()
 	_accept_clicks()
 	await _click(main.get_node(PLAY) as Control)
-	_check_state(Main.State.OPENING, ["Opening"], "", "Play")
+	_check_state(Main.State.OPENING, ["Opening"], "", "1 player")
 	_skip_opening()
 	await _click(main.get_node(PAUSE_BUTTON) as Control)
 	_check_state(Main.State.PAUSE, ["PauseMenu"], "Continue", "pause button")
@@ -94,7 +94,7 @@ func test_mouse_and_touch() -> void:
 		if step == 2:
 			await _wait_for_lock()
 		await _touch(button, pressed)
-	_check_state(Main.State.MENU, ["MainMenu"], "Play", "two touches")
+	_check_state(Main.State.MENU, ["MainMenu"], "OnePlayer", "two touches")
 	await _close()
 
 
@@ -152,7 +152,7 @@ func test_pointer_and_keyboard_share_one_selection() -> void:
 	await _move(slider)
 	check_eq(_selected(), "Music", "until it moves")
 	await _move(play)
-	check_eq(_selected(), "Play", "button")
+	check_eq(_selected(), "OnePlayer", "button")
 	# In a battle the pointer is where a button of the pause window will be.
 	play.pressed.emit()
 	_skip_opening()
@@ -289,12 +289,14 @@ func test_outcome_waits_a_second() -> void:
 	await tree.create_timer(1.1).timeout
 	await _tap(KEY_DOWN)
 	await _tap(KEY_ENTER)
-	_check_state(Main.State.MENU, ["MainMenu"], "Play", "main menu")
+	_check_state(Main.State.MENU, ["MainMenu"], "OnePlayer", "main menu")
 	await _close()
 
 
 func test_volume_is_set_and_remembered() -> void:
 	await _open(true, true)
+	await _tap(KEY_S)
+	check_eq(_selected(), "WithComputer", "the other game")
 	await _tap(KEY_S)
 	check_eq(_selected(), "Sounds", "sounds")
 	await _tap(KEY_A)
@@ -352,7 +354,7 @@ func test_windows_fit() -> void:
 				# The window shows one of them at a time.
 				(window.get_node("Center/Plate/Items/PlayAgain") as Control).hide()
 				(window.get_node("Center/Plate/Items/Title") as Label).text = "Campaign complete"
-				(window.get_node("Center/Plate/Items/Score") as Label).text = "Total score P1: 123400\nTotal score P2: 123400"
+				(window.get_node("Center/Plate/Items/Score") as Label).text = "You: 123400\nComputer: 123400\nTotal: 246800"
 			await tree.process_frame
 			for control: Control in window.find_children("*", "Control", true, false):
 				check(window.get_global_rect().encloses(control.get_global_rect()), "%s: %s at %s" % [name, control.name, size])

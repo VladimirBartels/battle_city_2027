@@ -81,7 +81,8 @@ func test_enemy_balance_file() -> void:
 	for stats: EnemyStats in data.enemies:
 		check(stats.bullet_speed >= stats.speed * 2, "bullet is clearly faster than the tank")
 		check_eq([stats.bullet_limit, stats.brick_depth], [1, 1], "one bullet, one layer of brick")
-	check_eq([data.start_lives, data.enemy_limit], [3, 4], "lives and enemies at once")
+	check_eq([data.start_lives, data.enemy_limit, data.enemy_limit_per_ally], [3, 4, 2], "lives and enemies at once")
+	check_eq([data.ally_stop_time, data.comeback_lives], [60, 1], "stopped by an ally for a second, one life after a comeback")
 	check(data.respawn_delay > 0 and data.protection_time > 0 and data.enemy_interval > 0, "times are set")
 	var behavior: EnemyBehavior = data.enemy_behavior
 	for weight: int in [

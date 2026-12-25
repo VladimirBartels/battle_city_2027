@@ -67,7 +67,7 @@ func test_losses_of_players_pay_nothing() -> void:
 	check_eq([simulation.players[0].score, simulation.players[1].score], [0, 0], "nobody gets points")
 
 
-func test_extra_life_once() -> void:
+func test_extra_life_for_every_limit() -> void:
 	start(Vector2i(0, 24) * HALF, Direction.UP, 0, 2)
 	var player: Player = simulation.players[0]
 	player.score = 19800
@@ -78,11 +78,12 @@ func test_extra_life_once() -> void:
 	wait(1)
 	check_eq([player.score, player.lives], [20000, 4], "exactly at the limit")
 	check_eq(events_of(GameEvent.Type.LIFE_GAINED).size(), 1, "event")
-	for score: int in [20000, 39900, 40000]:
-		player.score = score
+	check_eq(events_of(GameEvent.Type.LIFE_GAINED)[0].position, PLACE + Vector2i.ONE * HALF, "where the enemy was")
+	for case: Array in [[20000, 4], [39800, 4], [39900, 5], [40000, 5], [59950, 6], [199900, 7]]:
+		player.score = case[0]
 		_shoot_at(add_enemy(PLACE, Direction.UP), player)
 		wait(1)
-	check_eq(player.lives, 4, "only once")
+		check_eq(player.lives, case[1], "lives after %d points" % player.score)
 	var second: Player = simulation.players[1]
 	check_eq(second.lives, 3, "nothing for the other player")
 	second.score = 19700
@@ -90,6 +91,46 @@ func test_extra_life_once() -> void:
 	wait(1)
 	check_eq([second.score, second.lives], [20200, 5], "jumps over the limit with a bonus that is a life itself")
 	check_eq(events_of(GameEvent.Type.LIFE_GAINED).size(), 2, "two events")
+
+
+## With limits so low that one enemy passes several of them.
+func test_several_lives_at_once() -> void:
+	balance.extra_life_score = 150
+	start(Vector2i(0, 24) * HALF, Direction.UP)
+	_shoot_at(add_enemy(PLACE, Direction.UP, Tank.EnemyType.RAPID_FIRE), simulation.players[0])
+	simulation.players[0].score = 140
+	wait(1)
+	check_eq([simulation.players[0].score, simulation.players[0].lives], [440, 5], "300 and 450 are the limits")
+	check_eq(events_of(GameEvent.Type.LIFE_GAINED).size(), 2, "one event for each")
+
+
+## A bullet of a player who is out brings the points for a life: the player comes back at the own spawn point.
+func test_life_for_a_player_who_is_out() -> void:
+	for index: int in 2:
+		start(Vector2i(0, 20) * HALF, Direction.UP, 0, 2)
+		var player: Player = simulation.players[index]
+		player.lives = 1
+		player.score = 39900
+		aim_at(player.tank)
+		wait(balance.respawn_delay * 2)
+		check_eq([player.lives, player.tank == null, simulation.state], [0, true, Simulation.State.PLAYING], "out")
+		_shoot_at(add_enemy(PLACE, Direction.UP), player)
+		wait(1)
+		check_eq([player.lives, events_of(GameEvent.Type.LIFE_GAINED).size()], [1, 1], "a life")
+		wait(balance.respawn_delay)
+		check(player.tank != null and player.tank.position == player.spawn, "back in the battle")
+
+
+## Both lose the last life in one tick, and a bullet of one of them brings a life in it: no defeat.
+func test_life_in_the_tick_both_are_out() -> void:
+	start(Vector2i(0, 20) * HALF, Direction.UP, 0, 2)
+	for player: Player in simulation.players:
+		player.lives = 1
+		aim_at(player.tank)
+	simulation.players[1].score = 19900
+	_shoot_at(add_enemy(PLACE, Direction.UP), simulation.players[1])
+	wait(1)
+	check_eq([simulation.players[0].lives, simulation.players[1].lives, simulation.state], [0, 1, Simulation.State.PLAYING], "one goes on")
 
 
 func test_extra_life_in_the_tick_of_the_last_death() -> void:

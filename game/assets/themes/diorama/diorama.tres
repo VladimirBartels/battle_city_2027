@@ -6,6 +6,10 @@
 [ext_resource type="PackedScene" path="res://game/assets/models/tank_player_1.tscn" id="player_1"]
 [ext_resource type="PackedScene" path="res://game/assets/models/tank_player_2.tscn" id="player_2"]
 [ext_resource type="PackedScene" path="res://game/assets/models/tank_player_3.tscn" id="player_3"]
+[ext_resource type="PackedScene" path="res://game/assets/models/tank_player2_0.tscn" id="player_2_0"]
+[ext_resource type="PackedScene" path="res://game/assets/models/tank_player2_1.tscn" id="player_2_1"]
+[ext_resource type="PackedScene" path="res://game/assets/models/tank_player2_2.tscn" id="player_2_2"]
+[ext_resource type="PackedScene" path="res://game/assets/models/tank_player2_3.tscn" id="player_2_3"]
 [ext_resource type="PackedScene" path="res://game/assets/models/bullet.tscn" id="bullet"]
 [ext_resource type="PackedScene" path="res://game/assets/models/brick.tscn" id="brick"]
 [ext_resource type="PackedScene" path="res://game/assets/models/steel.tscn" id="steel"]
@@ -34,6 +38,7 @@
 [ext_resource type="PackedScene" path="res://game/assets/vfx/bullet_impact.tscn" id="bullet_impact"]
 [ext_resource type="PackedScene" path="res://game/assets/vfx/bonus_pickup.tscn" id="bonus_pickup"]
 [ext_resource type="PackedScene" path="res://game/assets/vfx/frozen.tscn" id="frozen"]
+[ext_resource type="PackedScene" path="res://game/assets/vfx/stopped.tscn" id="stopped"]
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/points_popup.tscn" id="points_popup"]
 [ext_resource type="PackedScene" path="res://game/assets/environment/reserve.tscn" id="reserve"]
 [ext_resource type="PackedScene" path="res://game/assets/environment/player_boards.tscn" id="player_boards"]
@@ -52,6 +57,7 @@ reserve_shrink_seconds = 0.4
 player_boards = ExtResource("player_boards")
 player_board = ExtResource("player_board")
 player_tanks = Array[PackedScene]([ExtResource("player_0"), ExtResource("player_1"), ExtResource("player_2"), ExtResource("player_3")])
+player_2_tanks = Array[PackedScene]([ExtResource("player_2_0"), ExtResource("player_2_1"), ExtResource("player_2_2"), ExtResource("player_2_3")])
 bullet = ExtResource("bullet")
 brick = ExtResource("brick")
 steel = ExtResource("steel")
@@ -76,6 +82,7 @@ bonus_pickup = ExtResource("bonus_pickup")
 bonus_pickup_seconds = 0.7
 protection = ExtResource("protection")
 frozen = ExtResource("frozen")
+stopped = ExtResource("stopped")
 points_popup = ExtResource("points_popup")
 points_popup_seconds = 0.9
 bonus_star = ExtResource("bonus_star")

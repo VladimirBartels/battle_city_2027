@@ -10,6 +10,7 @@ func test_themes_are_complete() -> void:
 	for path: String in [DIORAMA, PLACEHOLDER]:
 		var theme: VisualTheme = load(path)
 		check_eq(theme.player_tanks.size(), Tank.MAX_STARS + 1, "%s: a tank for every star level" % path)
+		check_eq(theme.player_2_tanks.size(), Tank.MAX_STARS + 1, "%s: the same for the second player" % path)
 		var balance: Balance = load("res://game/data/balance.tres")
 		var hits: int = balance.enemies[Tank.EnemyType.ARMORED].hits
 		check_eq(theme.enemy_armored.size(), hits, "%s: an armored tank for every number of hits" % path)
@@ -93,7 +94,8 @@ func test_player_board_has_its_parts() -> void:
 func test_diorama_player_tank_by_stars() -> void:
 	var theme: VisualTheme = load(DIORAMA)
 	for stars: int in Tank.MAX_STARS + 1:
-		check_eq(theme.player_tank(stars).resource_path, MODELS + "tank_player_%d.tscn" % stars, "%d stars" % stars)
+		check_eq(theme.player_tank(0, stars).resource_path, MODELS + "tank_player_%d.tscn" % stars, "%d stars" % stars)
+		check_eq(theme.player_tank(1, stars).resource_path, MODELS + "tank_player2_%d.tscn" % stars, "second player, %d stars" % stars)
 
 
 func test_diorama_enemy_by_type_and_hits() -> void:

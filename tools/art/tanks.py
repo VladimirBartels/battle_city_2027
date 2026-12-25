@@ -7,6 +7,8 @@ RUBBER = "#34343A"
 CLEAT = "#4A4A52"
 DARK = "#2C2C32"
 CREAM = "#FFF3D6"
+# Main and second paint of each player, by number. A new entry needs new names in ALL.
+PLAYER_PAINT = {1: ("#F7A91C", "#D07F10"), 2: ("#3D45A0", "#303786")}
 # Enemies are neutral grays, slightly cool, one tone per type: main and second paint, from the least to the most dangerous.
 BASIC_PAINT = ("#F0F2F4", "#AEB5BB")
 FAST_PAINT = ("#ABB1B8", "#7A8188")
@@ -85,8 +87,8 @@ def finish_enemy(m, paint):
     return {"Body": m}
 
 
-def player(level):
-    main, second = "#F7A91C", "#D07F10"
+def player(level, number=1):
+    main, second = PLAYER_PAINT[number]
     m = Mesh()
     if level == 0:
         tracks(m, second, x=0.33, width=0.19, length=0.82)
@@ -246,6 +248,7 @@ def enemy_armored(hits):
 
 ALL = {
     **{"tank_player_%d" % level: (lambda level=level: player(level)) for level in range(4)},
+    **{"tank_player2_%d" % level: (lambda level=level: player(level, 2)) for level in range(4)},
     "tank_enemy_basic": enemy_basic,
     "tank_enemy_fast": enemy_fast,
     "tank_enemy_rapid": enemy_rapid,

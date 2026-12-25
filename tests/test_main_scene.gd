@@ -21,35 +21,42 @@ func test_field_and_its_sides_are_visible_at_any_aspect() -> void:
 	var camera: Camera3D = viewport.get_camera_3d()
 	check(camera != null, "no active camera in the scene")
 	if camera != null:
-		var points: Array[Vector3] = []
-		for corner: int in 8:
-			points.append(STAND.get_endpoint(corner))
-		var view: GameView = scene.get_node("View")
-		# The game has one player so far, but there is room for two.
-		view.show_simulation(Simulation.new(load(scene.campaign.stage_paths[0]) as Stage, scene.balance, RandomNumberGenerator.new(), 2))
-		var reserve: Node = (view.get("_reserve") as Node).get_child(0)
-		var boards: Array[Node3D] = (view.get("_player_boards") as Node).get("_boards")
-		check_eq(boards.size(), 2, "player boards")
-		for side: Node in [reserve] + boards:
-			for mesh: MeshInstance3D in side.find_children("*", "MeshInstance3D", true, false):
-				for corner: int in 8:
-					points.append(mesh.global_transform * mesh.get_aabb().get_endpoint(corner))
-		var slots: Array[Node] = scene.find_children("Slot??", "Marker3D", true, false)
-		check_eq(slots.size(), Stage.ENEMY_COUNT, "slots of the reserve")
-		for slot: Marker3D in slots:
-			# A tank is as large as a tile at most.
-			for corner: int in 8:
-				points.append(slot.global_transform * AABB(Vector3(-0.5, 0, -0.5), Vector3.ONE).get_endpoint(corner))
-		for size: Vector2i in SIZES:
-			viewport.size = size
-			var screen: Rect2 = Rect2(Vector2.ZERO, size)
-			var left: float = camera.unproject_position(Vector3(0, 0, 6.5)).x
-			var right: float = camera.unproject_position(Vector3(13, 0, 6.5)).x
-			check(absf(left + right - size.x) < 0.1, "the field is in the center at %s" % size)
-			for point: Vector3 in points:
-				check(screen.has_point(camera.unproject_position(point)), "%s is outside the frame %s" % [point, size])
+		for theme: String in ["diorama", "placeholder"]:
+			_check_visible(scene, theme, viewport)
 	viewport.queue_free()
 	await tree.process_frame
+
+
+## Everything on the table with the boards of two players.
+func _check_visible(scene: Main, theme: String, viewport: SubViewport) -> void:
+	var camera: Camera3D = viewport.get_camera_3d()
+	var points: Array[Vector3] = []
+	for corner: int in 8:
+		points.append(STAND.get_endpoint(corner))
+	var view: GameView = scene.get_node("View")
+	view.theme = load("res://game/assets/themes/%s/%s.tres" % [theme, theme])
+	view.show_simulation(Simulation.new(load(scene.campaign.stage_paths[0]) as Stage, scene.balance, RandomNumberGenerator.new(), 2))
+	var reserve: Node = (view.get("_reserve") as Node).get_child(0)
+	var boards: Array[Node3D] = (view.get("_player_boards") as Node).get("_boards")
+	check_eq(boards.size(), 2, "player boards")
+	for side: Node in [reserve] + boards:
+		for mesh: MeshInstance3D in side.find_children("*", "MeshInstance3D", true, false):
+			for corner: int in 8:
+				points.append(mesh.global_transform * mesh.get_aabb().get_endpoint(corner))
+	var slots: Array[Node] = scene.find_children("Slot??", "Marker3D", true, false)
+	check_eq(slots.size(), Stage.ENEMY_COUNT, "slots of the reserve")
+	for slot: Marker3D in slots:
+		# A tank is as large as a tile at most.
+		for corner: int in 8:
+			points.append(slot.global_transform * AABB(Vector3(-0.5, 0, -0.5), Vector3.ONE).get_endpoint(corner))
+	for size: Vector2i in SIZES:
+		viewport.size = size
+		var screen: Rect2 = Rect2(Vector2.ZERO, size)
+		var left: float = camera.unproject_position(Vector3(0, 0, 6.5)).x
+		var right: float = camera.unproject_position(Vector3(13, 0, 6.5)).x
+		check(absf(left + right - size.x) < 0.1, "the field is in the center at %s" % size)
+		for point: Vector3 in points:
+			check(screen.has_point(camera.unproject_position(point)), "%s is outside the frame %s, theme %s" % [point, size, theme])
 
 
 ## In every window shape the interface is laid out on a canvas of its own size, see `display/window/stretch`.

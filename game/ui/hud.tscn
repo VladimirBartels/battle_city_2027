@@ -4,6 +4,7 @@
 [ext_resource type="Theme" path="res://game/assets/ui/diorama_ui.tres" id="theme"]
 [ext_resource type="Texture2D" path="res://game/assets/ui/icon_pause.svg" id="icon"]
 [ext_resource type="Texture2D" path="res://game/assets/ui/icon_player_1.svg" id="player_1"]
+[ext_resource type="Texture2D" path="res://game/assets/ui/icon_player_2.svg" id="player_2"]
 
 [node name="Hud" type="Control"]
 layout_mode = 3
@@ -15,7 +16,7 @@ grow_vertical = 2
 mouse_filter = 2
 theme = ExtResource("theme")
 script = ExtResource("script")
-player_icons = Array[Texture2D]([ExtResource("player_1")])
+player_icons = Array[Texture2D]([ExtResource("player_1"), ExtResource("player_2")])
 
 [node name="Scores" type="HBoxContainer" parent="."]
 layout_mode = 1

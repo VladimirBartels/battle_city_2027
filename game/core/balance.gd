@@ -14,15 +14,21 @@ extends Resource
 @export var respawn_delay: int
 ## How long a new player tank cannot be harmed.
 @export var protection_time: int
+## How long a tank stands still after the bullet of an ally.
+@export var ally_stop_time: int
+## Lives in the next stage for a player who is out when the stage is won.
+@export var comeback_lives: int
 @export var bonus_points: int
-## A player who reaches this score gets a life, once per game.
+## A player gets a life for every multiple of this score.
 @export var extra_life_score: int
 
 @export_group("Enemies")
 ## By `Tank.EnemyType`.
 @export var enemies: Array[EnemyStats]
-## Most enemies on the field at once.
+## Most enemies on the field at once in a battle of one player.
 @export var enemy_limit: int
+## So many more of them for every further player of the battle, also while that player is out.
+@export var enemy_limit_per_ally: int
 ## Shortest time between two arrivals.
 @export var enemy_interval: int
 @export var enemy_behavior: EnemyBehavior
@@ -51,3 +57,7 @@ extends Resource
 ## Depth of the removed brick strip, in cells.
 @export var brick_depth: PackedInt32Array
 @export var pierces_steel: Array[bool]
+
+@export_group("Partner")
+## How the computer plays as the second player.
+@export var partner_behavior: PartnerBehavior
