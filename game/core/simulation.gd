@@ -40,7 +40,11 @@ var _next_enemy_spawn: int = 0
 
 ## `stage` must have passed the `StageLoader` check, `player_count` must not exceed the number of player spawn points.
 ## `generator` is for bonuses only: if the enemies shared it, a bonus would change how they drive.
-func _init(stage: Stage, balance: Balance, generator: RandomNumberGenerator, player_count: int = 1) -> void:
+## `carried`: what the players bring from the stage before, in their order. Without it a player starts afresh.
+func _init(
+	stage: Stage, balance: Balance, generator: RandomNumberGenerator, player_count: int = 1,
+	carried: Array[PlayerProgress] = []
+) -> void:
 	_stage = stage
 	_balance = balance
 	_generator = generator
@@ -51,7 +55,23 @@ func _init(stage: Stage, balance: Balance, generator: RandomNumberGenerator, pla
 	for index: int in player_count:
 		var player: Player = Player.new(stage.player_spawns[index] * Field.HALF_TILE, balance.start_lives)
 		players.append(player)
-		_spawn_player_tank(player)
+		var stars: int = 0
+		if index < carried.size():
+			player.lives = carried[index].lives
+			player.score = carried[index].score
+			player.has_extra_life = carried[index].has_extra_life
+			stars = carried[index].stars
+		if player.lives > 0:
+			_spawn_player_tank(player, stars)
+
+
+## What the players take to the next stage, in their order. Stars are lost with the tank.
+func progress() -> Array[PlayerProgress]:
+	var result: Array[PlayerProgress] = []
+	for player: Player in players:
+		var stars: int = player.tank.stars if player.tank != null else 0
+		result.append(PlayerProgress.new(player.lives, player.score, stars, player.has_extra_life))
+	return result
 
 
 ## Puts an enemy on the field outside of the arrival order. The place must be free.
@@ -114,8 +134,9 @@ func _add_tank(team: Tank.Team, position: Vector2i, direction: int, speed: int) 
 	return tank
 
 
-func _spawn_player_tank(player: Player) -> void:
+func _spawn_player_tank(player: Player, stars: int = 0) -> void:
 	player.tank = _add_tank(Tank.Team.PLAYER, player.spawn, Direction.UP, _balance.player_speed)
+	player.tank.stars = stars
 	player.tank.protection_left = _balance.protection_time
 	_emit_for(GameEvent.Type.TANK_SPAWNED, player.tank)
 

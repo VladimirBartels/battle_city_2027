@@ -35,7 +35,7 @@ var _shown_cells: PackedByteArray = []
 var _shown_base_alive: bool
 
 
-## Starts showing from scratch: for a new game and for a restart.
+## Starts showing from scratch: for every new battle and for the menu.
 func show_simulation(simulation: Simulation) -> void:
 	for child: Node in get_children():
 		if child != _environment:

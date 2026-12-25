@@ -90,7 +90,7 @@ func resume() -> void:
 	_interface.play()
 
 
-## Silences everything and starts from scratch: for a new game and for a restart. `generator` chooses between variants
+## Silences everything and starts from scratch: for every new battle. `generator` chooses between variants
 ## of a sound: it must not be shared with the simulation or the enemies.
 func show_simulation(simulation: Simulation, generator: RandomNumberGenerator) -> void:
 	stop()
@@ -112,7 +112,8 @@ func show_simulation(simulation: Simulation, generator: RandomNumberGenerator) -
 	_slides.fill(0)
 	_freeze_left = 0
 	_steel_wall_left = 0
-	refresh()
+	# Only the intro. The engines start with the first tick.
+	_play_events()
 
 
 ## Everything at once, delayed sounds included. Ends a pause.

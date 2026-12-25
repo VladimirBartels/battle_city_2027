@@ -15,6 +15,10 @@ var can_pause: bool:
 		return not _pause.disabled
 	set(value):
 		_pause.disabled = not value
+		if value:
+			# A disabled button still remembers a press, see `Outcome`.
+			_pause.disabled = true
+			_pause.disabled = false
 
 ## In the order of the players.
 var _tags: Array[ScoreTag] = []
@@ -36,10 +40,10 @@ func refresh(simulation: Simulation) -> void:
 
 
 ## For the outcome: one line per player. A single player needs no number.
-static func score(simulation: Simulation) -> String:
+static func score(simulation: Simulation, name: String) -> String:
 	var lines: PackedStringArray = []
 	for index: int in simulation.players.size():
-		var title: String = "Score" if simulation.players.size() == 1 else "Score P%d" % (index + 1)
+		var title: String = name if simulation.players.size() == 1 else "%s P%d" % [name, index + 1]
 		lines.append("%s: %d" % [title, simulation.players[index].score])
 	return "\n".join(lines)
 

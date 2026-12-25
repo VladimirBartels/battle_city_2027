@@ -1,16 +1,5 @@
 extends "res://tests/support/core_test.gd"
-
-
-func test_shipped_stage_is_valid() -> void:
-	var loader: StageLoader = StageLoader.new()
-	var loaded: Stage = loader.load_stage("res://game/data/stages/stage_01.tres")
-	check(loaded != null, "stage rejected: %s" % ", ".join(loader.problems))
-	if loaded != null:
-		check_eq(loaded.find_base(), Vector2i(12, 24), "base position")
-		check_eq(loaded.rows[23].substr(11, 4), "BBBB", "wall above the base")
-		check_eq(loaded.rows[25].substr(11, 4), "BEEB", "wall on the sides")
-		for symbol: String in Stage.ENEMY_SYMBOLS:
-			check(loaded.enemies.contains(symbol), "enemy type %s takes part" % symbol)
+## The loader and its rules. The stages of the game are checked in `test_stages.gd`.
 
 
 func test_loader_rejects_missing_and_foreign_files() -> void:

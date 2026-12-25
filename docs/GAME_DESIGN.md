@@ -3,7 +3,7 @@
 Status of each value: **C** confirmed by the sources we found, **K** known from the classic game but not yet confirmed by a source, **O** our own value, tuned by playtesting.
 
 ## First version
-One player, one original map, the full loop: start, battle, victory or defeat, score, replay. No online play, second player or map editor.
+One player, original maps, the full loop: start, battle, victory or defeat, score, replay. No online play, second player or map editor.
 
 ## Field
 - 13 × 13 tiles (C). The map is defined in half-tile steps and brick is stored in quarter-tile steps: a tile is 4 × 4 cells (K).
@@ -93,10 +93,21 @@ Details (all O):
 - Picking up the same bonus again starts its time anew. Times do not add up.
 
 ## Lives and score
-- 3 lives at the start (K). An extra one at 20,000 points (C), once per battle (O).
-- Points for an enemy go to the player whose bullet destroyed it, even if that player's tank is already gone. Each player has their own score (O). It starts from zero in every battle, and there is no saved record yet (O).
+- 3 lives at the start (K). An extra one at 20,000 points (C), once per game (O).
+- Points for an enemy go to the player whose bullet destroyed it, even if that player's tank is already gone. Each player has their own score (O). It starts from zero in every game, and there is no saved record yet (O).
 - Any enemy bullet destroys the player's tank and takes a life. After a short delay the player reappears at their spawn point, or waits until it is free (O). The tank in play counts as one of the lives (O).
 - Upgrades are lost on death, and a new tank gets brief protection (K).
+
+## Campaign
+All O unless marked.
+
+- The game has 10 stages in a fixed order. Every stage has a map and a list of 20 enemies of its own. The terrain and the mix of enemies get harder from stage to stage, the values in `balance.tres` stay the same.
+- "Play" always starts a new game at stage 1. There is no choice of a stage and no saved progress.
+- Every stage opens with its name, "Stage 3", for 2 seconds. The map is visible behind it, the battle waits. The intro melody plays. While the window has no focus, this time stands still.
+- After a victory the next stage follows. Every player keeps score, lives and the stars of the tank (K). Whoever waits for a new tank at that moment starts the next stage with a new tank without stars, the life is already lost. The extra life for points is given once per game, not per stage.
+- A new stage begins like any battle: new terrain, no bonus on the field, no effects running, tanks at their spawn points with the short protection.
+- After a defeat, by lives or by the base, the game is over. The next one starts at stage 1 with 3 lives, no points and no stars.
+- After the victory on stage 10 the game is won: a final window shows the total score.
 
 ## Beside the field
 All O, the idea of a reserve is classic. The field stays in the center of the picture. Both sides belong to its upper half and mirror each other.
@@ -121,14 +132,14 @@ All O.
 
 - The game starts in the main menu: the title, "Play", the volume of sounds and of music, "Quit". Behind it stands the battlefield before the battle: the map without tanks, nothing moves in the battle. The menu theme plays.
 - "Play" starts a new battle. The menu theme gives way to the intro of the stage.
-- `Esc`, `P` or the pause button on the screen pause the battle, `Esc` or `P` again continue it. The pause window has "Continue", "Restart", the same two volumes and "Main menu".
+- `Esc`, `P` or the pause button on the screen pause the battle, `Esc` or `P` again continue it. The pause window shows the number of the stage and has "Continue", "New game", the same two volumes and "Main menu".
 - When the window loses focus, the battle is paused by itself. It never continues by itself: the player decides when.
 - During a pause the battle stands completely still and its sounds wait. It goes on exactly where it stopped. Keys held when the pause began do not count afterwards until they are pressed again.
-- After victory or defeat the outcome window offers "Play again" and "Main menu". Its buttons work after 1 second, and a key held since the battle does not press them: a player who is still shooting must not skip the result. There is no pause after the outcome.
-- `R` restarts at once during the battle and after the outcome, not in the menu or in a pause.
+- The outcome window shows the number of the stage and the score. After a victory it offers "Next stage", after a defeat and after the last stage "Play again", which starts at stage 1, and always "Main menu". Its buttons work after 1 second, and a key held since the battle does not press them: a player who is still shooting must not skip the result. There is no pause after the outcome.
+- `R` starts a new game after a defeat and after the last stage. It does nothing elsewhere: a slip during a battle must not cost the whole game.
 - `M` switches all sound off and on everywhere. This is not remembered after the game is closed.
 - Volumes go from 0 to 10, where 10 is the loudness of the files and 0 is silence. They work at once and are remembered between launches. "Sounds" covers the battle and the interface, "Music" the melodies.
-- Leaving a battle for the main menu loses it. No confirmation is asked: a battle is short.
+- "New game" and "Main menu" lose the game in progress. In the pause window and after a victory followed by another stage they ask once: the first press changes the text to "Lose this game?", the second one confirms. For half a second after the question a press does nothing, so that a double click does not confirm. Selecting something else takes the question back.
 - Every menu can be used with the mouse, with a touch, and with the keyboard alone: arrows or `W A S D`, `Enter` or `Space`. The selected item is always clearly visible.
 - "Quit" is not shown on iOS.
 

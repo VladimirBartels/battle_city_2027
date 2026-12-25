@@ -20,11 +20,14 @@ func test_excluded_files_are_not_needed() -> void:
 	check(shipped > 0, "resources found")
 
 
-## Nothing refers to these as a resource: the stage is loaded by its path, the icon is a project setting.
+## Nothing refers to these as a resource: the stages are loaded by their paths, the icon is a project setting.
 func test_files_loaded_by_path_are_in_the_build() -> void:
 	var patterns: PackedStringArray = _exclude_patterns()
 	var main: Node = (load("res://game/main.tscn") as PackedScene).instantiate()
-	var paths: Array[String] = [main.get("stage_path"), ProjectSettings.get_setting("application/config/icon")]
+	var campaign: Campaign = main.get("campaign")
+	var paths: Array[String] = [campaign.resource_path, ProjectSettings.get_setting("application/config/icon")]
+	paths.append_array(campaign.stage_paths)
+	check(not campaign.stage_paths.is_empty(), "there are stages")
 	main.free()
 	for path: String in paths:
 		check(ResourceLoader.exists(path), "%s exists" % path)

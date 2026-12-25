@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="Stage" format=3]
+
+[ext_resource type="Script" path="res://game/core/stage.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+rows = PackedStringArray(
+"..........................",
+"..........................",
+"..........................",
+"..........................",
+"....SSBBBBBBSSBBBBBBSS....",
+"....SSBBBBBBSSBBBBBBSS....",
+"....................BB....",
+"....................BB....",
+"...............FFF..BB..BB",
+"...............FFF..BB..BB",
+"......SSBBBBBBSS....BB..BB",
+"......SSBBBBBBSS....BB..BB",
+"BB....BB......SS....SS....",
+"BB....BB......SS....SS....",
+"BB....BB..FFFF......BB.FFF",
+"BB....BB..FFFF......BB.FFF",
+"FFF...BB............BB.FFF",
+"FFF...BB............BB.FFF",
+"FFF...SSBBBBBBBBBBBBSS....",
+"FFF...SSBBBBBBBBBBBBSS....",
+"..........................",
+"..........................",
+"..BBBB..............BBBB..",
+"..BBBB.....BBBB.....BBBB..",
+"...........BEEB...........",
+"...........BEEB..........."
+)
+enemy_spawns = Array[Vector2i]([Vector2i(0, 0), Vector2i(12, 0), Vector2i(24, 0)])
+player_spawns = Array[Vector2i]([Vector2i(8, 24), Vector2i(16, 24)])
+enemies = "BRFRABRFARBRAFRBAFRA"

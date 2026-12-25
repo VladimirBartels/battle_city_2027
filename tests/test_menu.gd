@@ -27,8 +27,10 @@ func test_game_starts_in_menu() -> void:
 	check_eq(main.state, Main.State.MENU, "only when released")
 	_press(KEY_SPACE, false)
 	await _wait_for_input()
-	_check_state(Main.State.BATTLE, [], "", "a battle")
+	_check_state(Main.State.OPENING, ["Opening"], "", "the opening")
 	check_eq(_music(), "mus_stage_start.wav", "intro")
+	_skip_opening()
+	await _wait_ticks(5)
 	check_eq(_scores(), ["0"], "one score")
 	check(main.simulation.players.size() == 1 and main.simulation.bullets.is_empty(), "no shot")
 	check((main.get_node("Hud") as Control).visible, "numbers")
@@ -53,14 +55,20 @@ func test_pause_and_back() -> void:
 	check(main.state == Main.State.BATTLE and main.simulation == first, "Continue")
 	await _tap(KEY_P)
 	await _tap(KEY_DOWN)
-	check_eq(_selected(), "Restart", "next item")
+	check_eq(_selected(), "NewGame", "next item")
 	await _tap(KEY_ENTER)
-	_check_state(Main.State.BATTLE, [], "", "restarted")
+	_check_state(Main.State.PAUSE, ["PauseMenu"], "NewGame", "asked first")
+	await _wait_for_lock()
+	await _tap(KEY_ENTER)
+	_check_state(Main.State.OPENING, ["Opening"], "", "a new game")
 	check(main.simulation != first, "a new battle")
+	_skip_opening()
 	await _tap(KEY_P)
 	for step: int in 4:
 		await _tap(KEY_S)
 	check_eq(_selected(), "MainMenu", "last item")
+	await _tap(KEY_ENTER)
+	await _wait_for_lock()
 	await _tap(KEY_ENTER)
 	_check_state(Main.State.MENU, ["MainMenu"], "Play", "menu")
 	check_eq(main.simulation.tanks.size(), 0, "an empty field")
@@ -73,19 +81,23 @@ func test_mouse_and_touch() -> void:
 	await _open(true, true)
 	await _wait_for_input()
 	await _click(main.get_node(PLAY) as Control)
-	_check_state(Main.State.BATTLE, [], "", "Play")
+	_check_state(Main.State.OPENING, ["Opening"], "", "Play")
+	_skip_opening()
 	await _click(main.get_node(PAUSE_BUTTON) as Control)
 	_check_state(Main.State.PAUSE, ["PauseMenu"], "Continue", "pause button")
 	await _click(main.get_node("PauseMenu/Center/Plate/Items/Title") as Control)
 	_check_state(Main.State.PAUSE, ["PauseMenu"], "Continue", "a click beside the buttons keeps the selection")
 	var button: Control = main.get_node("PauseMenu/Center/Plate/Items/MainMenu")
-	for pressed: bool in [true, false]:
+	for step: int in 4:
+		var pressed: bool = step % 2 == 0
+		if step == 2:
+			await _wait_for_lock()
 		var touch: InputEventScreenTouch = InputEventScreenTouch.new()
 		touch.position = tree.root.get_final_transform() * button.get_global_rect().get_center()
 		touch.pressed = pressed
 		Input.parse_input_event(touch)
 		await _wait_for_input()
-	_check_state(Main.State.MENU, ["MainMenu"], "Play", "a touch")
+	_check_state(Main.State.MENU, ["MainMenu"], "Play", "two touches")
 	await _close()
 
 
@@ -93,7 +105,7 @@ func test_mouse_and_touch() -> void:
 func test_pointer_and_keyboard_share_one_selection() -> void:
 	await _open(true, true)
 	var play: Button = main.get_node(PLAY)
-	await _move(main.get_node("PauseMenu/Center/Plate/Items/Restart") as Control)
+	await _move(main.get_node("PauseMenu/Center/Plate/Items/NewGame") as Control)
 	var slider: HSlider = main.get_node("MainMenu/Center/Lines/Plate/Items/Volumes/Music/Slider")
 	await _move(slider)
 	check_eq(_selected(), "Music", "the pointer selects")
@@ -106,6 +118,7 @@ func test_pointer_and_keyboard_share_one_selection() -> void:
 	check_eq(_selected(), "Play", "button")
 	# In a battle the pointer is where a button of the pause window will be.
 	play.pressed.emit()
+	_skip_opening()
 	await _move(main.get_node("PauseMenu/Center/Plate/Items/MainMenu") as Control)
 	await _tap(KEY_P)
 	_check_state(Main.State.PAUSE, ["PauseMenu"], "Continue", "opened under a resting pointer")
@@ -131,13 +144,16 @@ func test_focus_loss_pauses() -> void:
 		await _wait_ticks(5)
 		_check_state(Main.State.PAUSE, ["PauseMenu"], "Continue", "it does not go on by itself")
 		# The click that brought the window back.
-		var button: Control = main.get_node("PauseMenu/Center/Plate/Items/Restart")
+		var button: Control = main.get_node("PauseMenu/Center/Plate/Items/NewGame")
 		main.propagate_notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
 		await _click(button)
 		check_eq(main.state, Main.State.PAUSE, "it presses nothing")
 		await tree.create_timer(0.25, true, false, true).timeout
+		check_eq((button as Button).text, "New game", "and asks nothing")
 		await _click(button)
-		check_eq(main.state, Main.State.BATTLE, "the next one does")
+		await _wait_for_lock()
+		await _click(button)
+		check_eq(main.state, Main.State.OPENING, "the next ones do")
 		await _close()
 	await _open(true, true)
 	main.propagate_notification(FOCUS_OUT[0])
@@ -223,12 +239,14 @@ func test_outcome_waits_a_second() -> void:
 	check_eq(main.state, Main.State.OUTCOME, "early presses of a key and of the mouse do not count")
 	await _tap(KEY_UP)
 	await _tap(KEY_SPACE)
-	_check_state(Main.State.BATTLE, [], "", "Play again")
+	_check_state(Main.State.OPENING, ["Opening"], "", "Play again")
 	check(main.simulation != first, "a new battle")
+	_skip_opening()
 	main.simulation.field.base_alive = false
 	await _wait_for_input()
 	await _tap(KEY_R)
-	_check_state(Main.State.BATTLE, [], "", "R does not wait")
+	_check_state(Main.State.OPENING, ["Opening"], "", "R does not wait")
+	_skip_opening()
 	main.simulation.field.base_alive = false
 	await _wait_for_input()
 	await tree.create_timer(1.1).timeout
@@ -251,6 +269,7 @@ func test_volume_is_set_and_remembered() -> void:
 	_check_volumes("MainMenu/Center/Lines/Plate/Items/Volumes", "8", "1")
 	check(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("SFX")) < 0.0, "heard at once")
 	(main.get_node(PLAY) as Button).pressed.emit()
+	_skip_opening()
 	await _tap(KEY_P)
 	_check_volumes("PauseMenu/Center/Plate/Items/Volumes", "8", "1")
 	await _close(true)
@@ -268,6 +287,7 @@ func test_sound_off_in_every_state() -> void:
 	await _tap(KEY_M)
 	check(audio.is_muted, "menu")
 	(main.get_node(PLAY) as Button).pressed.emit()
+	_skip_opening()
 	await _tap(KEY_P)
 	check(audio.is_muted, "stays off")
 	await _tap(KEY_M)
@@ -284,13 +304,18 @@ func test_sound_off_in_every_state() -> void:
 ## At the logical sizes of 640 x 480, the default window, 21:9 and an iPad.
 func test_windows_fit() -> void:
 	for size: Vector2 in [Vector2(1280, 960), Vector2(1280, 800), Vector2(1867, 800)]:
-		for name: String in ["main_menu", "pause_menu", "outcome", "hud"]:
+		for name: String in ["main_menu", "pause_menu", "outcome", "hud", "opening"]:
 			var packed: PackedScene = load("res://game/ui/%s.tscn" % name)
 			var window: Control = packed.instantiate()
 			tree.root.add_child(window)
 			window.show()
 			window.set_anchors_preset(Control.PRESET_TOP_LEFT)
 			window.size = size
+			if window is Outcome:
+				# The window shows one of them at a time.
+				(window.get_node("Center/Plate/Items/PlayAgain") as Control).hide()
+				(window.get_node("Center/Plate/Items/Title") as Label).text = "Campaign complete"
+				(window.get_node("Center/Plate/Items/Score") as Label).text = "Total score P1: 123400\nTotal score P2: 123400"
 			await tree.process_frame
 			for control: Control in window.find_children("*", "Control", true, false):
 				check(window.get_global_rect().encloses(control.get_global_rect()), "%s: %s at %s" % [name, control.name, size])

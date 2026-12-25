@@ -8,7 +8,7 @@ var main: Main
 var settings_path: String = OS.get_temp_dir().path_join("battle_city_2027_test_%d.cfg" % OS.get_process_id())
 
 
-## Starts a battle right away unless `in_menu` is set. The settings are the default ones unless `keep_settings` is set.
+## Starts a battle right away, without its opening, unless `in_menu` is set. The settings are the default ones unless `keep_settings` is set.
 func _open(peaceful: bool = true, in_menu: bool = false, keep_settings: bool = false) -> void:
 	if not keep_settings:
 		_remove_settings()
@@ -21,7 +21,25 @@ func _open(peaceful: bool = true, in_menu: bool = false, keep_settings: bool = f
 	tree.root.add_child(main)
 	if not in_menu:
 		(main.get_node("MainMenu/Center/Lines/Plate/Items/Play") as Button).pressed.emit()
+		_skip_opening()
 	await tree.physics_frame
+
+
+## The battle begins at once.
+func _skip_opening() -> void:
+	check_eq(main.state, Main.State.OPENING, "an opening to skip")
+	main.call("_enter", Main.State.BATTLE)
+
+
+## The last enemy is gone in the next tick.
+func _win() -> void:
+	main.simulation.set("_arrived_enemies", Stage.ENEMY_COUNT)
+	main.simulation.tanks = main.simulation.tanks.filter(func(tank: Tank) -> bool: return tank.team == Tank.Team.PLAYER)
+
+
+## After the question of a `ConfirmButton`, until it accepts a press.
+func _wait_for_lock() -> void:
+	await tree.create_timer(ConfirmButton.LOCK_MSEC / 1000.0 + 0.05, true, false, true).timeout
 
 
 func _close(keep_settings: bool = false) -> void:
@@ -116,7 +134,7 @@ func _scores() -> Array:
 
 func _windows() -> Array[String]:
 	var result: Array[String] = []
-	for name: String in ["MainMenu", "PauseMenu", "Outcome"]:
+	for name: String in ["MainMenu", "PauseMenu", "Outcome", "Opening"]:
 		if (main.get_node(name) as Control).visible:
 			result.append(name)
 	return result

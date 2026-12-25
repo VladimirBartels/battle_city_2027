@@ -1,0 +1,424 @@
+extends "res://tests/support/main_test.gd"
+## The way from stage to stage in the whole main scene, on stages of any number.
+
+const STAGES: String = "res://game/data/stages"
+const ICE: String = "res://tests/data/stage_ice.tres"
+const PLAIN: String = "res://tests/data/stage_plain.tres"
+const FOCUS_OUT: Array[int] = [Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT, Node.NOTIFICATION_APPLICATION_FOCUS_OUT]
+const FOCUS_IN: Array[int] = [Node.NOTIFICATION_WM_WINDOW_FOCUS_IN, Node.NOTIFICATION_APPLICATION_FOCUS_IN]
+const OPENING_TICKS: int = 120
+const QUESTION: String = "Lose this game?"
+
+
+## The stages themselves are checked in `core/test_stages.gd`.
+func test_every_stage_file_is_played_in_order() -> void:
+	var campaign: Campaign = load("res://game/data/campaign.tres")
+	var files: Array[String] = []
+	for file: String in DirAccess.get_files_at(STAGES):
+		files.append(STAGES.path_join(file))
+	files.sort()
+	check_eq(campaign.stage_paths, files, "stages")
+	# It is drawn behind the menu, so no terrain of a later stage is drawn for the first time during the game.
+	var first: Stage = load(campaign.stage_paths[0])
+	for symbol: String in Stage.SYMBOLS:
+		check("".join(first.rows).contains(symbol), "stage 1 shows terrain '%s'" % symbol)
+
+
+func test_whole_campaign() -> void:
+	await _open_campaign([PLAIN, ICE, PLAIN])
+	await _win_with(4, 1500, 2, false)
+	check_eq(_texts(), ["Victory", "Stage 1", "All enemies destroyed", "Score: 1500", "Next stage", "Main menu"], "outcome")
+	await _choose("NextStage")
+	_check_opening(2)
+	check(main.simulation.field.terrain_at(0, 24) == Field.Terrain.ICE, "the map of stage 2")
+	check_eq(_carried(), [4, 1500, 2, false], "carried over")
+	check_eq(_scores(), ["1500"], "score above the field")
+	check_eq(_board(), ["4", 2], "player board")
+	check_eq(_reserve_models().size(), Stage.ENEMY_COUNT, "a full reserve")
+	_skip_opening()
+	await _win_with(3, 21000, 0, true)
+	await _choose("NextStage")
+	_check_opening(3)
+	check(main.simulation.field.terrain_at(0, 24) != Field.Terrain.ICE, "the map of stage 3")
+	check_eq(_carried(), [3, 21000, 0, true], "with the extra life already given")
+	_skip_opening()
+	await _win_with(1, 30000, 3, true)
+	check_eq(
+		_texts(), ["Campaign complete", "Stage 3", "All enemies destroyed", "Total score: 30000", "Play again", "Main menu"],
+		"final window"
+	)
+	await _choose("PlayAgain")
+	_check_opening(1)
+	check_eq(_carried(), [3, 0, 0, false], "a new game")
+	await _close()
+
+
+func test_campaign_of_one_stage() -> void:
+	await _open_campaign([PLAIN])
+	await _win_with(3, 100, 0, false)
+	check_eq(_texts()[0], "Campaign complete", "the first stage is the last one")
+	await _tap(KEY_R)
+	_check_opening(1)
+	await _close()
+
+
+func test_defeat_starts_from_the_beginning() -> void:
+	await _open_campaign([PLAIN, ICE])
+	for by_base: bool in [true, false]:
+		await _win_with(4, 25000, 3, true)
+		await _choose("NextStage")
+		_skip_opening()
+		if by_base:
+			main.simulation.field.base_alive = false
+		else:
+			main.simulation.players[0].lives = 0
+		await _wait_for_input()
+		var reason: String = "Base destroyed" if by_base else "No lives left"
+		check_eq(_texts(), ["Defeat", "Stage 2", reason, "Score: 25000", "Play again", "Main menu"], "outcome")
+		if by_base:
+			await _choose("PlayAgain")
+		else:
+			await _tap(KEY_R)
+		_check_opening(1)
+		check_eq(_carried(), [3, 0, 0, false], "from the beginning, by the base: %s" % by_base)
+		check_eq([_scores(), _board()], [["0"], ["3", 0]], "shown as well")
+		_skip_opening()
+	await _close()
+
+
+func test_waiting_for_a_tank_at_the_victory() -> void:
+	await _open_campaign([PLAIN, ICE])
+	var player: Player = main.simulation.players[0]
+	player.tank.stars = 3
+	main.simulation.call("_destroy", player.tank)
+	_win()
+	await _wait_for_input()
+	check(main.state == Main.State.OUTCOME and player.tank == null, "won without a tank")
+	await _choose("NextStage")
+	check_eq(_carried(), [2, 0, 0, false], "one life less, no stars")
+	check(main.simulation.players[0].tank != null, "a new tank")
+	check_eq(_board(), ["2", 0], "player board")
+	await _close()
+
+
+func test_opening_lasts_two_seconds() -> void:
+	await _open(false, true)
+	(main.get_node("MainMenu/Center/Lines/Plate/Items/Play") as Button).pressed.emit()
+	main.set_physics_process(false)
+	_check_opening(1)
+	check((main.get_node("Hud") as Control).visible, "numbers")
+	check((main.get_node("Hud/Pause") as Button).disabled, "the pause button is off")
+	var music: AudioStreamPlayer = main.get_node("Audio").get("_music")
+	check(music.playing and music.stream.resource_path.ends_with("mus_stage_start.wav"), "the intro plays")
+	for engine: EngineLoop in main.get_node("Audio").call("_engines"):
+		check_eq(engine.volume_linear, 0.0, "no engine is heard")
+	var protection: int = main.simulation.tanks[0].protection_left
+	for tick: int in OPENING_TICKS - 1:
+		main.call("_physics_process", 0.0)
+	check_eq(main.state, Main.State.OPENING, "until the last tick")
+	check_eq([main.simulation.tanks.size(), main.simulation.tanks[0].protection_left], [1, protection], "the battle waits")
+	main.call("_physics_process", 0.0)
+	check_eq([main.state, _windows()], [Main.State.BATTLE, []], "the battle")
+	check(not (main.get_node("Hud/Pause") as Button).disabled, "with a pause button")
+	main.call("_physics_process", 0.0)
+	check_eq(main.simulation.tanks.size(), 2, "the first enemy arrives at once")
+	await _close()
+
+
+func test_opening_waits_without_focus() -> void:
+	await _open_campaign([PLAIN, ICE])
+	for index: int in 2:
+		main.call("_start_game")
+		await _wait_ticks(10)
+		main.propagate_notification(FOCUS_OUT[index])
+		var left: int = main.get("_opening_left")
+		check(left > 0 and left < OPENING_TICKS, "the time was running")
+		check_eq(Engine.time_scale, 0.0, "the picture stands still")
+		await _wait_ticks(20)
+		_check_opening(1)
+		check_eq(main.get("_opening_left"), left, "the time as well")
+		main.propagate_notification(FOCUS_IN[index])
+		check_eq(Engine.time_scale, 1.0, "the picture goes on")
+		await _wait_ticks(5)
+		check(main.get("_opening_left") < left, "and the time, by itself")
+	# A stage that opens without focus waits from the start.
+	main.propagate_notification(FOCUS_OUT[0])
+	main.call("_start_game")
+	await _wait_ticks(5)
+	check_eq([main.get("_opening_left"), Engine.time_scale], [OPENING_TICKS, 0.0], "opened without focus")
+	main.propagate_notification(FOCUS_IN[0])
+	await _close()
+
+
+func test_keys_do_nothing_in_the_opening() -> void:
+	await _open_campaign([PLAIN, ICE])
+	main.call("_start_game")
+	var opened: Simulation = main.simulation
+	for key: Key in [KEY_ESCAPE, KEY_P, KEY_R, KEY_ENTER]:
+		await _tap(key)
+		_check_opening(1)
+	var pause: Control = main.get_node("Hud/Pause")
+	await _click(pause)
+	_check_opening(1)
+	check(main.simulation == opened, "the same battle")
+	# Pressed in the opening and held over its end.
+	for key: Key in [KEY_W, KEY_SPACE]:
+		_press(key)
+	await _mouse(pause, true)
+	main.set("_opening_left", 1)
+	await _wait_ticks(2)
+	check_eq(main.state, Main.State.BATTLE, "the battle")
+	var tank: Tank = main.simulation.tanks[0]
+	var place: Vector2i = tank.position
+	for key: Key in [KEY_W, KEY_SPACE]:
+		_press(key, true, true)
+	await _wait_for_input()
+	await _wait_ticks(5)
+	check(tank.position == place and main.simulation.bullets.is_empty(), "held keys do not count")
+	await _mouse(pause, false)
+	check_eq(main.state, Main.State.BATTLE, "nor does a pause button pressed too early")
+	for key: Key in [KEY_W, KEY_SPACE]:
+		_press(key, false)
+	_press(KEY_W)
+	await _wait_for_input()
+	check(tank.position != place, "a new press does")
+	_press(KEY_W, false)
+	await _close()
+
+
+func test_r_only_after_the_end_of_the_game() -> void:
+	await _open_campaign([PLAIN, ICE])
+	var battle: Simulation = main.simulation
+	await _tap(KEY_R)
+	check(main.simulation == battle and main.state == Main.State.BATTLE, "not in a battle")
+	_win()
+	await _wait_for_input()
+	await _tap(KEY_R)
+	check(main.simulation == battle and main.state == Main.State.OUTCOME, "not before another stage")
+	await _choose("NextStage")
+	_skip_opening()
+	_win()
+	await _wait_for_input()
+	await _tap(KEY_R)
+	_check_opening(1)
+	await _close()
+
+
+func test_question_in_the_pause() -> void:
+	await _open_campaign([PLAIN, ICE])
+	await _tap(KEY_P)
+	check_eq((main.get_node("PauseMenu/Center/Plate/Items/Stage") as Label).text, "Stage 1", "number of the stage")
+	var new_game: Button = main.get_node("PauseMenu/Center/Plate/Items/NewGame")
+	var main_menu: Button = main.get_node("PauseMenu/Center/Plate/Items/MainMenu")
+	var size: Vector2 = new_game.size
+	await _tap(KEY_DOWN)
+	await _tap(KEY_ENTER)
+	check_eq([main.state, new_game.text, new_game.size], [Main.State.PAUSE, QUESTION, size], "the first press asks")
+	await _tap(KEY_DOWN)
+	check_eq(new_game.text, "New game", "taken back by the keyboard")
+	await _click(main_menu)
+	check_eq([main.state, main_menu.text], [Main.State.PAUSE, QUESTION], "each button asks for itself")
+	await _move(new_game)
+	check_eq(main_menu.text, "Main menu", "taken back by the pointer")
+	await _click(new_game)
+	check_eq([main.state, new_game.text], [Main.State.PAUSE, QUESTION], "asks again")
+	await _tap(KEY_P)
+	check_eq([main.state, new_game.text], [Main.State.BATTLE, "New game"], "taken back by going on")
+	await _tap(KEY_P)
+	await _click(new_game)
+	await _wait_for_lock()
+	await _click(new_game)
+	_check_opening(1)
+	check_eq(new_game.text, "New game", "nothing left for the next time")
+	_skip_opening()
+	await _tap(KEY_P)
+	await _click(main_menu)
+	await _wait_for_lock()
+	await _click(main_menu)
+	check_eq([main.state, _windows()], [Main.State.MENU, ["MainMenu"]], "main menu")
+	await _close()
+
+
+## In a pause, where the game time stands still, and after a victory.
+func test_question_ignores_hasty_presses() -> void:
+	await _open_campaign([PLAIN, ICE])
+	await _tap(KEY_P)
+	await _check_lock(main.get_node("PauseMenu/Center/Plate/Items/NewGame") as Button, Main.State.PAUSE)
+	_check_opening(1)
+	_skip_opening()
+	_win()
+	await _wait_for_input()
+	await _enable_buttons()
+	await _check_lock(main.get_node("Outcome/Center/Plate/Items/MainMenu") as Button, Main.State.OUTCOME)
+	check_eq(main.state, Main.State.MENU, "main menu")
+	await _close()
+
+
+func test_question_after_a_victory() -> void:
+	await _open_campaign([ICE, PLAIN])
+	await _win_with(5, 3000, 1, false)
+	var main_menu: Button = main.get_node("Outcome/Center/Plate/Items/MainMenu")
+	await _enable_buttons()
+	check_eq(_selected(), "NextStage", "first item")
+	await _tap(KEY_DOWN)
+	check_eq(_selected(), "MainMenu", "the hidden button is skipped")
+	await _tap(KEY_ENTER)
+	check_eq([main.state, main_menu.text], [Main.State.OUTCOME, QUESTION], "asks")
+	await _tap(KEY_UP)
+	check_eq(main_menu.text, "Main menu", "taken back")
+	await _tap(KEY_ENTER)
+	_check_opening(2)
+	_skip_opening()
+	await _win_with(5, 3000, 1, false)
+	await _choose("MainMenu")
+	check_eq(main.state, Main.State.MENU, "after the last stage there is nothing to lose")
+	check(main.simulation.field.terrain_at(0, 24) == Field.Terrain.ICE, "stage 1 behind the menu")
+	(main.get_node("MainMenu/Center/Lines/Plate/Items/Play") as Button).pressed.emit()
+	_check_opening(1)
+	check_eq(_carried(), [3, 0, 0, false], "Play starts a new game")
+	_skip_opening()
+	main.simulation.field.base_alive = false
+	await _wait_for_input()
+	await _choose("MainMenu")
+	check_eq(main.state, Main.State.MENU, "nor after a defeat")
+	await _close()
+
+
+## The second stage looks and sounds like one that was opened first.
+func test_next_stage_leaves_nothing_behind() -> void:
+	await _open_campaign([ICE])
+	main.call("_start_game")
+	var expected: Array = _traces()
+	await _close()
+	await _open_campaign([PLAIN, ICE])
+	var simulation: Simulation = main.simulation
+	var audio: GameAudio = main.get_node("Audio")
+	var player: Tank = simulation.players[0].tank
+	simulation.bonus = Bonus.new(0, Bonus.Type.SHOVEL, player.position)
+	await _wait_ticks(2)
+	simulation.bonus = Bonus.new(1, Bonus.Type.CLOCK, player.position)
+	await _wait_ticks(2)
+	simulation.bonus = Bonus.new(2, Bonus.Type.STAR, Vector2i(2, 2) * Field.HALF_TILE)
+	_press(KEY_SPACE)
+	await _wait_ticks(3)
+	_press(KEY_SPACE, false)
+	_win()
+	await _wait_ticks(2)
+	check(simulation.freeze_left > 0 and simulation.steel_wall_left > 0 and not simulation.bullets.is_empty(), "much is going on")
+	audio.call("_delay", 5.0, func() -> void: pass)
+	check(not (audio.get("_delayed") as Array).is_empty(), "sounds are due")
+	main.call("_start_next_stage")
+	check_eq([main.simulation.freeze_left, main.simulation.steel_wall_left], [0, 0], "no clock, no steel")
+	check(main.simulation.bonus == null and main.simulation.bullets.is_empty(), "no bonus, no bullets")
+	check_eq(_traces(), expected, "models and sounds")
+	await _close()
+
+
+## Ends with the press that confirms.
+func _check_lock(button: Button, state: Main.State) -> void:
+	var text: String = button.text
+	var expected: Array = [state, QUESTION]
+	for by_mouse: bool in [true, false]:
+		var press: Callable = func(is_down: bool) -> void:
+			if by_mouse:
+				await _mouse(button, is_down)
+			else:
+				_press(KEY_ENTER, is_down)
+				await _wait_for_input()
+		var title: String = "%s, by the mouse: %s" % [text, by_mouse]
+		await _move(button)
+		await press.call(true)
+		await press.call(false)
+		check_eq([main.state, button.text], expected, "asked: " + title)
+		# As if asked just now: a busy computer may need longer than the lock for the steps before.
+		button.set("_asked_msec", Time.get_ticks_msec())
+		await press.call(true)
+		await press.call(false)
+		check_eq([main.state, button.text], expected, "a second press at once: " + title)
+		button.set("_asked_msec", Time.get_ticks_msec())
+		await press.call(true)
+		await _wait_for_lock()
+		await press.call(false)
+		check_eq([main.state, button.text], expected, "begun too early, released later: " + title)
+		if by_mouse:
+			# Taken back and asked anew.
+			await _tap(KEY_UP)
+			check_eq(button.text, text, "taken back: " + title)
+		else:
+			await press.call(true)
+			await press.call(false)
+
+
+## `simulation`, `view` and `audio` as they are right after the start of a stage.
+func _traces() -> Array:
+	var view: GameView = main.get_node("View")
+	var audio: GameAudio = main.get_node("Audio")
+	var models: Array[String] = []
+	for child: Node in view.get_children():
+		if not child.is_queued_for_deletion() and child != view.get("_warm_up_models"):
+			models.append(child.scene_file_path if not child.scene_file_path.is_empty() else (child.get_script() as Script).resource_path)
+	models.sort()
+	var playing: Array[String] = []
+	for player: AudioStreamPlayer in audio.find_children("*", "AudioStreamPlayer", true, false):
+		if player.playing and not player is EngineLoop:
+			playing.append(player.stream.resource_path)
+	return [models, (view.get("_effects") as Dictionary).values(), playing, (audio.get("_delayed") as Array).size(), Engine.time_scale]
+
+
+func _open_campaign(paths: Array[String]) -> void:
+	_remove_settings()
+	main = (load("res://game/main.tscn") as PackedScene).instantiate()
+	main.settings_path = settings_path
+	main.campaign = Campaign.new()
+	main.campaign.stage_paths = paths
+	main.balance = main.balance.duplicate()
+	main.balance.enemy_limit = 0
+	tree.root.add_child(main)
+	(main.get_node("MainMenu/Center/Lines/Plate/Items/Play") as Button).pressed.emit()
+	_skip_opening()
+	await tree.physics_frame
+
+
+func _win_with(lives: int, score: int, stars: int, has_extra_life: bool) -> void:
+	var player: Player = main.simulation.players[0]
+	player.lives = lives
+	player.score = score
+	player.tank.stars = stars
+	player.has_extra_life = has_extra_life
+	_win()
+	await _wait_for_input()
+	check_eq([main.state, _windows()], [Main.State.OUTCOME, ["Outcome"]], "the stage is won")
+
+
+## The second before the buttons work is tested in `test_menu.gd`.
+func _enable_buttons() -> void:
+	(main.get_node("Outcome/Delay") as Timer).timeout.emit()
+	await _wait_for_input()
+
+
+func _choose(button: String) -> void:
+	await _enable_buttons()
+	await _click(main.get_node("Outcome/Center/Plate/Items/" + button) as Control)
+
+
+func _check_opening(stage_number: int) -> void:
+	check_eq([main.state, _windows()], [Main.State.OPENING, ["Opening"]], "opening of stage %d" % stage_number)
+	check_eq((main.get_node("Opening/Center/Plate/Title") as Label).text, "Stage %d" % stage_number, "name")
+
+
+## Everything that can be read in the outcome window.
+func _texts() -> Array:
+	return main.get_node("Outcome/Center/Plate/Items").get_children().filter(func(item: Control) -> bool: return item.visible).map(
+		func(item: Control) -> String: return item.get("text"))
+
+
+func _carried() -> Array:
+	var progress: PlayerProgress = main.simulation.progress()[0]
+	return [progress.lives, progress.score, progress.stars, progress.has_extra_life]
+
+
+## Lives and number of stars on the board of the player.
+func _board() -> Array:
+	var board: Node3D = ((main.get_node("View") as GameView).get("_player_boards") as PlayerBoards).get("_boards")[0]
+	var stars: Array = board.get_node("Stars").get_children().filter(func(star: Node3D) -> bool: return star.visible)
+	return [(board.get_node("Lives") as Label3D).text, stars.size()]

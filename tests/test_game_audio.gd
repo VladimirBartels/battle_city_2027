@@ -331,6 +331,8 @@ func test_slides_of_two_players() -> void:
 func test_player_engine() -> void:
 	var tank: Tank = start(FAR, Direction.UP)
 	_open()
+	check_eq(_engine("player_idle"), 0.0, "silent before the first tick")
+	_step()
 	check(_engine("player_idle") > 0.0 and _engine("player_idle") < 1.0, "fades in")
 	_steps(7)
 	_check_engines({"player_idle": 1.0}, "standing")
