@@ -29,7 +29,8 @@ Sliding (O): if the center of the tank is on ice and the player releases the dir
 - If the last enemy is destroyed in the same tick as the base or the player's last tank, it is a defeat (O).
 
 ## Enemies
-- Four types (C): basic, fast, rapid-fire, armored (names and roles K). The armored tank takes 4 hits and changes color (number of hits K, color change C).
+- Four types (C): basic, fast, rapid-fire, armored (names and roles K). The armored tank takes 4 hits (K). In the classic game it changes color with them (C); here it loses its plates, because color shows something else.
+- All enemies are gray, from light to dark in the order of danger: basic, fast, rapid-fire, armored (O, decided by the user). Red means an improved enemy, see "Bonuses taken by enemies".
 - Points per type: 100, 200, 300, 400 (K).
 - What sets the types apart: fast moves faster, rapid-fire has a fast bullet, armored takes more hits (K). All other values are the same as for the basic tank (O).
 - The stage lists its 20 enemies in order of appearance. They use the three spawn points in turn, with a set interval between them (O).
@@ -84,7 +85,7 @@ Details (all O):
 - The kind of bonus is random, all six are equally likely. It appears at a random half-tile position where a tank fits and which a player can reach. The same seed gives the same bonuses.
 - A bonus never appears on brick, only the way to it may lead through brick. A bonus created while another one is on the field replaces it.
 - There is at most one bonus on the field. It stays until it is picked up or the next flashing tank appears. A bonus created in the same tick as that tank arrives stays.
-- Only players pick up bonuses, by touching them with their tank. Enemies drive over them.
+- Players pick up a bonus by touching it with their tank, and so do enemies, see "Bonuses taken by enemies". If both touch it in the same tick, the player gets it.
 - Star: a tank with 3 stars gets only the points.
 - Grenade: enemies destroyed by it give no points.
 - Clock: enemies neither move nor shoot, including those that arrive meanwhile. Bullets in flight keep going.
@@ -92,11 +93,34 @@ Details (all O):
 - Helmet: the same protection as after respawning, only longer.
 - Picking up the same bonus again starts its time anew. Times do not add up.
 
+### Bonuses taken by enemies
+Wanted by the user, all O. The classic game has nothing of this.
+
+- An enemy takes a bonus only by chance, when its way leads over it. Enemies never drive to a bonus on purpose and do not know where it is. A frozen enemy takes nothing.
+- A new bonus never appears on a place that an enemy touches at that moment.
+- An enemy gets no points, and nobody else does. The bonus is gone for the players.
+- An enemy that has taken a star turns from gray to red, so that everyone sees that it is improved (decided by the user): light red at step 1, medium red at step 2, dark red at step 3. Its shape still shows its type. Its model in the reserve stays gray.
+
+| Bonus | Effect for the enemies |
+|---|---|
+| Star | the rank of the enemy rises by one step for the rest of its life, with the same steps as for a player (decided by the user): 1 fast bullets, 2 two bullets at once, 3 bullets pierce steel. An enemy whose bullets are fast from the start begins at step 1. The rank is no armor: hits work as before |
+| Grenade | every player's tank on the field takes one hit as if from a bullet: a star less, or destroyed without stars. Protection helps |
+| Clock | the players' tanks stand still for a short time and cannot shoot. Bullets in flight keep going |
+| Shovel | the wall around the base disappears for a time, brick or steel. Then it comes back as intact brick; places taken by a tank at that moment are skipped |
+| Tank | the enemy destroyed last comes back: its model returns to its place in the reserve, and it arrives again after all others, without a rank and without flashing. Without a destroyed enemy nothing happens |
+| Helmet | the enemy cannot be harmed for a short time |
+
+- A grenade taken by a player does not destroy an enemy protected by a helmet, just as protection helps a player against the enemies' grenade.
+- A shovel of one side ends the effect of the other side's shovel at once. The two clocks do not touch each other.
+- These times are shorter than those for the players: the player must be able to survive a bonus that got away.
+- One falling sound of its own tells the player that an enemy took the bonus. What it does is seen: the red color, the hit on the player's tank, the ice, the missing wall, the model back in the reserve, the ring of protection.
+
 ## Lives and score
 - 3 lives at the start (K). An extra one at 20,000 points (C), once per game (O).
 - Points for an enemy go to the player whose bullet destroyed it, even if that player's tank is already gone. Each player has their own score (O). It starts from zero in every game, and there is no saved record yet (O).
-- Any enemy bullet destroys the player's tank and takes a life. After a short delay the player reappears at their spawn point, or waits until it is free (O). The tank in play counts as one of the lives (O).
-- Upgrades are lost on death, and a new tank gets brief protection (K).
+- An enemy bullet that hits the player's tank takes one star from it (O, chosen by the user; in the classic game the tank is destroyed at once). The tank stays where it is and goes on with what the lower star level can do; bullets in flight do not change. Every bullet counts, two in one tick take two stars. There is no protection after such a hit.
+- A tank without stars is destroyed by a hit and takes a life with it. After a short delay the player reappears at their spawn point, or waits until it is free (O). The tank in play counts as one of the lives (O).
+- A new tank starts without stars and gets brief protection (K).
 
 ## Campaign
 All O unless marked.
@@ -107,7 +131,7 @@ All O unless marked.
 - After a victory the next stage follows. Every player keeps score, lives and the stars of the tank (K). Whoever waits for a new tank at that moment starts the next stage with a new tank without stars, the life is already lost. The extra life for points is given once per game, not per stage.
 - A new stage begins like any battle: new terrain, no bonus on the field, no effects running, tanks at their spawn points with the short protection.
 - After a defeat, by lives or by the base, the game is over. The next one starts at stage 1 with 3 lives, no points and no stars.
-- After the victory on stage 10 the game is won: a final window shows the total score.
+- After the victory on stage 10 the game is won: a final window shows the total score, with a melody of its own instead of the one for a won stage.
 
 ## Beside the field
 All O, the idea of a reserve is classic. The field stays in the center of the picture. Both sides belong to its upper half and mirror each other.
@@ -142,6 +166,7 @@ All O.
 - "New game" and "Main menu" lose the game in progress. In the pause window and after a victory followed by another stage they ask once: the first press changes the text to "Lose this game?", the second one confirms. For half a second after the question a press does nothing, so that a double click does not confirm. Selecting something else takes the question back.
 - Every menu can be used with the mouse, with a touch, and with the keyboard alone: arrows or `W A S D`, `Enter` or `Space`. The selected item is always clearly visible.
 - "Quit" is not shown on iOS.
+- For half a second after the main menu opens, a click or touch does nothing, so that an extra click on "Main menu" does not hit what lies under it.
 
 ## Our values
 Tank and bullet speeds, spawn interval, respawn delay, pause between two shots, length of the protection after respawning, enemy behavior probabilities, slide distance and bonus durations: O. All of them live in `game/data/`.

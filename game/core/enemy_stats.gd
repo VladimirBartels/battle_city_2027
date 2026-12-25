@@ -11,3 +11,6 @@ extends Resource
 @export var hits: int
 ## For the player whose bullet destroys the tank.
 @export var points: int
+## Star level on arrival. A star taken later raises it, and the tank then shoots at least as well as a player with
+## that level. Until then only the values above count.
+@export var stars: int = 0

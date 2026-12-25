@@ -24,11 +24,12 @@
   - After a victory: outcome with "Next stage", a short "Stage N" screen, the next battle. Score, lives and stars are kept
   - After a defeat, by lives or by the base, the game starts again from the first stage, with 3 lives and no points. There is no choice of a stage and no saved progress
   - After the last stage: a final screen with the total score
-- [ ] **9. Required changes**, wanted by the user after playing the campaign
+- [x] **9. Required changes**, wanted by the user after playing the campaign
   - Music of its own for the victory of the whole game, after the last stage
   - A hit by an enemy costs the player's tank a star instead of the tank. Only a tank without stars is destroyed
   - All enemies in one range of grays, from light to dark. The types then have to differ clearly in shape, also in the small enemy reserve, and the damage of the armored tank needs a sign other than its color
-  - Enemies react to bonuses. What exactly they do is still to be decided with the user
+  - Enemies react to bonuses: an enemy that happens to drive over a bonus takes it. Enemies never drive to a bonus on purpose, not even to a near one (decided by the user)
+    - The effects are in the section "Bonuses taken by enemies" of `GAME_DESIGN.md`
 - [ ] **10. Second player, played by the computer**
   - Choice in the menu: "1 player" or "With computer". A second human can be added there later
   - The partner has a tank of another color, 3 lives and a score of its own. It protects the base, hunts enemies, takes bonuses and avoids shooting at the player and the base

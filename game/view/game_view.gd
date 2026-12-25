@@ -93,6 +93,7 @@ func refresh() -> void:
 		var place: Vector3 = to_world(tank.center())
 		_place(_tanks, tank.id, _tank_scene(tank), place, tank.direction)
 		_set_overlay(_tanks[tank.id], _tank_overlay(tank))
+		_set_material(_tanks[tank.id], theme.enemy_material(tank))
 		if tank.protection_left > 0:
 			protected_ids.append(tank.id)
 			_place(_protections, tank.id, theme.protection, place, tank.direction)
@@ -165,6 +166,15 @@ func _set_overlay(node: Node3D, overlay: Material) -> void:
 	node.set_meta("overlay", overlay)
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_overlay = overlay
+
+
+# Never taken back: an enemy does not lose its stars. Remembered on the node like the overlay.
+func _set_material(node: Node3D, material: Material) -> void:
+	if material == null or (node.has_meta("material") and node.get_meta("material") == material):
+		return
+	node.set_meta("material", material)
+	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		mesh.material_override = material
 
 
 # Blinking: phases of the given length take turns.
@@ -241,15 +251,16 @@ func _find_places(terrain: Field.Terrain, cells_per_step: int) -> Array[Vector2i
 	return places
 
 
-# The field as it is, only the steel wall blinks as brick before its end.
+# The field as it is, only the wall blinks as brick before steel turns into it or a missing wall comes back.
 func _cells_to_show() -> PackedByteArray:
-	var left: int = _simulation.steel_wall_left
+	var is_open: bool = _simulation.open_wall_left > 0
+	var left: int = _simulation.open_wall_left if is_open else _simulation.steel_wall_left
 	if left == 0 or left > _to_ticks(theme.wall_warning_seconds) or _is_second_phase(left, theme.wall_blink_seconds):
 		return _simulation.field.cells
 	var cells: PackedByteArray = _simulation.field.cells.duplicate()
-	for place: Vector2i in _simulation.wall:
+	for place: Vector2i in _simulation.free_wall() if is_open else _simulation.wall:
 		for index: int in Field.half_tile_cells(place):
-			if cells[index] == Field.Terrain.STEEL:
+			if is_open or cells[index] == Field.Terrain.STEEL:
 				cells[index] = Field.Terrain.BRICK
 	return cells
 
@@ -292,6 +303,13 @@ func _warm_up() -> void:
 		var enemy: Node3D = theme.enemy_basic.instantiate()
 		_warm_up_models.add_child(enemy)
 		_set_overlay(enemy, overlay)
+	var improved: Node3D = theme.enemy_basic.instantiate()
+	_warm_up_models.add_child(improved)
+	_set_material(improved, theme.enemy_star_materials[0])
+	# The models of players and enemies differ in what their vertices hold.
+	var player: Node3D = theme.player_tank(0).instantiate()
+	_warm_up_models.add_child(player)
+	_set_overlay(player, theme.frozen_overlay)
 	# With everything that is hidden at first.
 	var board: Node3D = theme.player_board.instantiate()
 	for part: Node3D in board.find_children("*", "Node3D", true, false):

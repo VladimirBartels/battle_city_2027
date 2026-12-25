@@ -16,6 +16,10 @@ func test_stars_and_loss_of_a_tank() -> void:
 		for stars: int in [1, 2, 3]:
 			_take(Bonus.Type.STAR)
 			_check(0, 3, stars, "after a star")
+		for stars: int in [2, 1, 0]:
+			aim_at(simulation.players[0].tank)
+			_step()
+			_check(0, 3, stars, "after a hit")
 		aim_at(simulation.players[0].tank)
 		_step()
 		check(simulation.players[0].tank == null, "the tank is destroyed")

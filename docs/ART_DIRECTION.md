@@ -12,16 +12,17 @@ A tabletop toy model of a battlefield: wooden stand, rounded shapes, matte mater
 ## Readability
 - The whole field is visible at once. The camera is fixed and looks down at an angle.
 - Tanks, bonuses and bullets stand out on any terrain. Objects do not get lost behind walls.
-- Enemy types differ in silhouette, not only in color.
+- Enemy types differ in silhouette. Their grays only support it.
 
 ## Palette
 | Element | Colors |
 |---|---|
 | Player | `#F2B632`, `#D99A1E` |
-| Basic enemy | `#C9D2D8`, `#9BA8B1` |
-| Fast enemy | `#5FB7A5`, `#43907F` |
-| Armored enemy | crimson `#A81F3C` with cream marks, darker with every hit |
-| Rapid-fire enemy | violet `#A56BD6`, `#6B3FA0`, used by nothing else |
+| Basic enemy | `#F0F2F4`, `#AEB5BB` |
+| Fast enemy | `#ABB1B8`, `#7A8188` |
+| Rapid-fire enemy | `#6A6F75`, `#474B50` |
+| Armored enemy | `#3A3D42`, `#282A2E`, marks and torn edges `#C3C9CE`, tracks `#A0A7AE` on `#5B6067` |
+| Enemy that took stars, steps 1 to 3 | light red `#EC5A62`, medium red `#B0132C`, dark red `#6A0B1F`, on tanks used by nothing else |
 | Brick | `#D96A45`, `#CF5F3D`, `#E07A52`, `#C95538` |
 | Steel | `#AEBBC6`, `#D5DEE5` |
 | Ground | `#D6B482`, `#DFC093` |
@@ -31,17 +32,23 @@ A tabletop toy model of a battlefield: wooden stand, rounded shapes, matte mater
 | Bonus: stands, outlines, pickup, flashing enemies | petrol `#0D4F5E` with ivory `#EDEBE3`, used by nothing else |
 | Protection | the blue of the flag |
 
-The armored enemy is crimson rather than the red of the reference, so that it stands apart from brick. Exact colors live in `game/assets/materials/` and `tools/art/`.
+All enemies are neutral, slightly cool grays, from light to dark in the order of danger. Nothing on them has another color, so that the player's tank stands out at once. Red means an enemy improved by stars. The reds are cooler than brick, which is orange. The armored tank keeps its paint when it is hit. Exact colors live in `game/assets/materials/` and `tools/art/`.
 
 ## Shapes
 - A brick tile is made of separate bricks and breaks along the logical grid: 4 × 4 cells per tile. The 2 × 4 layout in the reference does not suit the game.
 - Tank: tracks, hull, turret, barrel. The player's level is visible in the shape.
 - Player levels: 0 short gun, 1 longer gun with a muzzle brake, 2 twin guns, 3 one heavy cannon and a ram plate.
-- Enemies: basic is a plain box, fast has a pointed nose and a rear wing, rapid-fire has two long guns, armored is the widest and loses its plates as it takes hits.
+- Enemies: the ground around and between the parts tells them apart as much as the parts do.
+  - Basic: a plain light box between two dark tracks as long as itself.
+  - Fast: an arrow. A long pointed nose with nothing beside it, short tracks at the rear, a wing across them.
+  - Rapid-fire: a fork. A short wide rear and two long guns far apart, with open ground between them.
+  - Armored: a full dark square with light marks. Plates hide the tracks.
+- Hits on the armored tank take parts away. Its tracks are lighter than its hull, so that each one shows as a striped band once its plates are gone. 1: the plates of the right side. 2: those of the left side and of the turret. 3: the front half of the right track, a corner of the hull and the roof of the turret, which leaves a hole with a torn light rim.
 - The base is marked with our own flag, a blue swallowtail with a diamond, not an eagle.
 - All models, emblems and fonts are original.
 
 ## Bonuses and effects
+- An enemy that took a star keeps its model and gets the material `enemy_rank_1.tres`, `enemy_rank_2.tres` or `enemy_rank_3.tres` instead of `toy_paint.tres`. It colors only the paint, in the same red for all four types: tracks, gun tips, light marks and torn edges stay gray. The models carry the mark for paint in their UV, written by `finish_enemy` in `tools/art/tanks.py`. Flashing and ice are an overlay on top and work as on gray.
 - The petrol and ivory pair means "bonus". The user chose it over pink, which is not used in the game.
 - The six bonuses stand on a common round base, are recognizable by silhouette and swing gently.
 - An enemy that carries a bonus flashes in the bonus colors, at most 3 changes per second. A frozen enemy turns blue and grows ice.

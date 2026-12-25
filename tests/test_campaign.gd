@@ -28,6 +28,7 @@ func test_whole_campaign() -> void:
 	await _open_campaign([PLAIN, ICE, PLAIN])
 	await _win_with(4, 1500, 2, false)
 	check_eq(_texts(), ["Victory", "Stage 1", "All enemies destroyed", "Score: 1500", "Next stage", "Main menu"], "outcome")
+	check_eq(_played_after_outcome(), "mus_victory.wav", "music of a stage")
 	await _choose("NextStage")
 	_check_opening(2)
 	check(main.simulation.field.terrain_at(0, 24) == Field.Terrain.ICE, "the map of stage 2")
@@ -47,6 +48,7 @@ func test_whole_campaign() -> void:
 		_texts(), ["Campaign complete", "Stage 3", "All enemies destroyed", "Total score: 30000", "Play again", "Main menu"],
 		"final window"
 	)
+	check_eq(_played_after_outcome(), "mus_campaign_won.wav", "music of the whole game")
 	await _choose("PlayAgain")
 	_check_opening(1)
 	check_eq(_carried(), [3, 0, 0, false], "a new game")
@@ -388,6 +390,13 @@ func _win_with(lives: int, score: int, stars: int, has_extra_life: bool) -> void
 	_win()
 	await _wait_for_input()
 	check_eq([main.state, _windows()], [Main.State.OUTCOME, ["Outcome"]], "the stage is won")
+
+
+## Half a second of the outcome.
+func _played_after_outcome() -> String:
+	for tick: int in 31:
+		main.call("_physics_process", 0.0)
+	return ((main.get_node("Audio") as GameAudio).get("_music") as AudioStreamPlayer).stream.resource_path.get_file()
 
 
 ## The second before the buttons work is tested in `test_menu.gd`.

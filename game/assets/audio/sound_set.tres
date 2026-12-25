@@ -7,6 +7,7 @@
 [ext_resource type="AudioStream" path="res://game/assets/audio/sfx_resume.wav" id="sfx_resume"]
 [ext_resource type="AudioStream" path="res://game/assets/audio/mus_stage_start.wav" id="mus_stage_start"]
 [ext_resource type="AudioStream" path="res://game/assets/audio/mus_victory.wav" id="mus_victory"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/mus_campaign_won.wav" id="mus_campaign_won"]
 [ext_resource type="AudioStream" path="res://game/assets/audio/mus_defeat.wav" id="mus_defeat"]
 [ext_resource type="AudioStream" path="res://game/assets/audio/sfx_engine_player_idle.wav" id="sfx_engine_player_idle"]
 [ext_resource type="AudioStream" path="res://game/assets/audio/sfx_engine_player_drive.wav" id="sfx_engine_player_drive"]
@@ -48,6 +49,7 @@
 [ext_resource type="AudioStream" path="res://game/assets/audio/sfx_bonus_shovel.wav" id="sfx_bonus_shovel"]
 [ext_resource type="AudioStream" path="res://game/assets/audio/sfx_bonus_tank.wav" id="sfx_bonus_tank"]
 [ext_resource type="AudioStream" path="res://game/assets/audio/sfx_bonus_helmet.wav" id="sfx_bonus_helmet"]
+[ext_resource type="AudioStream" path="res://game/assets/audio/sfx_bonus_lost.wav" id="sfx_bonus_lost"]
 [ext_resource type="AudioStream" path="res://game/assets/audio/sfx_life_gained.wav" id="sfx_life_gained"]
 [ext_resource type="AudioStream" path="res://game/assets/audio/sfx_freeze_end.wav" id="sfx_freeze_end"]
 [ext_resource type="AudioStream" path="res://game/assets/audio/sfx_wall_warning.wav" id="sfx_wall_warning"]
@@ -160,6 +162,11 @@ script = ExtResource("effect")
 variants = Array[AudioStream]([ExtResource("sfx_bonus_helmet")])
 is_important = true
 
+[sub_resource type="Resource" id="bonus_lost"]
+script = ExtResource("effect")
+variants = Array[AudioStream]([ExtResource("sfx_bonus_lost")])
+is_important = true
+
 [sub_resource type="Resource" id="life_gained"]
 script = ExtResource("effect")
 variants = Array[AudioStream]([ExtResource("sfx_life_gained")])
@@ -180,6 +187,7 @@ script = ExtResource("set")
 menu = ExtResource("mus_menu")
 stage_start = ExtResource("mus_stage_start")
 victory = ExtResource("mus_victory")
+campaign_won = ExtResource("mus_campaign_won")
 defeat = ExtResource("mus_defeat")
 engine_player_idle = ExtResource("sfx_engine_player_idle")
 engine_player_drive = ExtResource("sfx_engine_player_drive")
@@ -209,6 +217,7 @@ bonus_clock = SubResource("bonus_clock")
 bonus_shovel = SubResource("bonus_shovel")
 bonus_tank = SubResource("bonus_tank")
 bonus_helmet = SubResource("bonus_helmet")
+bonus_lost = SubResource("bonus_lost")
 life_gained = SubResource("life_gained")
 freeze_end = SubResource("freeze_end")
 wall_warning = SubResource("wall_warning")

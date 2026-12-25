@@ -18,7 +18,8 @@ SECONDS = 30.0
 BANDS = (250, 500, 1000, 2000, 4000)
 # Lead over everything else at the same moment, in the best octave: warnings need a clear one. Events that the player
 # also sees may be level with the rest or a little below it, which is still above the masking threshold.
-WARNINGS = {"wall_warning", "freeze_end", "bonus_spawn", "life_gained", "explosion_player", "explosion_base"}
+WARNINGS = {"wall_warning", "freeze_end", "bonus_spawn", "bonus_lost", "life_gained", "explosion_player",
+            "explosion_base"}
 EVENTS = {"shot_player", "shot_player_fast", "hit_armor", "bonus_taken", "enemy_spawn"}
 LEADS = {**dict.fromkeys(WARNINGS, 6), **dict.fromkeys(EVENTS, -3)}
 
@@ -118,7 +119,8 @@ def battle():
         single(pick("explosion_enemy", 3), at)
     for at in (4.4, 5.0, 5.7):
         single(pick("hit_armor", 2), at)
-    for name, at in (("bonus_spawn", 4.45), ("bonus_taken", 6.4), ("bonus_star", 6.4), ("ice_slide", 9.0), ("bonus_spawn", 10.65),
+    for name, at in (("bonus_spawn", 4.45), ("bonus_taken", 6.4), ("bonus_star", 6.4), ("bonus_lost", 7.6),
+                     ("ice_slide", 9.0), ("bonus_spawn", 10.65),
                      ("bonus_taken", 12.4), ("bonus_clock", 12.4), ("life_gained", 14.1), ("explosion_player", 16.2),
                      ("player_spawn", 18.4), ("hit_protection", 19.0), ("freeze_end", 18.6), ("wall_warning", 20.4),
                      ("wall_warning", 21.4), ("wall_warning", 22.4), ("bonus_spawn", 22.9), ("bonus_taken", 23.9),

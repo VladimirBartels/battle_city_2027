@@ -223,10 +223,29 @@ func test_player_tank_shows_stars() -> void:
 	await _close()
 
 
-func test_respawned_player_has_first_look() -> void:
+## Every hit shows: the look of the lower level and an impact, but no explosion.
+func test_hit_takes_a_star_from_the_look() -> void:
 	var player: Tank = start(Vector2i(4, 10) * HALF, Direction.RIGHT, 3)
 	_open(DIORAMA)
+	for left: int in [2, 1, 0]:
+		aim_at(player)
+		wait(1)
+		view.refresh()
+		for level: int in 4:
+			check_eq(_nodes_of(view.theme.player_tanks[level]).size(), 1 if level == left else 0, "look %d with %d stars left" % [level, left])
+		check_eq(_nodes_of(view.theme.bullet_impact).size(), 3 - left, "impacts with %d stars left" % left)
+		check(_nodes_of(view.theme.explosion).is_empty(), "no explosion with %d stars left" % left)
+	await _close()
+
+
+func test_respawned_player_has_first_look() -> void:
+	var player: Tank = start(Vector2i(4, 10) * HALF, Direction.RIGHT)
+	_open(DIORAMA)
+	player.stars = 3
+	wait(1)
+	view.refresh()
 	check_eq(_nodes_of(view.theme.player_tanks[3]).size(), 1, "3 stars")
+	player.stars = 0
 	aim_at(player)
 	for tick: int in balance.respawn_delay + 3:
 		wait(1)
@@ -356,6 +375,100 @@ func test_state_survives_new_model() -> void:
 		enemy.hits_left = hits
 		view.refresh()
 		_check_state(enemy, theme.frozen_overlay, true, "frozen with %d hits left" % hits)
+	await _close()
+
+
+## The red stays through hits, flashing and ice.
+func test_improved_enemy_is_red() -> void:
+	for path: String in [PLACEHOLDER, DIORAMA]:
+		start(Vector2i(0, 24) * HALF, Direction.UP)
+		var armored: Tank = add_enemy(Vector2i(10, 10) * HALF, Direction.UP, Tank.EnemyType.ARMORED)
+		var rapid: Tank = add_enemy(Vector2i(20, 10) * HALF, Direction.UP, Tank.EnemyType.RAPID_FIRE)
+		armored.is_flashing = true
+		_open(path)
+		var reds: Array[Material] = view.theme.enemy_star_materials
+		for tank: Tank in [armored, rapid]:
+			check(not _materials(tank).any(func(material: Material) -> bool: return reds.has(material)), "gray at first: " + path)
+		for case: Array in [[armored, [0, 1, 2, 2]], [rapid, [1, 2, 2]]]:
+			for index: int in case[1]:
+				simulation.bonus = Bonus.new(0, Bonus.Type.STAR, (case[0] as Tank).position)
+				_step()
+				for material: Material in _materials(case[0]):
+					check(material == reds[index], "red %d of type %d: %s" % [index + 1, (case[0] as Tank).enemy_type, path])
+		_check_state(armored, view.theme.flashing_overlay, false, "still flashing: " + path)
+		simulation.freeze_left = 1000
+		for hits: int in [3, 2, 1]:
+			aim_at(armored)
+			_step()
+			simulation.bonus = null
+			check_eq(armored.hits_left, hits, "hit")
+			for material: Material in _materials(armored):
+				check(material == reds[2], "red with %d hits left: %s" % [hits, path])
+			_check_state(armored, view.theme.frozen_overlay, true, "frozen: " + path)
+		var reserve: EnemyReserve = view.get("_reserve")
+		for mesh: MultiMeshInstance3D in reserve.find_children("*", "MultiMeshInstance3D", true, false):
+			check(not reds.has(mesh.material_override), "the reserve stays gray: " + path)
+		await _close()
+
+
+## Taken by an enemy: the pickup effect without points, ice around the players, protection around the enemy.
+func test_bonuses_of_enemies_are_shown() -> void:
+	for path: String in [PLACEHOLDER, DIORAMA]:
+		start(Vector2i(0, 24) * HALF, Direction.UP, 0, 2)
+		var enemy: Tank = add_enemy(Vector2i(10, 10) * HALF, Direction.UP)
+		_open(path)
+		simulation.bonus = Bonus.new(0, Bonus.Type.CLOCK, enemy.position)
+		_step()
+		check_eq(_nodes_of(view.theme.bonus_pickup).size(), 1, "pickup effect: " + path)
+		check_eq(_nodes_of(view.theme.points_popup).size(), 0, "no points: " + path)
+		for player: Player in simulation.players:
+			_check_state(player.tank, view.theme.frozen_overlay, true, "frozen player: " + path)
+		_check_state(enemy, null, false, "the enemy moves: " + path)
+		while simulation.players_freeze_left > 0:
+			_step()
+		_check_state(simulation.players[0].tank, null, false, "free again: " + path)
+		simulation.bonus = Bonus.new(1, Bonus.Type.HELMET, enemy.position)
+		_step()
+		check_eq(_nodes_of(view.theme.protection).map(func(node: Node3D) -> Vector3: return node.position), [GameView.to_world(enemy.center())], "helmet: " + path)
+		simulation.players[0].tank.stars = 2
+		simulation.bonus = Bonus.new(2, Bonus.Type.GRENADE, enemy.position)
+		_step()
+		var boards: Array[Node3D] = (view.get("_player_boards") as PlayerBoards).get("_boards")
+		check_eq(boards.map(func(board: Node3D) -> String: return (board.get_node("Lives") as Label3D).text), ["3", "2"], "lives on the boards: " + path)
+		check_eq((boards[0].get_node("Stars/Star2") as Node3D).visible, false, "a star less on the board: " + path)
+		await _close()
+
+
+## Gone at once, blinks before the end, then complete except under a tank.
+func test_wall_is_gone_and_comes_back() -> void:
+	put("B", 11, 23, 4, 3)
+	put("E", 12, 24, 2, 2)
+	balance.open_wall_time = 200
+	start(Vector2i(4, 10) * HALF, Direction.UP)
+	var enemy: Tank = add_enemy(Vector2i(10, 4) * HALF, Direction.UP)
+	_open()
+	simulation.bonus = Bonus.new(0, Bonus.Type.SHOVEL, enemy.position)
+	_step()
+	_check_terrain("no wall")
+	var bricks: TerrainLayer = view.get("_bricks")
+	check(not bricks.has(Vector2i(22, 46)), "hidden")
+	# On the corner of the wall.
+	enemy.position = Vector2i(10, 22) * HALF
+	var changes: int = 0
+	var was_shown: bool = false
+	while simulation.open_wall_left > 1:
+		_step()
+		var is_shown: bool = bricks.has(Vector2i(28, 46))
+		if simulation.open_wall_left > ceili(view.theme.wall_warning_seconds * 60):
+			check(not is_shown, "steady with %d ticks left" % simulation.open_wall_left)
+		elif is_shown != was_shown:
+			changes += 1
+		was_shown = is_shown
+		check(not bricks.has(Vector2i(22, 46)), "nothing appears in the tank")
+	check(changes >= 4, "blinks before the end: %d changes" % changes)
+	_step()
+	check_eq(cells(22, 46, 8, 1), PackedStringArray(["..BBBBBB"]), "back, but not under the tank")
+	_check_terrain("wall is back")
 	await _close()
 
 
@@ -525,6 +638,7 @@ func test_warm_up_is_hidden_and_ends() -> void:
 		var theme: VisualTheme = view.theme
 		var models: Node3D = view.get("_warm_up_models")
 		var overlays: Array[Material] = []
+		var materials: Array[Material] = []
 		var looks: Array[String] = []
 		for model: Node3D in models.get_children():
 			looks.append(model.scene_file_path)
@@ -533,9 +647,12 @@ func test_warm_up_is_hidden_and_ends() -> void:
 				check(top.end.y < 0.0, "under the ground: %s in %s" % [mesh.name, model.name])
 				if mesh.material_overlay != null and not overlays.has(mesh.material_overlay):
 					overlays.append(mesh.material_overlay)
+				materials.append(mesh.material_override)
 			if model is Label3D:
 				check_eq([(model as Label3D).modulate.a, (model as Label3D).outline_modulate.a], [0.0, 0.0], "invisible text")
 		check_eq(overlays, [theme.flashing_overlay, theme.frozen_overlay] as Array[Material], "overlays")
+		check(materials.has(theme.enemy_star_materials[0]), "red of an improved enemy")
+		check(looks.has(theme.player_tank(0).resource_path), "a frozen player")
 		for scene: PackedScene in [theme.bullet, theme.bullet_impact, theme.protection, theme.bonus_star, theme.frozen, theme.player_board, theme.points_popup]:
 			check(looks.has(scene.resource_path), "warmed up: " + scene.resource_path)
 		view.refresh()
@@ -622,6 +739,16 @@ func _check_state(tank: Tank, overlay: Material, is_icy: bool, title: String) ->
 	var ice: Array[Node3D] = _nodes_of(view.theme.frozen).filter(func(other: Node3D) -> bool:
 		return not other.is_queued_for_deletion() and other.transform.is_equal_approx(node.transform))
 	check_eq(ice.size(), 1 if is_icy else 0, "ice: " + title)
+
+
+## `material_override` of every mesh of the tank.
+func _materials(tank: Tank) -> Array[Material]:
+	var result: Array[Material] = []
+	var tanks: Dictionary[int, Node3D] = view.get("_tanks")
+	for mesh: MeshInstance3D in tanks[tank.id].find_children("*", "MeshInstance3D", true, false):
+		result.append(mesh.material_override)
+	check(not result.is_empty(), "the tank has meshes")
+	return result
 
 
 func _open(theme_path: String = PLACEHOLDER) -> void:

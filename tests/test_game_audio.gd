@@ -24,7 +24,7 @@ func test_victory_and_defeat_come_later() -> void:
 		if case[0] == Simulation.State.GAME_OVER:
 			simulation.field.base_alive = false
 		else:
-			simulation.set("_arrived_enemies", Stage.ENEMY_COUNT)
+			send_no_more()
 		_step()
 		check_eq(simulation.state, case[0], "outcome")
 		for tick: int in case[1] - 1:
@@ -32,6 +32,35 @@ func test_victory_and_defeat_come_later() -> void:
 		check_eq(_music(), "stage_start", "not yet: %s" % case[2])
 		_step()
 		check_eq(_music(), case[2], "after its delay")
+		_close()
+
+
+func test_victory_of_the_whole_game() -> void:
+	balance.enemy_limit = 0
+	for is_won: bool in [true, false]:
+		start(FAR, Direction.UP)
+		_open()
+		audio.show_simulation(simulation, make_generator(), true)
+		if is_won:
+			send_no_more()
+		else:
+			simulation.field.base_alive = false
+		for tick: int in 31 if is_won else 73:
+			check_eq(_music(), "stage_start", "not yet in tick %d" % tick)
+			_step()
+		check_eq(_music(), "campaign_won" if is_won else "defeat", "after its delay")
+		for tick: int in 120:
+			_step()
+			check_eq(_music(), "campaign_won" if is_won else "defeat", "nothing after it")
+		# Out of the window, to the menu or into a new game.
+		if is_won:
+			audio.show_menu()
+			check_eq(_music(), "menu", "gone")
+		start(FAR, Direction.UP)
+		audio.show_simulation(simulation, make_generator())
+		send_no_more()
+		_steps(31)
+		check_eq(_music(), "victory", "a stage before the last one")
 		_close()
 
 
@@ -126,6 +155,13 @@ func test_hit_at_tank() -> void:
 	aim_at(player)
 	_step()
 	check_eq(_heard(), ["hit_protection"], "protected in the last tick")
+	player.stars = 1
+	aim_at(player)
+	_step()
+	check_eq(_heard(), ["hit_armor"], "a star is lost")
+	_step([player.id])
+	check_eq(_heard(), ["shot_player"], "the shots are slow again")
+	simulation.bullets.clear()
 	aim_at(player)
 	_step()
 	check_eq(_heard(), ["explosion_player"], "not protected any more")
@@ -145,6 +181,72 @@ func test_bonus_sounds() -> void:
 		_step()
 		check_eq(_heard(), ["life_gained"] if type == Bonus.Type.TANK else [], "0.35 s later")
 		_close()
+
+
+## One sound for all kinds, and none of those of a gain. The hits of a grenade are heard as well.
+func test_bonus_taken_by_enemy() -> void:
+	for type: Bonus.Type in Bonus.Type.values():
+		var player: Tank = start(FAR, Direction.UP, 1)
+		var enemy: Tank = add_enemy(Vector2i(10, 10) * HALF, Direction.UP)
+		_open()
+		simulation.bonus = Bonus.new(0, type, enemy.position)
+		_step()
+		check_eq(_heard(), ["bonus_lost", "hit_armor"] if type == Bonus.Type.GRENADE else ["bonus_lost"], "bonus %d" % type)
+		var voice: AudioStreamPlayer = _find_started("bonus_lost")
+		check_eq([voice.pitch_scale, voice.volume_db], [1.0, 0.0], "as it is in its file")
+		if type == Bonus.Type.GRENADE:
+			simulation.bonus = Bonus.new(1, type, enemy.position)
+			_step()
+			check_eq(_heard(), ["bonus_lost", "explosion_player"], "the tank is destroyed")
+			check_eq(player.hits_left, 0, "by the second one")
+		for tick: int in 30:
+			_step()
+			check(not _heard().has("life_gained") and not _heard().has("explosion_enemy"), "no sound of a gain, tick %d" % tick)
+		_close()
+
+
+func test_shot_of_improved_enemy() -> void:
+	start(FAR, Direction.UP)
+	var enemy: Tank = add_enemy(Vector2i(10, 10) * HALF, Direction.RIGHT)
+	_open()
+	_step([enemy.id])
+	check(absf(_find_started("shot_enemy").pitch_scale - 1.0) <= 0.03, "usual")
+	simulation.bullets.clear()
+	simulation.bonus = Bonus.new(0, Bonus.Type.STAR, enemy.position)
+	_step()
+	_step([enemy.id])
+	check(_find_started("shot_enemy").pitch_scale > 1.1, "fast bullets sound higher")
+	_close()
+
+
+## The engine is silent and a slide falls silent while the player cannot drive.
+func test_player_stands_still() -> void:
+	put("I", 0, 0, 26, 26)
+	balance.players_clock_time = 100
+	start(Vector2i(4, 10) * HALF, Direction.RIGHT)
+	var enemy: Tank = add_enemy(Vector2i(10, 2) * HALF, Direction.UP)
+	_open()
+	for tick: int in 8:
+		_drive(Direction.RIGHT)
+	_step()
+	check_eq(_heard(), ["ice_slide"], "slides")
+	var voice: AudioStreamPlayer = _find_started("ice_slide")
+	simulation.bonus = Bonus.new(0, Bonus.Type.CLOCK, enemy.position)
+	_step()
+	_steps(8)
+	check(not voice.playing, "the slide is not heard any more")
+	check_eq([_engine("player_idle"), _engine("player_drive")], [0.0, 0.0], "no engine")
+	while simulation.players_freeze_left > 61:
+		_step()
+		check_eq(_heard(), [], "silence")
+	_step()
+	check_eq(_heard(), ["freeze_end"], "it is about to end")
+	while simulation.players_freeze_left > 0:
+		_step()
+	check_eq(_heard(), ["ice_slide"], "the slide goes on")
+	_step()
+	check(_engine("player_idle") > 0.0, "the engine as well")
+	_close()
 
 
 func test_bonus_spawned() -> void:
@@ -216,6 +318,19 @@ func test_warnings() -> void:
 	check_eq(heard, {
 		20: ["wall_warning"], 40: ["freeze_end"], 80: ["wall_warning"], 140: ["wall_warning"],
 	} as Dictionary[int, Array], "ticks")
+	_close()
+
+
+func test_warnings_before_the_wall_comes_back() -> void:
+	start(FAR, Direction.UP)
+	_open()
+	simulation.open_wall_left = 200
+	var heard: Array[int] = []
+	for tick: int in range(1, 220):
+		_step()
+		if _heard() == ["wall_warning"]:
+			heard.append(tick)
+	check_eq(heard, [20, 80, 140] as Array[int], "ticks")
 	_close()
 
 
@@ -412,7 +527,7 @@ func test_engines_stop_with_outcome() -> void:
 		_open()
 		_steps(8)
 		if victory:
-			simulation.set("_arrived_enemies", Stage.ENEMY_COUNT)
+			send_no_more()
 		else:
 			simulation.field.base_alive = false
 		_step()

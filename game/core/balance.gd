@@ -15,7 +15,7 @@ extends Resource
 ## How long a new player tank cannot be harmed.
 @export var protection_time: int
 @export var bonus_points: int
-## A player who reaches this score gets a life, once per battle.
+## A player who reaches this score gets a life, once per game.
 @export var extra_life_score: int
 
 @export_group("Enemies")
@@ -36,6 +36,12 @@ extends Resource
 @export var shovel_time: int
 ## How long a helmet protects.
 @export var helmet_time: int
+## The same bonuses taken by an enemy. How long the players stand still.
+@export var players_clock_time: int
+## How long the wall around the base is gone.
+@export var open_wall_time: int
+## How long the helmet protects the enemy.
+@export var enemy_helmet_time: int
 
 @export_group("By star level, 0 to 3")
 @export var bullet_speed: PackedInt32Array

@@ -123,9 +123,13 @@ func test_event_describes_its_tank() -> void:
 	aim_at(armored)
 	wait(1)
 	_check_tank(GameEvent.Type.TANK_HIT, armored.id, Tank.Team.ENEMY, Tank.EnemyType.ARMORED, 0)
+	for left: int in [1, 0]:
+		aim_at(player)
+		wait(1)
+		_check_tank(GameEvent.Type.TANK_HIT, player.id, Tank.Team.PLAYER, Tank.EnemyType.NONE, left)
 	aim_at(player)
 	wait(1)
-	_check_tank(GameEvent.Type.TANK_DESTROYED, player.id, Tank.Team.PLAYER, Tank.EnemyType.NONE, 2)
+	_check_tank(GameEvent.Type.TANK_DESTROYED, player.id, Tank.Team.PLAYER, Tank.EnemyType.NONE, 0)
 
 
 ## The shot was fired before the star was taken.

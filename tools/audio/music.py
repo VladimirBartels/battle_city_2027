@@ -1,6 +1,6 @@
 """Music: a toy orchestra of marimba, music box, soft pulse wave and wooden percussion, in 6/8.
 
-All four pieces grow from one motif of our own: a long note, a fall by a fifth, a step up (C, F, G), then a leap to
+All five pieces grow from one motif of our own: a long note, a fall by a fifth, a step up (C, F, G), then a leap to
 the raised fourth B. Notes are written as "C5:3": pitch and length in eighths, "-" is a rest.
 """
 import functools
@@ -83,6 +83,10 @@ class Score:
     def shaker(self, at, level=1.0):
         self.put(fade(filtered(noise(self.rng, 0.08), "band", 5200, 0.9), 0.018, 0.004), at, 0.12 * level, -0.35)
 
+    def cymbal(self, at, level=1.0):
+        x = filtered(noise(self.rng, 1.2), "high", 4200)
+        self.put(fade(x, 0.28, 0.003), at, 0.09 * level, 0.15)
+
     def mixed(self, wet=0.13):
         return [room(self.left, 0.7, wet, 0.4), room(self.right, 0.7, wet, 0.4, 37)]
 
@@ -123,6 +127,86 @@ def victory(rng):
     s.drum(18, 1.3)
     for at in range(19):
         s.shaker(at, 1.0 if at % 3 == 2 else 0.5)
+    return s.mixed(0.16)
+
+
+CAMPAIGN_MELODY = """
+C5:3 F4:2 G4:1     B4:3 A4:2 C5:1        D5:3 F5:2 D5:1     C5:2 E5:1 G5:3
+D5:2 Bb4:1 F5:3    E5:2 C5:1 G5:3        Gb5:2 D5:1 A5:3    A5:1 Gb5:1 A5:1 C6:2 A5:1
+D6:3 G5:2 A5:1     Db6:3 B5:2 A5:1       E6:3 G5:2 C6:1
+"""
+# The melody without its peaks: a second voice, and in the last part the same melody an octave lower.
+CAMPAIGN_SECOND = """
+A4:3 C4:2 E4:1     G4:3 F4:2 A4:1        Bb4:3 D5:2 Bb4:1   G4:2 C5:1 E5:3
+Bb4:2 F4:1 D5:3    C5:2 G4:1 E5:3        D5:2 A4:1 Gb5:3    Gb5:1 D5:1 Gb5:1 A5:2 Gb5:1
+D5:3 G4:2 A4:1     Db5:3 B4:2 A4:1       E5:3 G4:2 C5:1
+"""
+# Two bass notes and a chord for every bar.
+CAMPAIGN_CHORDS = (
+    ("F2", "C3", "F4 A4 C5"), ("G2", "D3", "F4 G4 B4"), ("Bb2", "F2", "F4 Bb4 D5"), ("C3", "G2", "E4 G4 C5"),
+    ("Bb2", "D3", "F4 Bb4 D5"), ("C3", "E3", "E4 G4 C5"), ("D3", "Gb3", "D4 Gb4 A4"), ("D3", "D2", "Gb4 A4 C5"),
+    ("G2", "D3", "G4 B4 D5"), ("A2", "E3", "G4 A4 Db5"), ("C3", "G2", "G4 C5 E5"),
+)
+
+
+def campaign_won(rng):
+    """The menu theme comes home: the motif in F, a climb over four bars, the motif a tone higher with everybody, a broad end."""
+    s = Score(rng, 14.5, 0.15)
+    lines, seconds = CAMPAIGN_MELODY.split("\n"), CAMPAIGN_SECOND.split("\n")
+    for part in range(3):
+        at, full = part * 24, part == 2
+        s.play(marimba, lines[part + 1], at, (0.45, 0.4, 0.5)[part], -0.1)
+        s.play(lead, lines[part + 1], at, (0.16, 0.14, 0.17)[part], -0.1)
+        s.play(lead, seconds[part + 1], at, (0.08, 0.08, 0.24)[part], 0.35)
+        if part:
+            s.play(box, lines[part + 1], at, 0.1 + 0.06 * full, 0.2)
+        if full:
+            s.play(marimba, seconds[part + 1], at, 0.3, 0.15)
+    for number, (low, high, names) in enumerate(CAMPAIGN_CHORDS):
+        at, grow = number * 6, 0.6 + 0.05 * number
+        s.play(bass, "%s:3 %s:3" % (low, high), at, 0.32 if number >= 8 else 0.28)
+        for offset in (1, 2, 4, 5):
+            s.chord(marimba, names, at + offset, 1, 0.12 * grow, 0.3)
+        if number >= 4:
+            s.chord(pad, names, at, 6, 0.06 * grow)
+        s.drum(at, grow)
+        if number >= 4:
+            s.drum(at + 3, 0.7 * grow)
+        s.block(at + 2, 0.8 * grow)
+        s.block(at + 5, 0.6 * grow, 640)
+        for step in range(6):
+            s.shaker(at + step, (1.0 if step % 3 == 2 else 0.5) * grow)
+    for step in range(5):  # a roll into the last part
+        s.drum(43 + step, 0.25 + 0.1 * step)
+    s.cymbal(48, 0.8)
+
+    # The last bars are broader. Places are counted in the new, longer eighths from here on.
+    at = 66 * s.beat / 0.18
+    s.beat = 0.18
+    ending = "B5:2 C6:1 D6:2 Gb6:1 G6:3"
+    for instrument, level in ((marimba, 0.5), (lead, 0.17), (box, 0.18)):
+        s.play(instrument, ending, at, level, -0.1)
+    s.play(lead, "G5:2 A5:1 B5:2 C6:1 B5:3", at, 0.12, 0.35)
+    s.play(lead, "B4:2 C5:1 D5:2 Gb5:1 G5:3", at, 0.24, 0.1)
+    s.play(bass, "D3:3 D2:3 G2:3 D3:3", at, 0.32)
+    s.chord(pad, "G4 B4 D5", at, 3, 0.07)
+    s.chord(pad, "Gb4 A4 C5", at + 3, 3, 0.08)
+    s.chord(pad, "G3 B3 D4 G4", at + 6, 6, 0.12)
+    for offset, level in ((0, 1.1), (3, 0.8), (4, 0.6), (5, 0.8), (6, 1.3), (9, 0.5), (10, 0.6), (11, 0.8)):
+        s.drum(at + offset, level)
+    s.cymbal(at + 6, 0.7)
+    # The first notes of the motif once more, as an echo. The raised fourth is gone: the last leap ends in the home chord.
+    s.play(box, "D6:1 G5:1 A5:1 B5:1", at + 8, 0.17, 0.35)
+    s.play(marimba, "D5:1 G4:1 A4:1 B4:1", at + 8, 0.3, -0.2)
+    at += 12
+    s.put(bass("G2", 1.6), at, 0.42)
+    s.chord(marimba, "G4 B4 D5 G5", at, 1, 0.36)
+    s.play(box, "D5:1 G5:1 B5:1 D6:1 G6:4", at, 0.2, 0.35)
+    s.chord(lead, "B4 D5 G5", at, 8, 0.2)
+    s.chord(pad, "G3 B3 D4 G4", at, 8, 0.14)
+    s.drum(at, 1.5)
+    s.block(at, 1.0)
+    s.cymbal(at, 1.0)
     return s.mixed(0.16)
 
 
@@ -192,5 +276,5 @@ def menu(rng):
 # Name -> (recipe, average loudness in LUFS, loop)
 ALL = {
     "stage_start": (stage_start, -18, False), "victory": (victory, -17.5, False), "defeat": (defeat, -19, False),
-    "menu": (menu, -21, True),
+    "campaign_won": (campaign_won, -17.5, False), "menu": (menu, -21, True),
 }

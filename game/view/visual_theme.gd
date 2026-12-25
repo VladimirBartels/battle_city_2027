@@ -57,7 +57,7 @@ extends Resource
 @export var bonus_pickup_seconds: float
 ## Shown around a tank for as long as it cannot be harmed.
 @export var protection: PackedScene
-## Ice around an enemy for as long as the clock stops it.
+## Ice around a tank for as long as a clock stops it.
 @export var frozen: PackedScene
 ## Text that shows points where they are gained: the root is a `Label3D`, `view` sets its text.
 @export var points_popup: PackedScene
@@ -71,14 +71,16 @@ extends Resource
 @export var bonus_tank: PackedScene
 @export var bonus_helmet: PackedScene
 
-## Overlay materials are drawn over all meshes of a tank.
 @export_group("Special states")
+## Instead of the material of an enemy that has taken a star, by star level: the first one is for one star.
+@export var enemy_star_materials: Array[Material]
+## Overlay materials are drawn over all meshes of a tank.
 ## An enemy that brings a bonus. The rhythm of the flashing is part of the material.
 @export var flashing_overlay: Material
-## Enemies stopped by the clock.
+## Tanks stopped by a clock.
 @export var frozen_overlay: Material
-## The steel wall around the base blinks for this long before it turns into brick: brick and steel
-## take turns, each lasts for `wall_blink_seconds`.
+## The wall around the base blinks for this long before steel turns into brick, and before a missing wall comes back:
+## the wall as it is and the brick to come take turns, each lasts for `wall_blink_seconds`.
 @export var wall_warning_seconds: float
 @export var wall_blink_seconds: float
 
@@ -93,6 +95,11 @@ func enemy_tank(type: Tank.EnemyType, hits_left: int) -> PackedScene:
 		Tank.EnemyType.RAPID_FIRE: return enemy_rapid_fire
 		Tank.EnemyType.ARMORED: return enemy_armored[hits_left - 1]
 	return enemy_basic
+
+
+## null keeps the materials of the model.
+func enemy_material(tank: Tank) -> Material:
+	return enemy_star_materials[tank.stars - 1] if tank.is_improved else null
 
 
 func undamaged_enemy_tank(type: Tank.EnemyType) -> PackedScene:
