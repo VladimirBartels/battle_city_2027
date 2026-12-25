@@ -9,6 +9,16 @@ tools/godot.sh --path .
 ```
 When you open the project for the first time, run `tools/test.sh` first: it imports the assets and runs the tests.
 
+### Building the macOS app
+You also need the macOS export templates of the same Godot version (in the editor: Editor > Manage Export Templates). Then:
+```bash
+tools/build_macos.sh
+```
+The result is `build/macos/Battle City 2027.app`, which opens by double click on the Mac that built it. It is built for Apple silicon (macOS 13 or later) and Intel (macOS 11 or later), but the Intel part has never been run. The volumes are shared with the game run from source.
+
+The app has only an ad-hoc signature: there is no Apple developer certificate behind it, and Apple has not notarized it. On another Mac, macOS (Gatekeeper) blocks a downloaded copy when it is opened. To play there, build the app from source on that Mac.
+
+## How to play
 Destroy all 20 enemy tanks to win. You lose if the base is destroyed, even by your own bullet, or if you run out of your 3 lives. Up to 4 enemies are on the field at once:
 
 - light gray: basic

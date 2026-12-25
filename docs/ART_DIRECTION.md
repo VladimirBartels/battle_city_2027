@@ -58,6 +58,9 @@ The theme is `game/assets/ui/diorama_ui.tres`. It and its SVG pictures are gener
 - The font is the built-in one of Godot. Text is at least 30 units high, 15 pixels in the smallest window.
 - `title.svg` is the title with our own lettering: rounded painted letters and the year on the swallowtail flag. The title is a working one. To replace it, change `title()` in the generator, or use `TitleLabel` with plain text.
 
+## Application icon
+`game/assets/ui/app_icon.png` (macOS shape on a transparent canvas) and `app_icon_full.png` (full opaque square for iOS) show the player's tank as a chunky toy on one tile of the stand, against the blue of the flag. `tools/art/icon.py` models and renders them in plain Python. It is part of `tools/art/build.py` and also runs alone, in about a minute.
+
 ## Budget (preliminary, to be refined by measuring on an iPhone)
 - One directional light with a shadow.
 - Up to 3,000 triangles per tank, repeated elements through MultiMesh.
