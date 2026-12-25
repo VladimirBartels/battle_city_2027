@@ -39,8 +39,8 @@ var _opening_left: int = 0
 var _has_focus: bool = true
 var _settings: GameSettings
 var _keyboard: KeyboardSource = KeyboardSource.new()
-## One source per player, in spawn point order.
-var _sources: Array[CommandSource] = [_keyboard]
+## Chosen in the main menu and kept for every new game until the next choice there.
+var _with_computer: bool = false
 var _commands: BattleCommands
 ## Keys pressed since the last change of the state. Others that are still held must not move the selection.
 var _fresh_keys: Dictionary[Key, bool] = {}
@@ -66,7 +66,7 @@ func _ready() -> void:
 	if not _load_stages():
 		set_physics_process(false)
 		return
-	_main_menu.play_chosen.connect(_start_game)
+	_main_menu.play_chosen.connect(_start_chosen_game)
 	_main_menu.quit_chosen.connect(get_tree().quit)
 	_hud.pause_chosen.connect(_pause)
 	_pause_menu.continue_chosen.connect(_resume)
@@ -163,6 +163,12 @@ func _show_menu() -> void:
 	_ignore_clicks(MENU_CLICK_MSEC)
 
 
+func _start_chosen_game(with_computer: bool) -> void:
+	_with_computer = with_computer
+	_start_game()
+
+
+# With the same players as before.
 func _start_game() -> void:
 	_open_stage(0, [])
 
@@ -181,14 +187,24 @@ func _open_stage(index: int, carried: Array[PlayerProgress]) -> void:
 	battle_seed = generator.seed
 	var bonus_generator: RandomNumberGenerator = RandomNumberGenerator.new()
 	bonus_generator.seed = battle_seed + 1
-	simulation = Simulation.new(_stages[index], balance, bonus_generator, _sources.size(), carried)
-	_commands = BattleCommands.new(simulation, _sources, balance.enemy_behavior, generator)
+	simulation = Simulation.new(_stages[index], balance, bonus_generator, 2 if _with_computer else 1, carried)
+	_commands = BattleCommands.new(simulation, _make_sources(), balance.enemy_behavior, generator)
 	_view.show_simulation(simulation)
 	var sound_generator: RandomNumberGenerator = RandomNumberGenerator.new()
 	sound_generator.seed = battle_seed + 2
 	_audio.show_simulation(simulation, sound_generator, _is_last_stage())
 	_hud.refresh(simulation)
 	_opening.open(index + 1)
+
+
+# One per player, in the order of `Simulation.players`. Nothing else knows who plays.
+func _make_sources() -> Array[CommandSource]:
+	var sources: Array[CommandSource] = [_keyboard]
+	if _with_computer:
+		var generator: RandomNumberGenerator = RandomNumberGenerator.new()
+		generator.seed = battle_seed + 3
+		sources.append(PartnerSource.new(simulation, 1, balance.partner_behavior, generator))
+	return sources
 
 
 # After a victory, unless it was the last stage.

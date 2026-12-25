@@ -39,15 +39,6 @@ func refresh(simulation: Simulation) -> void:
 		_tags[index].score = players[index].score
 
 
-## For the outcome: one line per player. A single player needs no number.
-static func score(simulation: Simulation, name: String) -> String:
-	var lines: PackedStringArray = []
-	for index: int in simulation.players.size():
-		var title: String = name if simulation.players.size() == 1 else "%s P%d" % [name, index + 1]
-		lines.append("%s: %d" % [title, simulation.players[index].score])
-	return "\n".join(lines)
-
-
 func _make_tags(count: int) -> void:
 	for tag: ScoreTag in _tags:
 		tag.free()

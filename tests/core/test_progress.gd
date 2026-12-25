@@ -6,10 +6,10 @@ const PLACE: Vector2i = Vector2i(10, 10) * HALF
 
 func test_everything_is_carried_over() -> void:
 	start(Vector2i(0, 24) * HALF, Direction.UP, 2, 2)
-	_set_player(0, 5, 21300, true)
-	_set_player(1, 1, 700, false)
+	_set_player(0, 5, 21300)
+	_set_player(1, 1, 700)
 	var next: Simulation = _next()
-	check_eq(_summary(next), [[5, 21300, 2, true], [1, 700, 0, false]], "both players")
+	check_eq(_summary(next), [[5, 21300, 2], [1, 700, 0]], "both players")
 	for index: int in 2:
 		var tank: Tank = next.players[index].tank
 		check_eq(tank.position, stage.player_spawns[index] * HALF, "at the spawn point")
@@ -40,7 +40,7 @@ func test_nothing_else_is_carried_over() -> void:
 ## Without carried progress, and with that of a new player, a battle is the one it always was.
 func test_fresh_progress_changes_nothing() -> void:
 	balance.enemy_limit = 4
-	var carried: Array[PlayerProgress] = [PlayerProgress.new(balance.start_lives, 0, 0, false)]
+	var carried: Array[PlayerProgress] = [PlayerProgress.new(balance.start_lives, 0, 0)]
 	var with: Simulation = Simulation.new(stage, balance, make_generator(), 1, carried)
 	var without: Simulation = Simulation.new(stage, balance, make_generator())
 	for tick: int in 200:
@@ -58,7 +58,7 @@ func test_victory_while_waiting_for_a_tank() -> void:
 	wait(1)
 	check(simulation.state == Simulation.State.WON and simulation.players[0].tank == null, "won without a tank")
 	var next: Simulation = _next()
-	check_eq(_summary(next), [[2, 100, 0, false]], "one life less, no stars")
+	check_eq(_summary(next), [[2, 100, 0]], "one life less, no stars")
 	check(next.players[0].tank != null and next.players[0].respawn_left == 0, "with a new tank at once")
 
 
@@ -69,10 +69,10 @@ func test_life_lost_in_the_last_tick() -> void:
 	aim_at(tank)
 	wait(1)
 	check_eq(simulation.state, Simulation.State.WON, "won")
-	check_eq(_summary(_next()), [[2, 100, 0, false]], "the life is lost")
+	check_eq(_summary(_next()), [[2, 100, 0]], "the life is lost")
 	# Nothing changes after the outcome, so it does not matter when the next stage starts.
 	wait(100)
-	check_eq(_summary(_next()), [[2, 100, 0, false]], "later")
+	check_eq(_summary(_next()), [[2, 100, 0]], "later")
 
 
 func test_star_lost_in_the_last_tick() -> void:
@@ -81,7 +81,7 @@ func test_star_lost_in_the_last_tick() -> void:
 	aim_at(tank)
 	wait(1)
 	check_eq(simulation.state, Simulation.State.WON, "won")
-	check_eq(_summary(_next()), [[3, 100, 2, false]], "a star less in the next stage")
+	check_eq(_summary(_next()), [[3, 100, 2]], "a star less in the next stage")
 
 
 func test_life_and_star_gained_in_the_last_tick() -> void:
@@ -92,46 +92,74 @@ func test_life_and_star_gained_in_the_last_tick() -> void:
 		simulation.bonus = Bonus.new(0, type, tank.position)
 		wait(1)
 		check_eq(simulation.state, Simulation.State.WON, "won")
-		var expected: Array = [4, 20100, 2, true] if type == Bonus.Type.STAR else [5, 20100, 1, true]
+		var expected: Array = [4, 20100, 2] if type == Bonus.Type.STAR else [5, 20100, 1]
 		check_eq(_summary(_next()), [expected], "with the bonus and the life for points, type %d" % type)
 
 
 ## The last life is lost, and the last enemy brings the extra one.
 func test_extra_life_saves_in_the_last_tick() -> void:
 	var tank: Tank = start(PLACE, Direction.UP)
-	_set_player(0, 1, 19900, false)
+	_set_player(0, 1, 19900)
 	_be_last(add_enemy(Vector2i(20, 10) * HALF, Direction.UP))
 	aim_at(tank)
 	wait(1)
 	check_eq(simulation.state, Simulation.State.WON, "won")
-	check_eq(_summary(_next()), [[1, 20000, 0, true]], "goes on with that life")
+	check_eq(_summary(_next()), [[1, 20000, 0]], "goes on with that life")
 
 
-func test_extra_life_once_per_game() -> void:
+func test_lives_for_points_over_the_whole_game() -> void:
 	start(PLACE, Direction.UP)
-	_set_player(0, 4, 20000, true)
+	_set_player(0, 4, 20000)
 	simulation = _next()
 	_shoot_at(add_enemy(Vector2i(20, 10) * HALF, Direction.UP))
 	wait(1)
-	check_eq(_summary(simulation), [[4, 20100, 0, true]], "not again")
-	# Whoever has not had it gets it in a later stage.
+	check_eq(_summary(simulation), [[4, 20100, 0]], "not again")
+	# The next limit counts, whichever stage it is reached in.
 	start(PLACE, Direction.UP)
-	_set_player(0, 3, 19900, false)
+	_set_player(0, 3, 19900)
 	simulation = _next()
 	_shoot_at(add_enemy(Vector2i(20, 10) * HALF, Direction.UP))
 	wait(1)
-	check_eq(_summary(simulation), [[4, 20000, 0, true]], "with the points of two stages")
+	check_eq(_summary(simulation), [[4, 20000, 0]], "with the points of two stages")
 
 
-func test_player_without_lives_stays_out() -> void:
-	start(PLACE, Direction.UP, 0, 2)
-	simulation.players[1].lives = 1
-	aim_at(simulation.players[1].tank)
-	wait(1)
-	simulation = _next()
+## Out during the stage or in its very last tick, first or second player: one life, no stars, the rest is kept.
+func test_player_who_is_out_comes_back() -> void:
+	balance.comeback_lives = 2
+	for index: int in 2:
+		for in_last_tick: bool in [false, true]:
+			var title: String = "player %d, in the last tick: %s" % [index + 1, in_last_tick]
+			start(PLACE, Direction.UP, 0, 2)
+			_set_player(index, 1, 20700)
+			_set_player(1 - index, 4, 300)
+			simulation.players[1 - index].tank.stars = 2
+			aim_at(simulation.players[index].tank)
+			if not in_last_tick:
+				wait(balance.respawn_delay * 2)
+				check(simulation.players[index].tank == null, "out for the rest of the stage: " + title)
+				check_eq(simulation.state, Simulation.State.PLAYING, "the other one goes on: " + title)
+			send_no_more()
+			wait(1)
+			check_eq([simulation.state, simulation.players[index].lives], [Simulation.State.WON, 0], "won, and out: " + title)
+			simulation = _next()
+			var expected: Array = [[2, 20700, 0], [4, 300, 2]]
+			if index == 1:
+				expected.reverse()
+			check_eq(_summary(simulation), expected, "lives from the balance: " + title)
+			var tank: Tank = simulation.players[index].tank
+			check(tank != null and tank.position == stage.player_spawns[index] * HALF, "with a tank at once: " + title)
+			# A life for points is not given a second time.
+			simulation.bonus = Bonus.new(0, Bonus.Type.HELMET, tank.position)
+			wait(1)
+			check_eq(simulation.players[index].lives, 2, "no life for points: " + title)
+
+
+## Lives of 0 in the list keep a player out, whoever made the list.
+func test_no_lives_in_the_list() -> void:
+	var carried: Array[PlayerProgress] = [PlayerProgress.new(3, 0, 0), PlayerProgress.new(0, 0, 0)]
+	simulation = Simulation.new(stage, balance, make_generator(), 2, carried)
 	wait(balance.respawn_delay * 2)
-	check(simulation.players[1].tank == null and simulation.players[1].lives == 0, "no tank")
-	check_eq([simulation.tanks.size(), simulation.state], [1, Simulation.State.PLAYING], "the other one plays")
+	check_eq([simulation.players[1].tank == null, simulation.tanks.size(), simulation.state], [true, 1, Simulation.State.PLAYING], "no tank")
 
 
 func _next() -> Simulation:
@@ -140,14 +168,13 @@ func _next() -> Simulation:
 
 func _summary(source: Simulation) -> Array:
 	return source.progress().map(func(progress: PlayerProgress) -> Array:
-		return [progress.lives, progress.score, progress.stars, progress.has_extra_life])
+		return [progress.lives, progress.score, progress.stars])
 
 
-func _set_player(index: int, lives: int, score: int, has_extra_life: bool) -> void:
+func _set_player(index: int, lives: int, score: int) -> void:
 	var player: Player = simulation.players[index]
 	player.lives = lives
 	player.score = score
-	player.has_extra_life = has_extra_life
 
 
 ## The first player destroys `enemy` in the next tick, and no other is left.

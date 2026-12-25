@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://game/view/visual_theme.gd" id="theme"]
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/environment.tscn" id="environment"]
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/player_tank.tscn" id="player_tank"]
+[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/player_tank_2.tscn" id="player_tank_2"]
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/bullet.tscn" id="bullet"]
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/brick.tscn" id="brick"]
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/steel.tscn" id="steel"]
@@ -31,6 +32,7 @@
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/bullet_impact.tscn" id="bullet_impact"]
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/bonus_pickup.tscn" id="bonus_pickup"]
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/frozen.tscn" id="frozen"]
+[ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/stopped.tscn" id="stopped"]
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/points_popup.tscn" id="points_popup"]
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/reserve.tscn" id="reserve"]
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/player_boards.tscn" id="player_boards"]
@@ -58,6 +60,7 @@ reserve_shrink_seconds = 0.4
 player_boards = ExtResource("player_boards")
 player_board = ExtResource("player_board")
 player_tanks = Array[PackedScene]([ExtResource("player_tank"), ExtResource("player_tank"), ExtResource("player_tank"), ExtResource("player_tank")])
+player_2_tanks = Array[PackedScene]([ExtResource("player_tank_2"), ExtResource("player_tank_2"), ExtResource("player_tank_2"), ExtResource("player_tank_2")])
 bullet = ExtResource("bullet")
 brick = ExtResource("brick")
 steel = ExtResource("steel")
@@ -74,6 +77,7 @@ enemy_armored = Array[PackedScene]([ExtResource("enemy_armored_1"), ExtResource(
 spawn_effect = ExtResource("spawn_effect")
 protection = ExtResource("protection")
 frozen = ExtResource("frozen")
+stopped = ExtResource("stopped")
 explosion = ExtResource("explosion")
 spawn_effect_seconds = 0.8
 explosion_seconds = 0.5

@@ -136,7 +136,7 @@ func cells(column: int, row: int, width: int, height: int) -> PackedStringArray:
 static func snapshot(source: Simulation) -> Array:
 	var result: Array = [source.state, source.field.cells.duplicate(), source.field.base_alive, source.enemies_left()]
 	for player: Player in source.players:
-		result.append([player.lives, player.respawn_left, player.score, player.has_extra_life])
+		result.append([player.lives, player.respawn_left, player.score])
 	result.append([source.freeze_left, source.steel_wall_left, source.players_freeze_left, source.open_wall_left])
 	for list: String in ["_waiting", "_destroyed", "_flashing"]:
 		result.append((source.get(list) as Array).duplicate())
@@ -145,7 +145,7 @@ static func snapshot(source: Simulation) -> Array:
 	for tank: Tank in source.tanks:
 		result.append([tank.id, tank.position, tank.direction, tank.stars, tank.is_driving, tank.slide_left, tank.is_improved])
 		result.append([tank.team, tank.enemy_type, tank.hits_left, tank.protection_left])
-		result.append([tank.is_flashing, tank.shot_pause_left, tank.order_index])
+		result.append([tank.is_flashing, tank.shot_pause_left, tank.order_index, tank.stopped_left])
 	for bullet: Bullet in source.bullets:
 		result.append([bullet.id, bullet.owner_id, bullet.position, bullet.direction, bullet.speed])
 	for event: GameEvent in source.events:
@@ -162,6 +162,8 @@ static func _make_balance() -> Balance:
 	result.start_lives = 3
 	result.respawn_delay = 20
 	result.protection_time = 10
+	result.ally_stop_time = 12
+	result.comeback_lives = 1
 	result.bonus_points = 500
 	result.extra_life_score = 20000
 	result.flashing_enemies = [4, 11, 18]

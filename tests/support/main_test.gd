@@ -9,7 +9,10 @@ var settings_path: String = OS.get_temp_dir().path_join("battle_city_2027_test_%
 
 
 ## Starts a battle right away, without its opening, unless `in_menu` is set. The settings are the default ones unless `keep_settings` is set.
-func _open(peaceful: bool = true, in_menu: bool = false, keep_settings: bool = false) -> void:
+## `with_computer`: a game of two.
+func _open(
+	peaceful: bool = true, in_menu: bool = false, keep_settings: bool = false, with_computer: bool = false
+) -> void:
 	if not keep_settings:
 		_remove_settings()
 	var packed: PackedScene = load("res://game/main.tscn")
@@ -17,10 +20,12 @@ func _open(peaceful: bool = true, in_menu: bool = false, keep_settings: bool = f
 	main.settings_path = settings_path
 	# The seed is new every time, so enemies would make these tests random.
 	main.balance = main.balance.duplicate()
-	main.balance.enemy_limit = 0 if peaceful else 4
+	if peaceful:
+		main.balance.enemy_limit = 0
+		main.balance.enemy_limit_per_ally = 0
 	tree.root.add_child(main)
 	if not in_menu:
-		(main.get_node("MainMenu/Center/Lines/Plate/Items/Play") as Button).pressed.emit()
+		(main.get_node("MainMenu/Center/Lines/Plate/Items/" + ("WithComputer" if with_computer else "OnePlayer")) as Button).pressed.emit()
 		_skip_opening()
 	await tree.physics_frame
 

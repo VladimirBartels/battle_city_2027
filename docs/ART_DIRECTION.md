@@ -17,7 +17,8 @@ A tabletop toy model of a battlefield: wooden stand, rounded shapes, matte mater
 ## Palette
 | Element | Colors |
 |---|---|
-| Player | `#F2B632`, `#D99A1E` |
+| Player 1 | amber `#F2B632`, `#D99A1E` |
+| Player 2 | indigo `#3D45A0`, `#303786`, matte, deeper than the flag, water and ice |
 | Basic enemy | `#F0F2F4`, `#AEB5BB` |
 | Fast enemy | `#ABB1B8`, `#7A8188` |
 | Rapid-fire enemy | `#6A6F75`, `#474B50` |
@@ -30,13 +31,15 @@ A tabletop toy model of a battlefield: wooden stand, rounded shapes, matte mater
 | Forest | `#7FAE4D`, `#6B9D45`, `#93BD58` |
 | Water, ice | `#3FB3D6`, `#DFF4FB` |
 | Bonus: stands, outlines, pickup, flashing enemies | petrol `#0D4F5E` with ivory `#EDEBE3`, used by nothing else |
-| Protection | the blue of the flag |
+| Protection | green `#1FB84A` with white: the ring, and the helmet bonus in `#2FA850`, `#1C7A38`. More saturated and less yellow than the forest |
+| Sign of a tank stopped by its partner | white `#FFFFFF` with a violet rim `#4B2A86`, the violet is used by nothing else |
 
 All enemies are neutral, slightly cool grays, from light to dark in the order of danger. Nothing on them has another color, so that the player's tank stands out at once. Red means an enemy improved by stars. The reds are cooler than brick, which is orange. The armored tank keeps its paint when it is hit. Exact colors live in `game/assets/materials/` and `tools/art/`.
 
 ## Shapes
 - A brick tile is made of separate bricks and breaks along the logical grid: 4 × 4 cells per tile. The 2 × 4 layout in the reference does not suit the game.
 - Tank: tracks, hull, turret, barrel. The player's level is visible in the shape.
+- The tanks of both players have the same shapes, only the paint differs. `PLAYER_PAINT` in `tools/art/tanks.py` holds it, the models of the second player are `tank_player2_0` to `tank_player2_3`.
 - Player levels: 0 short gun, 1 longer gun with a muzzle brake, 2 twin guns, 3 one heavy cannon and a ram plate.
 - Enemies: the ground around and between the parts tells them apart as much as the parts do.
   - Basic: a plain light box between two dark tracks as long as itself.
@@ -50,8 +53,10 @@ All enemies are neutral, slightly cool grays, from light to dark in the order of
 ## Bonuses and effects
 - An enemy that took a star keeps its model and gets the material `enemy_rank_1.tres`, `enemy_rank_2.tres` or `enemy_rank_3.tres` instead of `toy_paint.tres`. It colors only the paint, in the same red for all four types: tracks, gun tips, light marks and torn edges stay gray. The models carry the mark for paint in their UV, written by `finish_enemy` in `tools/art/tanks.py`. Flashing and ice are an overlay on top and work as on gray.
 - The petrol and ivory pair means "bonus". The user chose it over pink, which is not used in the game.
+- Protection is green everywhere: four plates with a white upper edge circle the tank inside a thin bubble, for players and enemies alike, and the helmet bonus has the same color. The color is in three places: `PROTECTION` in `tools/art/effects.py`, `HELMET` in `tools/art/bonuses.py` and `protection.tres` for the bubble.
 - The six bonuses stand on a common round base, are recognizable by silhouette and swing gently.
 - An enemy that carries a bonus flashes in the bonus colors, at most 3 changes per second. A frozen enemy turns blue and grows ice.
+- A tank stopped by its partner has a white swirl turning over its turret, `game/assets/vfx/stopped.tscn`, for as long as it cannot move or shoot. Its tracks, the end of its gun and its color stay visible. No other sign is a spiral or lies over the turret.
 - Effects are solid shapes that shrink instead of fading. Each one is a single mesh moved by a shader, without particle systems.
 - Effect colors are corrected for the exposure of the environment. If the exposure changes, update `EXPOSURE` in `tools/art/effects.py` and rebuild.
 
@@ -68,7 +73,7 @@ The theme is `game/assets/ui/diorama_ui.tres`. It and its SVG pictures are gener
 - The selected button has a dark ring with a gap around it and a pointer on each side, the selected slider a ring and arrows around its handle. Shape shows the selection, not only color. Nothing else in the interface uses rings or pointers. A slider under the mouse looks the same as a selected one, because Godot has one style for both.
 - A button is larger than the block it shows: the invisible margin makes it 94 units high, 44 points on the smallest iPhone. Put buttons and sliders under each other without spacing. A window needs its side margins of 64 for the pointers.
 - Type variations: `TitleLabel`, `HeadingLabel`, `HudLabel`, `PlayButton`, `IconButton`, `ScoreTag` with `ScoreLabel`, `NoticePanel`, and `Backdrop` for a `Panel` that dims the battlefield behind a window.
-- The score of every player is a `ScoreTag` in the strip above the field, all of them centered together: a small tank in the color of the player, `icon_player_1.svg`, then the number, right-aligned in a `ScoreLabel` with room for six digits. The strip is narrow: the tag is 59 units high, starts 5 units below the edge and must not get higher. The tones of the pictures are in `PLAYERS` in the generator, one entry per player.
+- The score of every player is a `ScoreTag` in the strip above the field, all of them centered together: a small tank in the color of the player, `icon_player_1.svg` or `icon_player_2.svg`, then the number, right-aligned in a `ScoreLabel` with room for six digits. The strip is narrow: the tag is 59 units high, starts 5 units below the edge and must not get higher. The tones of the pictures are in `PLAYERS` in the generator, one entry per player.
 - The font is the built-in one of Godot. Text is at least 30 units high, 15 pixels in the smallest window.
 - `title.svg` is the title with our own lettering: rounded painted letters and the year on the swallowtail flag. The title is a working one. To replace it, change `title()` in the generator, or use `TitleLabel` with plain text.
 

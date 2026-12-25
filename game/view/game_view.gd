@@ -5,6 +5,9 @@ extends Node3D
 
 const BULLET_HEIGHT: float = 0.4
 const POPUP_HEIGHT: float = 1.0
+const LIFE_TEXT: String = "+1 life"
+## From one line of text to the one below it, over the ground.
+const POPUP_LINE: float = 0.9
 ## Under the middle of the field: in front of the camera, but covered by the ground.
 const WARM_UP_PLACE: Vector3 = Vector3(6.5, -3.0, 6.5)
 
@@ -18,6 +21,8 @@ var _bullets: Dictionary[int, Node3D] = {}
 var _protections: Dictionary[int, Node3D] = {}
 ## Ice around frozen tanks, by `Tank.id`.
 var _ice: Dictionary[int, Node3D] = {}
+## Around tanks stopped by an ally, by `Tank.id`.
+var _stops: Dictionary[int, Node3D] = {}
 ## At most one, by `Bonus.id`.
 var _bonuses: Dictionary[int, Node3D] = {}
 ## Ticks left for every effect on screen.
@@ -45,6 +50,7 @@ func show_simulation(simulation: Simulation) -> void:
 	_bullets.clear()
 	_protections.clear()
 	_ice.clear()
+	_stops.clear()
 	_bonuses.clear()
 	_effects.clear()
 	_simulation = simulation
@@ -88,6 +94,7 @@ func refresh() -> void:
 	var tank_ids: Array[int] = []
 	var protected_ids: Array[int] = []
 	var frozen_ids: Array[int] = []
+	var stopped_ids: Array[int] = []
 	for tank: Tank in _simulation.tanks:
 		tank_ids.append(tank.id)
 		var place: Vector3 = to_world(tank.center())
@@ -100,9 +107,13 @@ func refresh() -> void:
 		if _simulation.is_frozen(tank):
 			frozen_ids.append(tank.id)
 			_place(_ice, tank.id, theme.frozen, place, tank.direction)
+		if tank.stopped_left > 0:
+			stopped_ids.append(tank.id)
+			_place(_stops, tank.id, theme.stopped, place, tank.direction)
 	_remove_missing(_tanks, tank_ids)
 	_remove_missing(_protections, protected_ids)
 	_remove_missing(_ice, frozen_ids)
+	_remove_missing(_stops, stopped_ids)
 	var bullet_ids: Array[int] = []
 	for bullet: Bullet in _simulation.bullets:
 		bullet_ids.append(bullet.id)
@@ -147,7 +158,7 @@ func _replace(old: Node3D, scene: PackedScene) -> Node3D:
 
 func _tank_scene(tank: Tank) -> PackedScene:
 	if tank.team == Tank.Team.PLAYER:
-		return theme.player_tank(tank.stars)
+		return theme.player_tank(_simulation.player_index(tank), tank.stars)
 	return theme.enemy_tank(tank.enemy_type, tank.hits_left)
 
 
@@ -192,6 +203,8 @@ func _update_effects() -> void:
 		if _effects[effect] <= 0:
 			_effects.erase(effect)
 			effect.queue_free()
+	# Lines of text by place.
+	var lines: Dictionary[Vector2i, int] = {}
 	for event: GameEvent in _simulation.events:
 		match event.type:
 			GameEvent.Type.TANK_SPAWNED:
@@ -206,8 +219,17 @@ func _update_effects() -> void:
 				if _has_impact(event):
 					_add_effect(theme.bullet_impact, theme.bullet_impact_seconds, event.position)
 		if event.points > 0:
-			var popup: Label3D = _add_effect(theme.points_popup, theme.points_popup_seconds, event.position, POPUP_HEIGHT)
-			popup.text = "+%d" % event.points
+			_add_popup("+%d" % event.points, event.position, 0)
+		if event.type == GameEvent.Type.LIFE_GAINED:
+			# Under the points: above them it could get behind the score tags.
+			lines[event.position] = lines.get(event.position, 0) + 1
+			_add_popup(LIFE_TEXT, event.position, lines[event.position])
+
+
+func _add_popup(text: String, point: Vector2i, line: int) -> void:
+	var popup: Label3D = _add_effect(theme.points_popup, theme.points_popup_seconds, point, POPUP_HEIGHT)
+	popup.text = text
+	popup.position.z += line * POPUP_LINE
 
 
 # The base and a destroyed tank have an explosion of their own.
@@ -297,7 +319,9 @@ func _warm_up() -> void:
 	_warm_up_models = Node3D.new()
 	_warm_up_models.position = WARM_UP_PLACE
 	_warm_up_frame = Engine.get_process_frames()
-	for scene: PackedScene in [theme.bullet, theme.bullet_impact, theme.protection, theme.bonus_star, theme.frozen]:
+	for scene: PackedScene in [
+		theme.bullet, theme.bullet_impact, theme.protection, theme.bonus_star, theme.frozen, theme.stopped,
+	]:
 		_warm_up_models.add_child(scene.instantiate())
 	for overlay: Material in [theme.flashing_overlay, theme.frozen_overlay]:
 		var enemy: Node3D = theme.enemy_basic.instantiate()
@@ -307,9 +331,10 @@ func _warm_up() -> void:
 	_warm_up_models.add_child(improved)
 	_set_material(improved, theme.enemy_star_materials[0])
 	# The models of players and enemies differ in what their vertices hold.
-	var player: Node3D = theme.player_tank(0).instantiate()
-	_warm_up_models.add_child(player)
-	_set_overlay(player, theme.frozen_overlay)
+	for index: int in 2:
+		var player: Node3D = theme.player_tank(index, 0).instantiate()
+		_warm_up_models.add_child(player)
+		_set_overlay(player, theme.frozen_overlay)
 	# With everything that is hidden at first.
 	var board: Node3D = theme.player_board.instantiate()
 	for part: Node3D in board.find_children("*", "Node3D", true, false):
@@ -319,9 +344,9 @@ func _warm_up() -> void:
 	lives.text = "0123456789"
 	lives.modulate.a = 0.0
 	lives.outline_modulate.a = 0.0
-	# This text is drawn over everything, so it is made transparent. All digits, because letters are prepared one by one.
+	# This text is drawn over everything, so it is made transparent. All of them, because letters are prepared one by one.
 	var popup: Label3D = theme.points_popup.instantiate()
-	popup.text = "+0123456789"
+	popup.text = "+0123456789" + LIFE_TEXT
 	popup.modulate.a = 0.0
 	popup.outline_modulate.a = 0.0
 	_warm_up_models.add_child(popup)

@@ -329,6 +329,32 @@ func test_points_are_shown_where_they_are_gained() -> void:
 	await _close()
 
 
+## Under the points, one line for every life, from the tank bonus as well. The life for the player who is out is seen, too.
+func test_text_of_a_life() -> void:
+	for theme: String in [PLACEHOLDER, DIORAMA]:
+		start(Vector2i(0, 24) * HALF, Direction.UP)
+		var player: Player = simulation.players[0]
+		player.score = balance.extra_life_score - 700
+		_open(theme)
+		var enemy: Tank = add_enemy(Vector2i(10, 10) * HALF, Direction.UP, Tank.EnemyType.FAST)
+		aim_at(enemy)
+		simulation.bullets[0].player = player
+		simulation.bonus = Bonus.new(0, Bonus.Type.TANK, player.tank.position)
+		_step()
+		var texts: Array = _nodes_of(view.theme.points_popup).map(func(popup: Label3D) -> Array: return [popup.text, popup.position])
+		var at_enemy: Vector3 = GameView.to_world(enemy.center(), GameView.POPUP_HEIGHT)
+		var at_player: Vector3 = GameView.to_world(player.tank.center(), GameView.POPUP_HEIGHT)
+		var line: Vector3 = Vector3(0, 0, GameView.POPUP_LINE)
+		check_eq(texts, [
+			["+200", at_enemy], ["+500", at_player], ["+1 life", at_player + line], ["+1 life", at_player + line * 2],
+		], "one for the points, one for the bonus")
+		for tick: int in 60:
+			_step()
+		await tree.process_frame
+		check_eq(_nodes_of(view.theme.points_popup).size(), 0, "gone after a while")
+		await _close()
+
+
 func test_flashing_and_frozen_enemies() -> void:
 	for path: String in [PLACEHOLDER, DIORAMA]:
 		start(Vector2i(0, 24) * HALF, Direction.UP)
@@ -652,8 +678,9 @@ func test_warm_up_is_hidden_and_ends() -> void:
 				check_eq([(model as Label3D).modulate.a, (model as Label3D).outline_modulate.a], [0.0, 0.0], "invisible text")
 		check_eq(overlays, [theme.flashing_overlay, theme.frozen_overlay] as Array[Material], "overlays")
 		check(materials.has(theme.enemy_star_materials[0]), "red of an improved enemy")
-		check(looks.has(theme.player_tank(0).resource_path), "a frozen player")
-		for scene: PackedScene in [theme.bullet, theme.bullet_impact, theme.protection, theme.bonus_star, theme.frozen, theme.player_board, theme.points_popup]:
+		for index: int in 2:
+			check(looks.has(theme.player_tank(index, 0).resource_path), "a frozen player %d" % index)
+		for scene: PackedScene in [theme.bullet, theme.bullet_impact, theme.protection, theme.bonus_star, theme.frozen, theme.stopped, theme.player_board, theme.points_popup]:
 			check(looks.has(scene.resource_path), "warmed up: " + scene.resource_path)
 		view.refresh()
 		check(is_instance_valid(models), "stays until it is drawn")

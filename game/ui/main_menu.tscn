@@ -51,10 +51,15 @@ layout_mode = 2
 custom_minimum_size = Vector2(520, 0)
 theme_override_constants/separation = 0
 
-[node name="Play" type="Button" parent="Center/Lines/Plate/Items"]
+[node name="OnePlayer" type="Button" parent="Center/Lines/Plate/Items"]
 layout_mode = 2
 theme_type_variation = &"PlayButton"
-text = "Play"
+text = "1 player"
+
+[node name="WithComputer" type="Button" parent="Center/Lines/Plate/Items"]
+layout_mode = 2
+theme_type_variation = &"PlayButton"
+text = "With computer"
 
 [node name="Volumes" parent="Center/Lines/Plate/Items" instance=ExtResource("volumes")]
 layout_mode = 2

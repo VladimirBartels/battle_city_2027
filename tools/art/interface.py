@@ -14,7 +14,7 @@ WOOD, WOOD_SIDE, WOOD_LIGHT = "#9A6A42", "#6E4527", "#B98A57"
 BLOCK, BLOCK_LIGHT, BLOCK_SIDE = "#EBCB97", "#F7DDB0", "#B98A57"
 AMBER, AMBER_LIGHT, AMBER_SIDE = "#F2B632", "#FFCB57", "#B0720F"
 # Middle, light and dark tone of every player's tank. A new entry gives a new picture `icon_player_<number>.svg`.
-PLAYERS = {1: ("#F0A21E", "#FFC64A", "#B86F0C")}
+PLAYERS = {1: ("#F0A21E", "#FFC64A", "#B86F0C"), 2: ("#4650B4", "#737CD6", "#2B317C")}
 RUBBER, RUBBER_LIGHT = "#2F2F35", "#55555E"
 GROOVE = "#C9A97C"
 OFF, OFF_TEXT = "#E6D6BA", "#6B5441"

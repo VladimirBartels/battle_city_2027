@@ -93,11 +93,15 @@ def tank():
     return m
 
 
+# The color of protection, see PROTECTION in effects.py.
+HELMET = ("#2FA850", "#1C7A38")
+
+
 def helmet():
     """Steel helmet with a flared rim, a diamond badge and a chin strap."""
     m = Mesh()
-    blue, rim = "#3D74D6", "#2A55A8"
-    m.lathe([(0.3, 0.0), (0.305, 0.08), (0.28, 0.19), (0.21, 0.29), (0.11, 0.345), (0.0, 0.36)], blue, sides=20, at=(0, -0.08, 0))
+    main, rim = HELMET
+    m.lathe([(0.3, 0.0), (0.305, 0.08), (0.28, 0.19), (0.21, 0.29), (0.11, 0.345), (0.0, 0.36)], main, sides=20, at=(0, -0.08, 0))
     m.lathe([(0.29, -0.02), (0.4, -0.075), (0.41, -0.05), (0.3, 0.05)], rim, sides=20, at=(0, -0.08, 0))
     m.arc(0.2, 0.25, -0.03, 0.03, 0, 180, "#8A5A33", steps=10, at=(0, -0.1, 0.05), turn=FRONT)
     m.box((0.1, 0.055, 0.075), (0, -0.355, 0.05), YELLOW, bevel=0.012)

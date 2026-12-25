@@ -52,6 +52,8 @@ func test_development_files_are_not_in_the_build() -> void:
 	for path: String in ["res://tests/run_tests.gd", "res://game/assets/themes/placeholder/placeholder.tres"]:
 		check(ResourceLoader.exists(path), "%s exists" % path)
 		check(_is_excluded(path, patterns), "%s is left out" % path)
+	for path: String in _resources("res://game/assets/themes/placeholder"):
+		check_eq(_is_excluded(path, patterns), not path.ends_with("points_popup.tscn"), "%s is left out, unless the diorama uses it" % path)
 
 
 func _exclude_patterns() -> PackedStringArray:

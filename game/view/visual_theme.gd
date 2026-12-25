@@ -7,6 +7,8 @@ extends Resource
 @export var environment: PackedScene
 ## The player's tank by star level: the first scene is for a tank without stars.
 @export var player_tanks: Array[PackedScene]
+## The same for the second player.
+@export var player_2_tanks: Array[PackedScene]
 @export var bullet: PackedScene
 
 ## Beside the field, in field coordinates: a node `Slots` with a `Marker3D` for every enemy of the stage, `Slot01`,
@@ -59,6 +61,8 @@ extends Resource
 @export var protection: PackedScene
 ## Ice around a tank for as long as a clock stops it.
 @export var frozen: PackedScene
+## Shown around a tank for as long as the bullet of an ally stops it.
+@export var stopped: PackedScene
 ## Text that shows points where they are gained: the root is a `Label3D`, `view` sets its text.
 @export var points_popup: PackedScene
 @export var points_popup_seconds: float
@@ -85,8 +89,9 @@ extends Resource
 @export var wall_blink_seconds: float
 
 
-func player_tank(stars: int) -> PackedScene:
-	return player_tanks[stars]
+## `index` as in `Simulation.players`. Players beyond the second one look like that one.
+func player_tank(index: int, stars: int) -> PackedScene:
+	return player_tanks[stars] if index == 0 else player_2_tanks[stars]
 
 
 func enemy_tank(type: Tank.EnemyType, hits_left: int) -> PackedScene:

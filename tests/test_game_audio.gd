@@ -486,6 +486,53 @@ func test_engines_of_two_players() -> void:
 	_close()
 
 
+## What an enemy takes does not delay the sounds of the players in the same tick.
+func test_bonus_of_an_enemy_delays_nothing() -> void:
+	for type: Bonus.Type in [Bonus.Type.TANK, Bonus.Type.GRENADE]:
+		start(FAR, Direction.UP)
+		var player: Player = simulation.players[0]
+		player.tank.protection_left = 10
+		player.score = balance.extra_life_score - 200
+		var enemies: Array[Tank] = []
+		for index: int in 3:
+			enemies.append(add_enemy(Vector2i(4 + index * 4, 4) * HALF, Direction.UP))
+		_open()
+		for index: int in 2:
+			aim_at(enemies[index])
+			simulation.bullets.back().player = player
+		simulation.bonus = Bonus.new(0, type, enemies[2].position)
+		_step()
+		check(simulation.bonus == null and player.score == balance.extra_life_score, "taken by the enemy, and a life for points")
+		check_eq(_heard(), ["bonus_lost", "explosion_enemy", "explosion_enemy", "life_gained"], "all at once, bonus %d" % type)
+		check_eq((audio.get("_delayed") as Array).size(), 0, "nothing is due later, bonus %d" % type)
+		_close()
+
+
+func test_tank_stopped_by_an_ally() -> void:
+	put("I", 0, 0, 26, 24)
+	balance.ally_stop_time = 30
+	for index: int in 2:
+		start(Vector2i(4, 10) * HALF, Direction.UP, 0, 2)
+		simulation.players[1].tank.position = Vector2i(16, 10) * HALF
+		_open()
+		var tank: Tank = simulation.players[index].tank
+		for tick: int in 8:
+			_tick({tank.id: TankCommand.new(Direction.UP)})
+		add_bullet(Tank.Team.PLAYER, tank.center() - Vector2i(HALF, 0), Direction.RIGHT)
+		simulation.bullets[0].player = simulation.players[1 - index]
+		_tick({tank.id: TankCommand.new(Direction.UP)})
+		check_eq(_heard(), ["hit_steel"], "a clank for player %d" % index)
+		for tick: int in 29:
+			_tick({tank.id: TankCommand.new(Direction.UP)})
+			check_eq(_heard(), [], "nothing more")
+		var volumes: Array = [_volumes(audio.get("_idle_engines"))[index], _volumes(audio.get("_drive_engines"))[index]]
+		check_eq(volumes, [0.0, 0.0], "its engine is silent")
+		check_eq(_volumes(audio.get("_idle_engines"))[1 - index], 1.0, "the other one is heard")
+		_steps(3)
+		check(_volumes(audio.get("_drive_engines"))[index] + _volumes(audio.get("_idle_engines"))[index] > 0.0, "heard again")
+		_close()
+
+
 func test_enemy_engines_by_type_and_count() -> void:
 	var names: Array[String] = ["enemy", "enemy_fast", "enemy", "enemy_armored"]
 	for type: int in 4:

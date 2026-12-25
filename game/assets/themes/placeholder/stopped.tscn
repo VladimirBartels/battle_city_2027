@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="material"]
+shading_mode = 0
+albedo_color = Color(1, 1, 1, 1)
+
+[sub_resource type="BoxMesh" id="bar"]
+material = SubResource("material")
+size = Vector3(0.7, 0.08, 0.14)
+
+[node name="Stopped" type="Node3D"]
+
+[node name="BarA" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, 0, 0.9, 0)
+cast_shadow = 0
+mesh = SubResource("bar")
+
+[node name="BarB" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, 0, 0.9, 0)
+cast_shadow = 0
+mesh = SubResource("bar")

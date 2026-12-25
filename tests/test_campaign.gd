@@ -26,24 +26,24 @@ func test_every_stage_file_is_played_in_order() -> void:
 
 func test_whole_campaign() -> void:
 	await _open_campaign([PLAIN, ICE, PLAIN])
-	await _win_with(4, 1500, 2, false)
+	await _win_with(4, 1500, 2)
 	check_eq(_texts(), ["Victory", "Stage 1", "All enemies destroyed", "Score: 1500", "Next stage", "Main menu"], "outcome")
 	check_eq(_played_after_outcome(), "mus_victory.wav", "music of a stage")
 	await _choose("NextStage")
 	_check_opening(2)
 	check(main.simulation.field.terrain_at(0, 24) == Field.Terrain.ICE, "the map of stage 2")
-	check_eq(_carried(), [4, 1500, 2, false], "carried over")
+	check_eq(_carried(), [4, 1500, 2], "carried over")
 	check_eq(_scores(), ["1500"], "score above the field")
 	check_eq(_board(), ["4", 2], "player board")
 	check_eq(_reserve_models().size(), Stage.ENEMY_COUNT, "a full reserve")
 	_skip_opening()
-	await _win_with(3, 21000, 0, true)
+	await _win_with(3, 21000, 0)
 	await _choose("NextStage")
 	_check_opening(3)
 	check(main.simulation.field.terrain_at(0, 24) != Field.Terrain.ICE, "the map of stage 3")
-	check_eq(_carried(), [3, 21000, 0, true], "with the extra life already given")
+	check_eq(_carried(), [3, 21000, 0], "no life for points that were counted before")
 	_skip_opening()
-	await _win_with(1, 30000, 3, true)
+	await _win_with(1, 30000, 3)
 	check_eq(
 		_texts(), ["Campaign complete", "Stage 3", "All enemies destroyed", "Total score: 30000", "Play again", "Main menu"],
 		"final window"
@@ -51,13 +51,13 @@ func test_whole_campaign() -> void:
 	check_eq(_played_after_outcome(), "mus_campaign_won.wav", "music of the whole game")
 	await _choose("PlayAgain")
 	_check_opening(1)
-	check_eq(_carried(), [3, 0, 0, false], "a new game")
+	check_eq(_carried(), [3, 0, 0], "a new game")
 	await _close()
 
 
 func test_campaign_of_one_stage() -> void:
 	await _open_campaign([PLAIN])
-	await _win_with(3, 100, 0, false)
+	await _win_with(3, 100, 0)
 	check_eq(_texts()[0], "Campaign complete", "the first stage is the last one")
 	await _tap(KEY_R)
 	_check_opening(1)
@@ -67,7 +67,7 @@ func test_campaign_of_one_stage() -> void:
 func test_defeat_starts_from_the_beginning() -> void:
 	await _open_campaign([PLAIN, ICE])
 	for by_base: bool in [true, false]:
-		await _win_with(4, 25000, 3, true)
+		await _win_with(4, 25000, 3)
 		await _choose("NextStage")
 		_skip_opening()
 		if by_base:
@@ -82,7 +82,7 @@ func test_defeat_starts_from_the_beginning() -> void:
 		else:
 			await _tap(KEY_R)
 		_check_opening(1)
-		check_eq(_carried(), [3, 0, 0, false], "from the beginning, by the base: %s" % by_base)
+		check_eq(_carried(), [3, 0, 0], "from the beginning, by the base: %s" % by_base)
 		check_eq([_scores(), _board()], [["0"], ["3", 0]], "shown as well")
 		_skip_opening()
 	await _close()
@@ -97,7 +97,7 @@ func test_waiting_for_a_tank_at_the_victory() -> void:
 	await _wait_for_input()
 	check(main.state == Main.State.OUTCOME and player.tank == null, "won without a tank")
 	await _choose("NextStage")
-	check_eq(_carried(), [2, 0, 0, false], "one life less, no stars")
+	check_eq(_carried(), [2, 0, 0], "one life less, no stars")
 	check(main.simulation.players[0].tank != null, "a new tank")
 	check_eq(_board(), ["2", 0], "player board")
 	await _close()
@@ -105,7 +105,7 @@ func test_waiting_for_a_tank_at_the_victory() -> void:
 
 func test_opening_lasts_two_seconds() -> void:
 	await _open(false, true)
-	(main.get_node("MainMenu/Center/Lines/Plate/Items/Play") as Button).pressed.emit()
+	(main.get_node("MainMenu/Center/Lines/Plate/Items/OnePlayer") as Button).pressed.emit()
 	main.set_physics_process(false)
 	_check_opening(1)
 	check((main.get_node("Hud") as Control).visible, "numbers")
@@ -258,7 +258,7 @@ func test_question_ignores_hasty_presses() -> void:
 
 func test_question_after_a_victory() -> void:
 	await _open_campaign([ICE, PLAIN])
-	await _win_with(5, 3000, 1, false)
+	await _win_with(5, 3000, 1)
 	var main_menu: Button = main.get_node("Outcome/Center/Plate/Items/MainMenu")
 	await _enable_buttons()
 	check_eq(_selected(), "NextStage", "first item")
@@ -271,13 +271,13 @@ func test_question_after_a_victory() -> void:
 	await _tap(KEY_ENTER)
 	_check_opening(2)
 	_skip_opening()
-	await _win_with(5, 3000, 1, false)
+	await _win_with(5, 3000, 1)
 	await _choose("MainMenu")
 	check_eq(main.state, Main.State.MENU, "after the last stage there is nothing to lose")
 	check(main.simulation.field.terrain_at(0, 24) == Field.Terrain.ICE, "stage 1 behind the menu")
-	(main.get_node("MainMenu/Center/Lines/Plate/Items/Play") as Button).pressed.emit()
+	(main.get_node("MainMenu/Center/Lines/Plate/Items/OnePlayer") as Button).pressed.emit()
 	_check_opening(1)
-	check_eq(_carried(), [3, 0, 0, false], "Play starts a new game")
+	check_eq(_carried(), [3, 0, 0], "Play starts a new game")
 	_skip_opening()
 	main.simulation.field.base_alive = false
 	await _wait_for_input()
@@ -376,17 +376,16 @@ func _open_campaign(paths: Array[String]) -> void:
 	main.balance = main.balance.duplicate()
 	main.balance.enemy_limit = 0
 	tree.root.add_child(main)
-	(main.get_node("MainMenu/Center/Lines/Plate/Items/Play") as Button).pressed.emit()
+	(main.get_node("MainMenu/Center/Lines/Plate/Items/OnePlayer") as Button).pressed.emit()
 	_skip_opening()
 	await tree.physics_frame
 
 
-func _win_with(lives: int, score: int, stars: int, has_extra_life: bool) -> void:
+func _win_with(lives: int, score: int, stars: int) -> void:
 	var player: Player = main.simulation.players[0]
 	player.lives = lives
 	player.score = score
 	player.tank.stars = stars
-	player.has_extra_life = has_extra_life
 	_win()
 	await _wait_for_input()
 	check_eq([main.state, _windows()], [Main.State.OUTCOME, ["Outcome"]], "the stage is won")
@@ -423,7 +422,7 @@ func _texts() -> Array:
 
 func _carried() -> Array:
 	var progress: PlayerProgress = main.simulation.progress()[0]
-	return [progress.lives, progress.score, progress.stars, progress.has_extra_life]
+	return [progress.lives, progress.score, progress.stars]
 
 
 ## Lives and number of stars on the board of the player.
