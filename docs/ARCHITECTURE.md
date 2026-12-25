@@ -29,7 +29,8 @@ game/
   data/      balance and maps
   assets/    models, materials, vfx, environment, ui, audio, themes
 tests/       automated tests
-tools/       art, audio: asset generators
+tools/       scripts to run, test and build; art, audio: asset generators
+build/       built apps, not in Git
 docs/
 ```
 Folders are created together with their first content.
@@ -48,7 +49,7 @@ Folders are created together with their first content.
 - Models are `.glb`, effects and music are `.wav` (music is compressed on import, there is no OGG encoder here). Names: `tank_player_0.glb`, `sfx_shot_player.wav`, `mus_stage_start.wav`.
 - A visual theme in `game/assets/themes/` holds references to models, materials and the environment. `view` uses nothing else. It is a `VisualTheme` resource whose fields are scenes (a `.glb` works): terrain is drawn through MultiMesh, and only meshes are taken from its scenes. The player's tank has one scene per star level, the armored tank one per number of hits left (the first is for the last hit, while the diorama models are named by hits taken). When the stars or hits change, `GameView` replaces the model without interrupting its motion. A flashing or frozen enemy keeps its model and gets an overlay material from the theme on all its meshes (in the diorama models that is the one mesh `Body`). The material itself keeps the rhythm of the flashing. A frozen enemy also gets the scene `frozen` around it. An enemy that is both keeps the flashing overlay, and the ice shows the other state. An effect scene stands on the ground, starts by itself when it is added to the tree, and `view` removes it after the time set in the theme. The active theme is set on the `View` node in `game/main.tscn`: `game/assets/themes/diorama/diorama.tres`. The placeholder theme `game/assets/themes/placeholder/` stays complete as well. The diorama theme takes only the text with points from its folder, and the placeholder theme uses the overlay materials of the diorama.
 - `bullet_hit` shows an impact on brick, steel, the border, a tank and another bullet. The base and a tank destroyed in the same tick have an explosion instead.
-- Warm-up: the first time a material is drawn costs a few frames while the graphics card's program is compiled. `GameView` therefore draws a bullet, an effect, protection, a bonus, ice, both overlays and the text with points once under the ground when a theme is first shown, and removes them after the first drawn frame. New kinds of materials belong in `_warm_up`. `Performance.PIPELINE_COMPILATIONS_SURFACE` must not grow during a battle.
+- Warm-up: the first time a material is drawn costs a few frames while the graphics card's program is compiled. `GameView` therefore draws a bullet, an effect, protection, a bonus, ice, both overlays and the text with points once under the ground when a theme is first shown, and removes them with the first tick after they were drawn. In the menu, where nothing ticks, they stay until the battle starts. New kinds of materials belong in `_warm_up`. `Performance.PIPELINE_COMPILATIONS_SURFACE` must not grow during a battle.
 - The environment of a theme (light, sky, table, ground, stand) is a scene in field coordinates. `GameView` adds it, keeps it on a restart and replaces it when `show_simulation` is called with another theme. The camera belongs to `game/main.tscn`. `View` stays at the world origin, because the terrain shaders use world position.
 - The designer makes light and surroundings as separate scenes in `game/assets/environment/` and the interface theme in `game/assets/ui/`. The developer connects them.
 - `GameEvent` describes the tank it is about (side, kind, stars) as it was at that moment, because the tank may be gone or changed by the end of the tick. `bullet_hit` lists the tanks the bullet touched and says whether one of them was protected, so an impact or a sound does not have to be guessed from places. `bonus_spawned` and `bonus_taken` carry the bonus.
@@ -96,6 +97,16 @@ It imports changes and runs `tests/run_tests.gd`. Godot is located by `tools/god
 - At startup the window is shrunk to the usable area of its screen (without the menu bar and the Dock, with room for the title bar), keeps 16:10 and is centered. It gets smaller than the minimum only on a screen that has no room for it. Headless runs, iOS, fullscreen and the window embedded in the editor are left alone.
 - On macOS, Godot measures all screens by the largest scale among them. A regular 1920 × 1080 monitor next to a Retina display is reported as 3840 × 2160, so the scale comes from `screen_get_max_scale()`, not from the window's own screen.
 - `project.godot` holds the default size at scale 2, so that the window does not change its size at startup on a Mac with a Retina display.
+
+## macOS build
+`tools/build_macos.sh` imports the assets, exports the preset `macOS` from `export_presets.cfg` and checks the result: signature, bundle identifier, version, no entitlements, no texts for permissions, and a start without a window. An error in Godot's output stops the build even if Godot exits with 0. The existing app is replaced only by one that passed.
+
+- The version is set only in `project.godot` (`application/config/version`), the icon as well (`application/config/icon`). The fields in the preset stay empty and take them from there.
+- The app is universal (arm64 and x86_64). Godot then requires `import_etc2_astc`. No texture is compressed for the graphics card, so the setting changes nothing in the picture.
+- Everything in the project is in the build except what `exclude_filter` names: tests, the iOS icon and the placeholder theme without `points_popup.tscn`, which the diorama theme uses. `tests/test_export.gd` checks that the filter leaves out none of these: scripts in `game/`, the main scene, the stage it names, the icon, `default_bus_layout.tres`, and files that a resource in the build refers to. Other files loaded only by a path in code are not checked there. A new file in the placeholder folder has to be added to the filter.
+- The signature is ad hoc and there is no notarization, sandbox or entitlement.
+- `user://` is the same folder as in runs from source: `~/Library/Application Support/Godot/app_userdata/Battle City 2027`. It depends on `application/config/name`.
+- The app accepts `--audio-driver`, `--headless` and `--quit-after`, but refuses `--path`, `--scene` and `--main-pack`.
 
 ## Preparing for iOS
 - Landscape orientation only, both ways (sensor landscape). The view is designed for aspect ratios from 4:3, see "Window" for the sizes on a Mac. If the window is narrower than 4:3, the camera keeps the 4:3 frame width and the whole field stays visible.

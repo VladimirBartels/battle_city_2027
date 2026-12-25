@@ -14,7 +14,7 @@
 - [ ] **6. Polish**
   - [x] main menu, volume, pause
   - [ ] balance after longer play
-  - [ ] macOS build (needs export templates, 1.35 GB)
+  - [x] macOS build: `tools/build_macos.sh`, ad-hoc signature only
 - [ ] **Later**: second player (human or computer), new maps, visual theme D (realistic), iOS
 
 Assets for stages 4 and 5 can be created in parallel with stage 3. The developer connects them to the game as a separate task after stage 3.
