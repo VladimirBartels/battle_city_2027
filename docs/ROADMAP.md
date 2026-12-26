@@ -48,7 +48,7 @@
   - A player who is out takes a spare life of the partner by pressing the fire key, if the partner has at least 2. Nobody is asked, and it holds for the computer and for a friend alike (decided by the user)
   - Sound for everyone separately in a game with a friend: works already, `M` acts only on the own computer. Nothing to do
 - [ ] **Small required changes**, moved here from the optional ones by the user
-  - **Time after the last enemy**: the battle goes on for 3 more seconds, or for 5 seconds if a bonus is on the field, so that it can be taken (decided by the user). When the bonus is taken earlier, the stage ends at once, but not before the 3 seconds are over
+  - **Time after the last enemy**: the battle always goes on for 4 more seconds, with or without a bonus on the field (decided by the user)
   - **A more colorful sign for an extra life**: more striking than the text with points, with a heart
   - **Version of the game**: a version number that grows with every release and is shown in the main menu, so that friends can see whether they have the same one
 - [ ] **Ten more stages**, 11 to 20, so that the game is harder to win (wanted by the user). Original maps, harder than the present ones, checked and measured like stages 1 to 10. To decide: whether a game of 20 stages in one go is too long, and a break is needed (for example going on later from the last stage reached, with the same lives)
