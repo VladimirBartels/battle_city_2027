@@ -58,3 +58,11 @@ func muzzle() -> Vector2i:
 
 func rect() -> Rect2i:
 	return Rect2i(position, Vector2i.ONE * Field.TILE)
+
+
+## Everything that matters for the rest of the battle, see `Simulation.state_numbers`.
+func state_numbers() -> PackedInt64Array:
+	return [
+		id, team, enemy_type, order_index, position.x, position.y, direction, speed, stars, int(is_improved), hits_left,
+		protection_left, stopped_left, int(is_flashing), shot_pause_left, int(is_driving), slide_left,
+	]

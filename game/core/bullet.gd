@@ -27,3 +27,8 @@ func body(distance: int) -> Rect2i:
 	var tail: Vector2i = tip - forward * LENGTH
 	# The tip is part of the bullet, so bullets that meet tip to tip already touch.
 	return Rect2i(tip.min(tail) - side, (tip - tail).abs() + side * 2 + forward.abs())
+
+
+## Everything but the player, see `Simulation.state_numbers`.
+func state_numbers() -> PackedInt64Array:
+	return [id, owner_id, team, position.x, position.y, direction, speed, brick_depth, int(pierces_steel)]

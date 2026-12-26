@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/ui/settings_window.gd" id="script"]
+[ext_resource type="PackedScene" path="res://game/ui/volume_sliders.tscn" id="volumes"]
+[ext_resource type="Theme" path="res://game/assets/ui/diorama_ui.tres" id="theme"]
+
+[node name="SettingsWindow" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Backdrop" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"Backdrop"
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Plate" type="PanelContainer" parent="Center"]
+layout_mode = 2
+
+[node name="Items" type="VBoxContainer" parent="Center/Plate"]
+layout_mode = 2
+custom_minimum_size = Vector2(520, 0)
+theme_override_constants/separation = 0
+
+[node name="Title" type="Label" parent="Center/Plate/Items"]
+layout_mode = 2
+theme_type_variation = &"HeadingLabel"
+text = "Settings"
+horizontal_alignment = 1
+
+[node name="Volumes" parent="Center/Plate/Items" instance=ExtResource("volumes")]
+layout_mode = 2
+
+[node name="Back" type="Button" parent="Center/Plate/Items"]
+layout_mode = 2
+text = "Back"

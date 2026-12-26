@@ -10,8 +10,8 @@ const FOCUS_IN: int = Node.NOTIFICATION_WM_WINDOW_FOCUS_IN
 
 func test_choice_in_the_menu() -> void:
 	await _open(true, true)
-	var buttons: Array = [_item("MainMenu", "OnePlayer").text, _item("MainMenu", "WithComputer").text]
-	check_eq(buttons, ["1 player", "With computer"], "texts")
+	var buttons: Array = main.get_node("MainMenu").find_children("*", "Button", true, false).map(func(button: Button) -> String: return button.text)
+	check_eq(buttons, ["1 player", "With computer", "With a friend", "Settings", "Quit"], "texts")
 	check_eq(_selected(), "OnePlayer", "the first one is selected")
 	await _tap(KEY_DOWN)
 	check_eq(_selected(), "WithComputer", "the other one")
@@ -267,6 +267,8 @@ func _open_game(paths: Array[String], with_computer: bool = true) -> void:
 	_remove_settings()
 	main = (load("res://game/main.tscn") as PackedScene).instantiate()
 	main.settings_path = settings_path
+	main.exit_delay_msec = 0
+	main.relay_address = "ws://127.0.0.1:1"
 	main.campaign = Campaign.new()
 	main.campaign.stage_paths = paths
 	main.balance = main.balance.duplicate()

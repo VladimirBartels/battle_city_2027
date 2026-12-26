@@ -72,3 +72,16 @@ func _fit(usable: Rect2i, scale: float) -> Rect2i:
 	var whole: Rect2i = Rect2i(content.position - title, content.size + title)
 	check(usable.encloses(whole), "%s is inside %s" % [whole, usable])
 	return content
+
+
+## `tools/two_players.sh` puts two windows beside each other.
+func test_two_halves_do_not_overlap() -> void:
+	var usable: Rect2i = Rect2i(0, 66, 3024, 1800)
+	var places: Array[Rect2i] = []
+	for half: WindowLayout.Half in [WindowLayout.Half.LEFT, WindowLayout.Half.RIGHT]:
+		var part: Rect2i = WindowLayout.half_of(usable, half)
+		check(usable.encloses(part), "within the screen")
+		places.append(WindowLayout.fit(part, TITLE, TITLE, 2.0))
+		check(part.encloses(places[-1]), "the window is in its half")
+	check(places[0].end.x <= places[1].position.x, "side by side")
+	check_eq(WindowLayout.half_of(usable, WindowLayout.Half.NONE), usable, "the whole screen as usual")

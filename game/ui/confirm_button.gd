@@ -28,14 +28,14 @@ func _ready() -> void:
 
 
 func _on_button_down() -> void:
-	_is_too_early = _is_asking and Time.get_ticks_msec() - _asked_msec < LOCK_MSEC
+	_is_too_early = _is_asking and GameClock.msec() - _asked_msec < LOCK_MSEC
 
 
 func _on_pressed() -> void:
 	if _is_too_early:
 		return
 	if asks and not _is_asking:
-		_asked_msec = Time.get_ticks_msec()
+		_asked_msec = GameClock.msec()
 		_set_asking(true)
 	else:
 		_set_asking(false)

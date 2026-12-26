@@ -333,11 +333,11 @@ func _check_lock(button: Button, state: Main.State) -> void:
 		await press.call(false)
 		check_eq([main.state, button.text], expected, "asked: " + title)
 		# As if asked just now: a busy computer may need longer than the lock for the steps before.
-		button.set("_asked_msec", Time.get_ticks_msec())
+		button.set("_asked_msec", GameClock.msec())
 		await press.call(true)
 		await press.call(false)
 		check_eq([main.state, button.text], expected, "a second press at once: " + title)
-		button.set("_asked_msec", Time.get_ticks_msec())
+		button.set("_asked_msec", GameClock.msec())
 		await press.call(true)
 		await _wait_for_lock()
 		await press.call(false)

@@ -84,9 +84,43 @@ func test_outcome_says_why() -> void:
 	outcome.free()
 
 
+## Letters several times as wide as ours. Nothing may get wider than the window with our widest letters.
+func test_very_wide_names() -> void:
+	var wide: String = char(0x12219).repeat(12)
+	for screen: Vector2 in [Vector2(1280, 800), Vector2(1280, 960)]:
+		for name: String in ["outcome", "waiting_sign", "leave_window", "message_window"]:
+			var window: Control = _open("res://game/ui/%s.tscn" % name)
+			window.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			window.size = screen
+			if window is Outcome:
+				start(Vector2i(0, 24) * HALF, Direction.UP, 0, 2)
+				simulation.state = Simulation.State.WON
+				simulation.players[0].score = 123400
+				(window as Outcome).open(simulation, 10, false, [wide, wide] as Array[String])
+			elif window is WaitingSign:
+				(window as WaitingSign).show_for(wide, true)
+				check(_text(window, "Plate/Text").ends_with("… Esc: leave"), "the end of the sign is there")
+			elif window is LeaveWindow:
+				(window as LeaveWindow).open(wide)
+			else:
+				(window as MessageWindow).open(FriendLobby.MESSAGES[FriendGame.Ending.BROKEN] % wide)
+			for frame: int in 2:
+				await tree.process_frame
+			for control: Control in window.find_children("*", "Control", true, false):
+				if control.is_visible_in_tree():
+					check(window.get_global_rect().encloses(control.get_global_rect()), "%s: %s at %s" % [name, control.name, screen])
+			window.free()
+	var label: Label = Label.new()
+	tree.root.add_child(label)
+	label.add_theme_font_size_override(&"font_size", 30)
+	check_eq(ShortName.fit("W".repeat(12), label), "W".repeat(12), "our widest letters fit")
+	check_eq(ShortName.fit("Anna", label), "Anna", "a usual name")
+	label.free()
+
+
 func test_no_quit_on_ios() -> void:
 	var menu: MainMenu = _open("res://game/ui/main_menu.tscn")
-	var quit: Button = menu.get_node("Center/Lines/Plate/Items/Quit")
+	var quit: Button = menu.get_node("Center/Lines/Plate/Items/Row/Quit")
 	menu.set_platform("macOS")
 	check(quit.visible, "macOS")
 	menu.set_platform("iOS")

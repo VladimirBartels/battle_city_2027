@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/ui/friend_lobby.gd" id="script"]
+[ext_resource type="PackedScene" path="res://game/ui/friend_menu.tscn" id="menu"]
+[ext_resource type="PackedScene" path="res://game/ui/friend_code.tscn" id="code"]
+[ext_resource type="PackedScene" path="res://game/ui/friend_join.tscn" id="join"]
+[ext_resource type="PackedScene" path="res://game/ui/message_window.tscn" id="message"]
+
+[node name="FriendLobby" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("script")
+
+[node name="FriendMenu" parent="." instance=ExtResource("menu")]
+layout_mode = 1
+
+[node name="FriendCode" parent="." instance=ExtResource("code")]
+layout_mode = 1
+
+[node name="FriendJoin" parent="." instance=ExtResource("join")]
+layout_mode = 1
+
+[node name="MessageWindow" parent="." instance=ExtResource("message")]
+layout_mode = 1

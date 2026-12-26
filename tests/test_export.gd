@@ -49,7 +49,7 @@ func test_scripts_and_audio_buses_are_in_the_build() -> void:
 
 func test_development_files_are_not_in_the_build() -> void:
 	var patterns: PackedStringArray = _exclude_patterns()
-	for path: String in ["res://tests/run_tests.gd", "res://game/assets/themes/placeholder/placeholder.tres"]:
+	for path: String in ["res://tests/run_tests.gd", "res://tools/relay/relay_server.gd", "res://tools/relay/relay.gd", "res://game/assets/themes/placeholder/placeholder.tres"]:
 		check(ResourceLoader.exists(path), "%s exists" % path)
 		check(_is_excluded(path, patterns), "%s is left out" % path)
 	for path: String in _resources("res://game/assets/themes/placeholder"):

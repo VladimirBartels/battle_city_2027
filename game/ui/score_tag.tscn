@@ -18,6 +18,13 @@ layout_mode = 2
 mouse_filter = 2
 stretch_mode = 3
 
+[node name="Name" type="Label" parent="Items"]
+visible = false
+layout_mode = 2
+theme_type_variation = &"ScoreLabel"
+theme_override_font_sizes/font_size = 24
+text_overrun_behavior = 3
+
 [node name="Number" type="Label" parent="Items"]
 custom_minimum_size = Vector2(132, 0)
 layout_mode = 2

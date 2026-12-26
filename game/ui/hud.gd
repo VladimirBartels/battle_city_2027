@@ -6,8 +6,18 @@ signal pause_chosen
 
 const TAG: PackedScene = preload("res://game/ui/score_tag.tscn")
 
+## Between two tags. With names they are wide and stand closer together, so that they stay clear of the pause button.
+const SEPARATION: int = 56
+const NAMED_SEPARATION: int = 24
+
 ## Pictures of the tanks in the order of the players. Players beyond the list get the last one.
 @export var player_icons: Array[Texture2D]
+
+## Of the tanks in a game with a friend, in the order of the players. Without names the tags show only the scores.
+var names: Array[String] = []:
+	set(value):
+		names = value
+		_scores.add_theme_constant_override(&"separation", SEPARATION if names.is_empty() else NAMED_SEPARATION)
 
 ## The button works only while there is something to pause.
 var can_pause: bool:
@@ -37,6 +47,7 @@ func refresh(simulation: Simulation) -> void:
 		_make_tags(players.size())
 	for index: int in players.size():
 		_tags[index].score = players[index].score
+		_tags[index].tank_name = names[index] if index < names.size() else ""
 
 
 func _make_tags(count: int) -> void:

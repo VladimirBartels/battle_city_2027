@@ -3,7 +3,7 @@
 Status of each value: **C** confirmed by the sources we found, **K** known from the classic game but not yet confirmed by a source, **O** our own value, tuned by playtesting.
 
 ## The game
-One player, alone or with a partner played by the computer, original maps, the full loop: start, battle, victory or defeat, score, replay. No online play or map editor.
+One player, alone, with a partner played by the computer, or with a friend on another computer; original maps, the full loop: start, battle, victory or defeat, score, replay. No map editor.
 
 ## Field
 - 13 × 13 tiles (C). The map is defined in half-tile steps and brick is stored in quarter-tile steps: a tile is 4 × 4 cells (K).
@@ -154,9 +154,9 @@ Enemy reserve, on the right:
 ## Menu and pause
 All O.
 
-- The game starts in the main menu: the title, "1 player", "With computer", the volume of sounds and of music, "Quit". Behind it stands the battlefield before the battle: the map without tanks, nothing moves in the battle. The menu theme plays.
+- The game starts in the main menu: the title, "1 player", "With computer", "With a friend", "Settings", "Quit". "Settings" opens a window with the volume of sounds and of music. Behind it stands the battlefield before the battle: the map without tanks, nothing moves in the battle. The menu theme plays.
 - Both start a new game. The menu theme gives way to the intro of the stage.
-- `Esc`, `P` or the pause button on the screen pause the battle, `Esc` or `P` again continue it. The pause window shows the number of the stage and has "Continue", "New game", the same two volumes and "Main menu".
+- `Esc`, `P` or the pause button on the screen pause the battle, `Esc` or `P` again continue it. The pause window shows the number of the stage and has "Continue", "New game" and "Main menu".
 - When the window loses focus, the battle is paused by itself. It never continues by itself: the player decides when.
 - During a pause the battle stands completely still and its sounds wait. It goes on exactly where it stopped. Keys held when the pause began do not count afterwards until they are pressed again.
 - The outcome window shows the number of the stage and the score. After a victory it offers "Next stage", after a defeat and after the last stage "Play again", which starts at stage 1, and always "Main menu". Its buttons work after 1 second, and a key held since the battle does not press them: a player who is still shooting must not skip the result. There is no pause after the outcome.
@@ -191,6 +191,25 @@ How the partner plays:
 - It does not shoot when its bullet would hit the human or the base first, does not shoot away the wall around the base, and gets out of the way when it blocks the human.
 - It is a helpful but not a perfect partner: it needs time to react, does not see tanks hidden in the forest, and knows nothing the human cannot see. The human should remain the more important player.
 - Its choices come from the seed of the battle: the same seed and the same commands of the human give the same battle.
+
+## Playing with a friend
+All O. Two humans on two computers, in the place of the partner played by the computer. The first version is only for testing with friends.
+
+- "With a friend" in the main menu opens a window with "Create game" and "Join game" (decided by the user).
+  - "Create game" shows a code of 4 characters to send to the friend and waits. The code uses only capital letters and digits that cannot be confused (no O and 0, no I and 1). "Copy" puts it on the clipboard, "Cancel" goes back.
+  - "Join game" asks for the code. Small letters count as capital ones, spaces are ignored. A wrong or old code gives a clear message, and the window stays open.
+  - A code is good for one game and for two players. The game starts by itself as soon as both are there.
+- Both need the same version of the game. If the versions differ, both see a message that says so, and no game starts.
+- Whoever created the game is player 1, the friend is player 2. All rules of "Second player" hold; the battle does not know that a human plays.
+- Both computers calculate the same battle, only the commands are sent. Every command takes effect a short time after the key press, for both players alike, so that it can arrive in time. The game measures the connection before the start and chooses this time for the whole game: about 0.1 seconds on a good connection, at most about 0.3. On a slow connection both see a short note before the first stage. If a command is late all the same, both battles wait for it; after half a second a sign says so, and `Esc` then offers to leave the game.
+- A window that opens by itself during a game with a friend (the friend's pause, a message, the question whether to leave) reacts only after 1 second, so that a player who is still shooting does not press its buttons.
+- Pause: either of the two can pause and continue, always for both. Losing the window focus does not pause, it only releases the keys.
+- "Next stage", "Play again", "New game" and "Main menu": what one player chooses counts for both. Leaving ends the game for the friend as well, with a message.
+- If the connection is lost, the battle stops, and after a few seconds without the friend a message leads back to the main menu. Going on with the computer in the friend's place may come later.
+- The two battles are compared all the time. If they ever differ, the game stops with a message instead of going on with two different battles.
+- Every player gives the own tank a name (decided by the user), in the window "With a friend", before creating or joining a game. It is remembered on this computer. Up to 12 characters: letters of any alphabet, digits, space, hyphen; anything else is left out. Letters without a picture are left out, and a name that is too wide for its place is shortened there. Chinese characters may appear as boxes, because the font does not have them. Without a name it is "Player 1" or "Player 2".
+- Both computers show both names: beside the scores above the field, over the tanks during the opening of a stage, in the outcome window instead of "You" and "Friend", and in messages such as "Anna has left the game".
+- No chat, no accounts. Only the names of the tanks, the commands and the code are sent, and only the own name is stored, on the own computer.
 
 ## Sources
 - https://en.wikipedia.org/wiki/Battle_City

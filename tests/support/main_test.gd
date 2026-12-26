@@ -18,6 +18,9 @@ func _open(
 	var packed: PackedScene = load("res://game/main.tscn")
 	main = packed.instantiate()
 	main.settings_path = settings_path
+	main.exit_delay_msec = 0
+	# Whatever the project settings say, no test may reach a relay on the internet. Nobody listens here.
+	main.relay_address = "ws://127.0.0.1:1"
 	# The seed is new every time, so enemies would make these tests random.
 	main.balance = main.balance.duplicate()
 	if peaceful:
@@ -152,7 +155,7 @@ func _scores() -> Array:
 
 func _windows() -> Array[String]:
 	var result: Array[String] = []
-	for name: String in ["MainMenu", "PauseMenu", "Outcome", "Opening"]:
+	for name: String in ["MainMenu", "SettingsWindow", "FriendLobby", "PauseMenu", "Outcome", "Opening"]:
 		if (main.get_node(name) as Control).visible:
 			result.append(name)
 	return result

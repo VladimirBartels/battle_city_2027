@@ -16,3 +16,8 @@ var score: int = 0
 func _init(p_spawn: Vector2i, p_lives: int) -> void:
 	spawn = p_spawn
 	lives = p_lives
+
+
+## Everything but the tank, see `Simulation.state_numbers`.
+func state_numbers() -> PackedInt64Array:
+	return [spawn.x, spawn.y, lives, respawn_left, score]
