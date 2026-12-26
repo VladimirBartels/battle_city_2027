@@ -125,7 +125,7 @@ Wanted by the user, all O. The classic game has nothing of this.
 ## Campaign
 All O unless marked.
 
-- The game has 10 stages in a fixed order. Every stage has a map and a list of 20 enemies of its own. The terrain and the mix of enemies get harder from stage to stage, the values in `balance.tres` stay the same.
+- The game has 20 stages in a fixed order. Every stage has a map and a list of 20 enemies of its own. The terrain and the mix of enemies get harder from stage to stage, the values in `balance.tres` stay the same.
 - A new game always starts at stage 1. There is no choice of a stage and no saved progress.
 - Every stage opens with its name, "Stage 3", for 2 seconds. The map is visible behind it, the battle waits. The intro melody plays. While the window has no focus, this time stands still.
 - After a victory the next stage follows. Every player keeps score, lives and the stars of the tank (K). Whoever waits for a new tank at that moment starts the next stage with a new tank without stars, the life is already lost. The points for extra lives are counted over the whole game, not per stage: a life already given is not given again.
@@ -136,7 +136,7 @@ All O unless marked.
 - The lives of the base are shown as small blue flags on a board to the left of the field, in its lower half, under the boards of the players.
 - The number of the stage is shown during the battle, small, in the strip above the field at the left edge.
 - After a defeat, the game is over. The next one starts at stage 1 with 3 lives, no points and no stars.
-- After the victory on stage 10 the game is won: a final window shows the total score, with a melody of its own instead of the one for a won stage.
+- After the victory on stage 20 the game is won: a final window shows the total score, with a melody of its own instead of the one for a won stage.
 
 ## Beside the field
 All O, the idea of a reserve is classic. The field stays in the center of the picture. Both sides belong to its upper half and mirror each other.

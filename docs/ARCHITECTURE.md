@@ -54,7 +54,7 @@ game/
   data/      balance, maps and their order
   assets/    models, materials, vfx, environment, ui, audio, themes
 tests/       automated tests
-tools/       scripts to run, test and build; relay: the local relay; art, audio: asset generators
+tools/       scripts to run, test and build; relay: the local relay; measure: battles of the bot; art, audio: asset generators
 server/      the relay on the internet, not part of the app
 build/       built apps, not in Git
 docs/
@@ -197,6 +197,7 @@ It imports changes and runs `tests/run_tests.gd` in four processes, each with a 
 - The tests do not wait in real time: `--fixed-fps` lets the frames follow each other at once, and timers go with them. Whatever is due after a real time in the game asks `GameClock.msec()`, which then follows the frames as well. Only real connections still need real time, see `_until` in `two_mains.gd`.
 - Small stages for tests are in `tests/data/`.
 - `tests/support/two_mains.gd` is the base of tests with two whole main scenes and a real local relay in one process. `tools/test_two_copies.sh` lets two processes play the whole campaign with bots and compares every tick. It is not part of `tools/test.sh`, because it takes minutes: run it after changes in `game/core/`, `game/input/` or `game/net/`.
+- `tools/measure_stages.sh` shows how hard the stages are: the bot of the tests plays battles with fixed seeds on every stage, alone and with the computer, faster than real time and in four processes. It prints the share of battles won, lost by the base and lost by lives, and those that never end. It checks nothing. Use it to compare stages or balance values before and after a change, with `--stages=11-20 --seeds=40` for fewer stages and a smaller error.
 - Tests live in `tests/**/test_*.gd`, extend `res://tests/support/base_test.gd` and use `check` and `check_eq`. Each `test_*` method gets a new instance and may use `await`.
 - The exit code is not 0 on: a failed check, a load or parse error, any engine or script error during a test (including `push_error`), an `await` longer than 10 seconds, an early exit, a `test_*.gd` file without `test_*` methods, no tests found.
 - Not detected: runtime errors in `_ready()` of autoload scripts, because they run before the tests; an infinite loop without `await` (the process hangs); leaks that Godot reports on exit; warnings.

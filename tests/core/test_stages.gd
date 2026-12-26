@@ -11,7 +11,7 @@ const MAX_ARMORED: int = 8
 
 func test_stages_are_numbered_without_gaps() -> void:
 	var names: PackedStringArray = _names()
-	check(names.size() >= 10, "ten stages, found %d" % names.size())
+	check(names.size() >= 20, "twenty stages, found %d" % names.size())
 	for index: int in names.size():
 		check_eq(names[index], "stage_%02d.tres" % (index + 1), "name of file %d" % (index + 1))
 

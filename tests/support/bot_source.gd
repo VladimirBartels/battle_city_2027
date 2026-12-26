@@ -75,7 +75,8 @@ func _measure(goal: Vector2i) -> void:
 		next += 1
 		for direction: Vector2i in Direction.VECTORS:
 			var other: Vector2i = place + direction
-			if _is_open(other) and _steps_from(other) == FAR:
+			# In this order: most half tiles are met several times, and `_is_open` is the slow part.
+			if _steps_from(other) == FAR and _is_open(other):
 				_steps[other.y * Stage.SIZE + other.x] = _steps_from(place) + 1
 				queue.append(other)
 
