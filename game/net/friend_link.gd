@@ -33,5 +33,10 @@ var code: String = ""
 @abstract func send(message: PackedByteArray) -> void
 
 
+## For developers: how the connection ended.
+func report() -> String:
+	return Problem.keys()[problem]
+
+
 ## What was sent before still arrives.
 @abstract func close() -> void

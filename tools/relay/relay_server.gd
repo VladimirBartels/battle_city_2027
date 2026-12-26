@@ -28,6 +28,9 @@ class Peer:
 	## null until it is known what the peer wants, and after the game.
 	var room: Room = null
 	var is_known: bool = false
+	## Messages it may still send at once, -1 before the first one, and when that was calculated.
+	var allowance: float = -1.0
+	var allowance_msec: int = 0
 	## By then the peer has to be known, or gone after the end.
 	var until_msec: int = Time.get_ticks_msec() + HANDSHAKE_MSEC
 
@@ -49,6 +52,10 @@ class Letter:
 ## To try out a slow connection: every message is held for so long, and for up to `jitter_msec` more.
 var delay_msec: int = 0
 var jitter_msec: int = 0
+## The limits of the relay on the internet: messages per second and at once from one connection, see
+## `server/relay/src/limits.js`. 0: without limits, for runs that are faster than real time.
+var messages_per_second: int = 0
+var message_burst: int = 0
 ## Gives the time for this delay. Tests have a clock of their own.
 var clock: Callable = Time.get_ticks_msec
 ## What the peers have sent, for measurements. Connecting and texts of the relay are not in it.
@@ -118,7 +125,7 @@ func _poll_peer(peer: Peer) -> void:
 		var bytes: PackedByteArray = peer.socket.get_packet()
 		if peer.room == null:
 			continue
-		if peer.socket.was_string_packet() or bytes.size() > MAX_MESSAGE or peer.room.peers.size() < 2:
+		if peer.socket.was_string_packet() or bytes.size() > MAX_MESSAGE or peer.room.peers.size() < 2 or not _may_send(peer):
 			_leave(peer, CLOSE_NOT_ALLOWED)
 		else:
 			_pass_on(peer, bytes)
@@ -160,6 +167,21 @@ func _welcome(peer: Peer) -> void:
 		peer.room.peers.append(peer)
 		for member: Peer in peer.room.peers:
 			member.socket.send_text("ready")
+
+
+func _may_send(peer: Peer) -> bool:
+	if messages_per_second == 0:
+		return true
+	var now: int = clock.call()
+	if peer.allowance < 0.0:
+		peer.allowance = message_burst
+	else:
+		peer.allowance = minf(message_burst, peer.allowance + (now - peer.allowance_msec) * messages_per_second / 1000.0)
+	peer.allowance_msec = now
+	if peer.allowance < 1.0:
+		return false
+	peer.allowance -= 1.0
+	return true
 
 
 func _refuse(peer: Peer, why: String) -> void:

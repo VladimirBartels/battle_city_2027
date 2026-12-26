@@ -436,6 +436,35 @@ func test_few_and_small_messages() -> void:
 	check((links[0] as MemoryLink).sent.size() - before <= 5, "hardly any in a pause")
 
 
+## The relay on the internet allows 30 messages a second and 120 at once. The game stays far below, whatever happens.
+func test_never_near_the_limit_of_the_relay() -> void:
+	for network: Array in [[0, 0], [50, 30], [200, 40]]:
+		_connect_two(network[0], network[1])
+		for copy: BattleCopy in copies:
+			copy.balance.enemy_limit = 0
+			copy.balance.enemy_limit_per_ally = 0
+			copy.human = FixedSource.new()
+		var counts: Array[PackedInt32Array] = [[], []]
+		for tick: int in 6000:
+			# Long and short breaks of the connection, pauses, and both choose at once.
+			if tick % 700 == 600:
+				line.held_until_msec = line.now_msec + tick / 2
+			if tick % 40 == 0:
+				copies[tick / 40 % 2].game.ask_pause()
+			for copy: BattleCopy in copies:
+				if copy.state == BattleCopy.State.PAUSE:
+					copy.game.choose(CONTINUE)
+			_run(1)
+			for index: int in 2:
+				counts[index].append((links[index] as MemoryLink).sent.size())
+		_check_same("at %s" % [network])
+		for index: int in 2:
+			var most: int = 0
+			for tick: int in range(60, 6000):
+				most = maxi(most, counts[index][tick] - counts[index][tick - 60])
+			check(most <= 30, "%d messages in a second at %s" % [most, network])
+
+
 ## Another direction every few ticks, and single shots.
 class Fidget:
 	extends CommandSource

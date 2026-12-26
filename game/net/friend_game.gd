@@ -166,6 +166,13 @@ func leave() -> void:
 		_break_off(Ending.LEFT)
 
 
+## For developers: how the game ended. Nothing in it tells who played.
+func report() -> String:
+	return "%s in round %d after %d ticks of it, delay %d; link: %s" % [
+		Ending.keys()[ending], _round, _tick, delay, _link.report(),
+	]
+
+
 func next_battle_seed() -> int:
 	return _seeds.randi()
 

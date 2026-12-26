@@ -1,6 +1,6 @@
 extends SceneTree
 ## Runs the local relay: tools/relay.sh. Options after `--`: --port=<number> (default 8765), --delay=<ms> and
-## --jitter=<ms> to try out a slow connection, --stats to print how much was sent every 10 seconds.
+## --jitter=<ms> to try out a slow connection, --limit for the limit of messages of the relay on the internet, --stats to print how much was sent every 10 seconds.
 
 const RelayServer: GDScript = preload("res://tools/relay/relay_server.gd")
 const STATS_MSEC: int = 10000
@@ -19,6 +19,9 @@ func _initialize() -> void:
 			_relay.delay_msec = argument.trim_prefix("--delay=").to_int()
 		elif argument.begins_with("--jitter="):
 			_relay.jitter_msec = argument.trim_prefix("--jitter=").to_int()
+		elif argument == "--limit":
+			_relay.messages_per_second = 30
+			_relay.message_burst = 120
 		elif argument == "--stats":
 			_prints_stats = true
 		else:

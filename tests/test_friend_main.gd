@@ -198,7 +198,10 @@ func test_note_on_a_slow_connection() -> void:
 			check_eq(notice.visible, delay_msec > 0, "note at %d ms" % delay_msec)
 			if delay_msec > 0:
 				var text: String = (notice.get_node("Plate/Text") as Label).text
-				check(text.begins_with("Slow connection: tanks react 0.2"), text)
+				# The connection is real, so the measured delay is not the same every time.
+				var delay: int = (mains[index].get("_friend") as FriendGame).delay
+				check(delay >= FriendGame.SLOW_DELAY, "%d ticks" % delay)
+				check_eq(text, "Slow connection: tanks react %.1f s late" % (delay / 60.0), "text")
 		check_eq((mains[0].get("_friend") as FriendGame).delay, (mains[1].get("_friend") as FriendGame).delay, "the same delay")
 		await _close()
 

@@ -140,6 +140,35 @@ func test_relay_refuses_what_is_not_allowed() -> void:
 	await _stop()
 
 
+## The same limits as on the internet, when they are switched on. Whoever sends too much sees why.
+func test_limit_of_messages() -> void:
+	_start()
+	var now: Array[int] = [0]
+	relay.clock = func() -> int: return now[0]
+	relay.messages_per_second = 30
+	relay.message_burst = 120
+	var creator: RelayLink = await _create()
+	var friend: RelayLink = _link(creator.code)
+	await _until(func() -> bool: return friend.state == FriendLink.State.READY and creator.state == FriendLink.State.READY)
+	# 25 a second for a minute: more than the game sends.
+	var received: int = 0
+	for second: int in 60:
+		for count: int in 25:
+			creator.send([1])
+		now[0] += 1000
+		await _wait(2)
+		received += friend.receive().size()
+	await _wait(20)
+	received += friend.receive().size()
+	check_eq([received, creator.state], [1500, FriendLink.State.READY], "allowed")
+	for count: int in 121:
+		creator.send([1])
+	await _until(func() -> bool: return creator.state == FriendLink.State.CLOSED and friend.state == FriendLink.State.CLOSED)
+	check_eq([creator.problem, friend.problem], [FriendLink.Problem.LOST, FriendLink.Problem.FRIEND_GONE], "too many at once")
+	check(creator.report().contains("close code 1008"), "the reason: " + creator.report())
+	await _stop()
+
+
 func test_only_this_computer() -> void:
 	check_eq(RelayServer.ADDRESS, "127.0.0.1", "address")
 	# On the internet only with encryption.

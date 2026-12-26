@@ -74,6 +74,13 @@ func send(message: PackedByteArray) -> void:
 		_socket.send(message)
 
 
+## Close codes: 1000 a normal end, 1008 the relay does not allow what we sent, -1 a connection that broke.
+func report() -> String:
+	return "%s, close code %d, reason '%s', %d ms after connecting" % [
+		super(), _socket.get_close_code(), _socket.get_close_reason(), Time.get_ticks_msec() - _started_msec,
+	]
+
+
 func close() -> void:
 	if state != State.CLOSED:
 		_end(Problem.NONE)

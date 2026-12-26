@@ -58,6 +58,11 @@ func open() -> void:
 
 ## `game` is over.
 func show_ending(game: FriendGame) -> void:
+	_log_ending(game)
+	_open_message(game)
+
+
+func _open_message(game: FriendGame) -> void:
 	_show_only(_message)
 	_message.open(message(game))
 
@@ -104,10 +109,17 @@ func _physics_process(_delta: float) -> void:
 		FriendGame.Step.ENDED:
 			var ended: FriendGame = _game
 			_game = null
+			_log_ending(ended)
 			if _join.visible and ended.ending != FriendGame.Ending.OTHER_VERSION:
 				_join.show_problem(message(ended))
 			else:
-				show_ending(ended)
+				_open_message(ended)
+
+
+# The player sees only the message. With `-- --network-log` on the command line the real reason is printed.
+func _log_ending(game: FriendGame) -> void:
+	if OS.get_cmdline_user_args().has("--network-log"):
+		print("Game with a friend: ", game.report())
 
 
 func _create() -> void:

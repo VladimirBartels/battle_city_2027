@@ -23,7 +23,7 @@ trap finish EXIT
 trap 'exit 130' INT TERM
 
 "$tools/godot.sh" --headless --path "$root" --import >/dev/null 2>&1
-"$tools/relay.sh" "--port=$port" "$@" >"$log" 2>&1 &
+"$tools/relay.sh" "--port=$port" --limit "$@" >"$log" 2>&1 &
 relay=$!
 tries=0
 until grep -q "Relay on" "$log"; do

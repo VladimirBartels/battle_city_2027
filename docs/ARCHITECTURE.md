@@ -53,6 +53,7 @@ game/
   assets/    models, materials, vfx, environment, ui, audio, themes
 tests/       automated tests
 tools/       scripts to run, test and build; relay: the local relay; art, audio: asset generators
+server/      the relay on the internet, not part of the app
 build/       built apps, not in Git
 docs/
 ```
@@ -157,9 +158,13 @@ Texts come only from the relay:
 - After `gone` and `refused` the copy closes the connection, not the relay: a `WebSocketPeer` that gets the end together with a message drops the message. For the same reason a copy that leaves stays connected for a second after its last message, or until `gone`.
 - The copies use the ping of the WebSocket protocol to notice a dead connection.
 
-A relay on the internet has to limit how often codes can be tried, see `refused busy`. The local one says it when more than 32 connections are open.
+The relay on the internet is a Cloudflare Worker in `server/relay/`. Its README describes the deployment, the limits and what it knows about the players. It answers unknown paths with 404 and limits attempts, messages and the length of a game. Cloudflare deploys it from `main` by itself. The local relay says `refused busy` when more than 32 connections are open, and with `--limit` it allows as many messages as the one on the internet: 30 a second and 120 at once. A game sends about 20 a second, in every battle and on every connection: whoever waits for the other sends nothing, and nothing is ever sent twice.
 
-The address is the project setting `battle_city/friend/relay_address`, one line in `project.godot`. The app and a normal start use it. At present it is the local relay; for the one on the internet it becomes `wss://battle2027-relay.vladimirbartels.workers.dev`. `-- --relay=<address>` on the command line and `relay_address` of the main scene replace it: `tools/two_players.sh`, `tools/test_two_copies.sh` and the tests name their relay themselves and never use the setting. With `wss://` the certificate is checked. Every copy sends the same header `User-Agent: Battle2027`, and no other data about itself.
+`tools/test_two_copies.sh --relay=<address> -- --wins=2 --rest=25` plays through a running relay at real speed. A run that is faster than real time breaks the limit, and the relay then closes with code 1008. With `-- --network-log` the game prints how a game with a friend ended, with this code; the player sees only the message.
+
+`tools/check_relay.sh <address>` checks a running relay, `server/relay/test.sh` tests the Worker without Cloudflare.
+
+The address is the project setting `battle_city/friend/relay_address`, one line in `project.godot`. The app and a normal start use it. It is the relay on the internet, `wss://battle2027-relay.vladimirbartels.workers.dev`. `-- --relay=<address>` on the command line and `relay_address` of the main scene replace it: `tools/two_players.sh`, `tools/test_two_copies.sh` and the tests name their relay themselves and never use the setting. With `wss://` the certificate is checked. Every copy sends the same header `User-Agent: Battle2027`, and no other data about itself.
 
 The local relay is `tools/relay.sh`. It listens only on 127.0.0.1 and is not part of the app. `--delay` and `--jitter` imitate a slow connection, `--stats` counts the messages.
 
