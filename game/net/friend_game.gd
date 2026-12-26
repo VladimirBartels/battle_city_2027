@@ -64,6 +64,8 @@ var has_met: bool = false
 var sources: Array[GivenSource] = [GivenSource.new(), GivenSource.new()]
 ## Ticks from a key press to its effect, for both players alike and for the whole game. Known when the game is PLAYING.
 var delay: int = MIN_DELAY
+## Whether the player who sits here has asked for the last pause.
+var has_paused: bool = false
 ## Of the room, once it is known.
 var code: String:
 	get:
@@ -294,6 +296,7 @@ func advance(source: CommandSource) -> Turn:
 	var own: int = _own_commands[0]
 	var theirs: int = _their_commands[0]
 	if (own | theirs) & FriendMessage.PAUSE_BIT:
+		has_paused = own & FriendMessage.PAUSE_BIT != 0
 		return Turn.PAUSE
 	_own_commands.remove_at(0)
 	_their_commands.remove_at(0)

@@ -16,3 +16,4 @@ func _ready() -> void:
 func open(text: String) -> void:
 	_text.text = text
 	_show_with(_main_menu)
+	lock()

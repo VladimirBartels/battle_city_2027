@@ -50,7 +50,7 @@ func test_tank_name_is_remembered() -> void:
 		check_eq(settings.tank_name, TankName.clean(name), "cleaned: " + name)
 		settings = GameSettings.new(path)
 		check_eq([settings.tank_name, settings.sounds, settings.music], [TankName.clean(name), 4, 10], "loaded: " + name)
-	for line: String in ["name=", "name=\"\"", "name=\"99999999999999999999\"", "name=\"55296\"", "name=\"60 98 62\"", "name=\"65 -3\"", "name=\"" + "65 ".repeat(13) + "\""]:
+	for line: String in ["name=", "name=\"\"", "name=\"99999999999999999999\"", "name=\"55296\"", "name=\"65 -3\"", "name=\"" + "65 ".repeat(13) + "\""]:
 		_write(("[volume]\nsounds=3\n[tank]\n" + line).to_utf8_buffer())
 		var settings: GameSettings = GameSettings.new(path)
 		check_eq([settings.tank_name, settings.sounds], ["", 3], "damaged: " + line)

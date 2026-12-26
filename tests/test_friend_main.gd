@@ -63,9 +63,9 @@ func test_pause_outcome_and_leaving() -> void:
 	_tap(1, KEY_P)
 	await _until(func() -> bool: return _states() == [Main.State.PAUSE, Main.State.PAUSE])
 	check_eq([_windows(0), _windows(1)], [["PauseMenu"], ["PauseMenu"]], "the friend pauses for both")
-	_tap(0, KEY_ESCAPE)
+	_tap(1, KEY_ESCAPE)
 	await _until(func() -> bool: return _states() == [Main.State.BATTLE, Main.State.BATTLE])
-	check_eq(_states(), [Main.State.BATTLE, Main.State.BATTLE], "the creator goes on")
+	check_eq(_states(), [Main.State.BATTLE, Main.State.BATTLE], "and goes on")
 	await _win()
 	for index: int in 2:
 		check_eq(_windows(index), ["Outcome"], "outcome")
@@ -94,6 +94,97 @@ func test_pause_outcome_and_leaving() -> void:
 	# Afterwards the other games are as before.
 	_button(0, "OnePlayer").pressed.emit()
 	check_eq([mains[0].simulation.players.size(), _tags(0)], [1, [["", "0"]]], "one player")
+	await _close()
+
+
+## The friend pauses, leaves or is lost while we shoot and drive. Nothing of it may press a button.
+func test_windows_wait_for_whoever_is_still_playing() -> void:
+	await _open()
+	await _meet()
+	await _skip_opening()
+	for by_mouse: bool in [false, true]:
+		_tap(0, KEY_P)
+		await _until(func() -> bool: return mains[1].state == Main.State.PAUSE)
+		await _go_on_playing(1, by_mouse, 0.7)
+		check_eq(_states(), [Main.State.PAUSE, Main.State.PAUSE], "the pause of the friend lasts, mouse: %s" % by_mouse)
+		_tap(1, KEY_P)
+		_tap(1, KEY_ESCAPE)
+		await _wait(10)
+		check_eq(_states(), [Main.State.PAUSE, Main.State.PAUSE], "a pause of our own that came too late does not end it")
+		await _wait_seconds(0.5)
+		check_eq((screens[1].gui_get_focus_owner() as Node).name, &"Continue", "selected as at first")
+		if by_mouse:
+			await _click(1, "PauseMenu/Center/Plate/Items/Continue")
+		else:
+			_tap(1, KEY_SPACE)
+		await _until(func() -> bool: return _states() == [Main.State.BATTLE, Main.State.BATTLE])
+		check_eq(_states(), [Main.State.BATTLE, Main.State.BATTLE], "then the button works, mouse: %s" % by_mouse)
+		await _wait(10)
+	# Whoever has paused does not wait.
+	_tap(1, KEY_P)
+	await _until(func() -> bool: return mains[1].state == Main.State.PAUSE)
+	_tap(1, KEY_SPACE)
+	await _until(func() -> bool: return _states() == [Main.State.BATTLE, Main.State.BATTLE])
+	check_eq(_states(), [Main.State.BATTLE, Main.State.BATTLE], "at once after the own pause")
+	await _close()
+
+
+func test_message_is_not_shot_away() -> void:
+	for by_mouse: bool in [false, true]:
+		await _open()
+		await _meet()
+		await _skip_opening()
+		mains[0].call("_leave_game")
+		await _until(func() -> bool: return mains[1].state == Main.State.MENU)
+		await _go_on_playing(1, by_mouse, 0.7)
+		_tap(1, KEY_ESCAPE)
+		check_eq(_windows(1), ["MessageWindow"], "the message stays, mouse: %s" % by_mouse)
+		await _wait_seconds(0.5)
+		if by_mouse:
+			await _click(1, "FriendLobby/MessageWindow/Center/Plate/Items/MainMenu")
+		else:
+			_tap(1, KEY_SPACE)
+		check_eq(_windows(1), ["MainMenu"], "closed later, mouse: %s" % by_mouse)
+		await _go_on_playing(1, by_mouse, 0.7)
+		check_eq([_windows(1), mains[1].state], [["MainMenu"], Main.State.MENU], "no game begins by itself")
+		await _wait_seconds(0.5)
+		_tap(1, KEY_SPACE)
+		check_eq([mains[1].state, mains[1].simulation.players.size()], [Main.State.OPENING, 1], "then the menu works")
+		await _close()
+
+
+## The way out while waiting: opened by hand, but perhaps for a pause.
+func test_leave_window_is_not_shot_away() -> void:
+	await _open()
+	await _meet()
+	await _skip_opening()
+	tree.physics_frame.disconnect(relay.poll)
+	await _until(func() -> bool: return mains[0].get_node("WaitingSign").visible)
+	_tap(0, KEY_ESCAPE)
+	await _go_on_playing(0, false, 0.7)
+	check_eq([_windows(0), mains[0].state], [["LeaveWindow"], Main.State.BATTLE], "neither closed nor left")
+	await _wait_seconds(0.5)
+	check_eq((screens[0].gui_get_focus_owner() as Node).name, &"Stay", "selected as at first")
+	_tap(0, KEY_SPACE)
+	check_eq(_windows(0), [], "then it works")
+	tree.physics_frame.connect(relay.poll)
+	await _close()
+
+
+## Over a window the sign promises nothing: `Esc` belongs to the window, and that has a way out of its own.
+func test_sign_over_the_pause() -> void:
+	await _open()
+	await _meet()
+	await _skip_opening()
+	_tap(0, KEY_P)
+	await _until(func() -> bool: return _states() == [Main.State.PAUSE, Main.State.PAUSE])
+	tree.physics_frame.disconnect(relay.poll)
+	_tap(0, KEY_SPACE)
+	await _until(func() -> bool: return mains[0].get_node("WaitingSign").visible)
+	check_eq((mains[0].get_node("WaitingSign/Plate/Text") as Label).text, "Waiting for Борис…", "without Esc")
+	(mains[0].get_node("PauseMenu/Center/Plate/Items/MainMenu") as ConfirmButton).confirmed.emit()
+	check_eq(_windows(0), ["MainMenu"], "the button of the window leaves")
+	tree.physics_frame.connect(relay.poll)
 	await _close()
 
 
@@ -253,6 +344,36 @@ func test_typing_a_name() -> void:
 	check_eq(_windows(0), ["MainMenu"], "back")
 	check_eq(GameSettings.new(mains[0].settings_path).tank_name, "Mьé7 -wwwwww", "remembered")
 	await _close()
+
+
+## Shoots and turns ten times a second, or clicks where the first button of every window is.
+func _go_on_playing(index: int, by_mouse: bool, seconds: float) -> void:
+	for count: int in roundi(seconds * 10.0):
+		if by_mouse:
+			for path: String in ["PauseMenu/Center/Plate/Items/Continue", "FriendLobby/MessageWindow/Center/Plate/Items/MainMenu", "MainMenu/Center/Lines/Plate/Items/OnePlayer"]:
+				await _click(index, path)
+		else:
+			_tap(index, KEY_SPACE)
+			_tap(index, KEY_S)
+			_tap(index, KEY_ENTER)
+		await _wait_seconds(0.1)
+
+
+func _click(index: int, path: String) -> void:
+	var control: Control = mains[index].get_node(path)
+	if not control.is_visible_in_tree():
+		return
+	for pressed: bool in [true, false]:
+		var event: InputEventMouseButton = InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = control.get_global_rect().get_center()
+		event.pressed = pressed
+		screens[index].push_input(event)
+	await _wait(1)
+
+
+func _wait_seconds(seconds: float) -> void:
+	await tree.create_timer(seconds, true, false, true).timeout
 
 
 func tank_place(index: int) -> Vector2i:

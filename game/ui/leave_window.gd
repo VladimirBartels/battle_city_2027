@@ -16,5 +16,7 @@ func _ready() -> void:
 
 
 func open(friend_name: String) -> void:
-	_text.text = "Still waiting for %s. Leave the game?" % friend_name
+	_text.text = "Still waiting for %s. Leave the game?" % ShortName.fit(friend_name, _text)
 	_show_with(_stay)
+	# The player has opened it, but perhaps wanted a pause and still drives.
+	lock()

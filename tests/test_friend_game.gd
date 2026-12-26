@@ -270,6 +270,20 @@ func test_lost_connection_in_every_state() -> void:
 	_check_same("after the break")
 
 
+## Only one of the two stood still, and what the friend has said meanwhile is not there yet.
+func test_own_break_is_not_the_silence_of_the_friend() -> void:
+	_open_peaceful()
+	_run(50)
+	line.held_until_msec = line.now_msec + 300
+	for tick: int in 120:
+		time += 1
+		line.now_msec = roundi(time * TICK_MSEC)
+		copies[0].step(line.now_msec + FriendGame.SILENCE_MSEC * 2)
+		copies[1].step(line.now_msec)
+	check_eq(_endings(), [FriendGame.Ending.NONE, FriendGame.Ending.NONE], "nobody is lost")
+	_check_same("after the break of one")
+
+
 func test_silence_before_the_greeting() -> void:
 	_connect_two()
 	line.held_until_msec = 1 << 40

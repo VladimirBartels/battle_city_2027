@@ -95,7 +95,7 @@ func _ready() -> void:
 	_settings_window.back_chosen.connect(_open_main_menu)
 	_lobby.set_up(_settings, RulesFingerprint.of(balance, _stages), _find_relay())
 	_lobby.game_ready.connect(_join_friend)
-	_lobby.closed.connect(_open_main_menu)
+	_lobby.closed.connect(_on_lobby_closed)
 	_leave_window.leave_chosen.connect(_leave_game)
 	_hud.pause_chosen.connect(_ask_pause)
 	_pause_menu.continue_chosen.connect(_choose.bind(FriendGame.Choice.CONTINUE))
@@ -163,7 +163,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif PAUSE_KEYS.has(key):
 		if state == State.BATTLE:
 			_ask_pause()
-		elif state == State.PAUSE:
+		elif state == State.PAUSE and not _pause_menu.is_locked:
 			_choose(FriendGame.Choice.CONTINUE)
 		elif _settings_window.visible and key == KEY_ESCAPE:
 			_open_main_menu()
@@ -215,6 +215,13 @@ func _show_menu() -> void:
 func _open_main_menu() -> void:
 	_show_over_menu(_main_menu)
 	_main_menu.open()
+
+
+# Whoever was still shooting when the message came must not start the next game with it.
+func _on_lobby_closed(after_message: bool) -> void:
+	_open_main_menu()
+	if after_message:
+		_main_menu.lock()
 
 
 func _open_settings() -> void:
@@ -270,6 +277,8 @@ func _advance_friend() -> bool:
 		FriendGame.Turn.PAUSE:
 			_friend.begin_choice([FriendGame.Choice.CONTINUE, FriendGame.Choice.NEW_GAME], _commands.state_hash())
 			_pause()
+			if not _friend.has_paused:
+				_pause_menu.lock()
 	return false
 
 
@@ -278,7 +287,7 @@ func _show_waiting(is_waiting: bool) -> void:
 	if is_waiting == _waiting_sign.visible:
 		return
 	if is_waiting:
-		_waiting_sign.show_for(_friend.names[1 - _friend.player_index])
+		_waiting_sign.show_for(_friend.names[1 - _friend.player_index], state == State.BATTLE)
 	else:
 		_waiting_sign.hide()
 		_leave_window.hide()

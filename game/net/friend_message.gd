@@ -137,8 +137,6 @@ static func read(bytes: PackedByteArray) -> FriendMessage:
 				for place: int in range(HELLO_SIZE, size, 4):
 					codes.append(bytes.decode_u32(place))
 				message.tank_name = TankName.from_code_points(codes)
-				if message.tank_name.is_empty() and not codes.is_empty():
-					return null
 				message.fingerprint = bytes.slice(HELLO_START, HELLO_START + FINGERPRINT_SIZE)
 				message.game_seed = bytes.decode_s64(HELLO_START + FINGERPRINT_SIZE)
 		Type.COMMANDS, Type.CHECKED_COMMANDS:

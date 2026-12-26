@@ -169,6 +169,37 @@ func test_limit_of_messages() -> void:
 	await _stop()
 
 
+## The clock goes on while the relay is at work.
+func test_slow_connection_keeps_the_order() -> void:
+	_start()
+	var creator: RelayLink = await _create()
+	var friend: RelayLink = _link(creator.code)
+	await _until(func() -> bool: return friend.state == FriendLink.State.READY and creator.state == FriendLink.State.READY)
+	var now: Array[int] = [0]
+	relay.clock = func() -> int:
+		now[0] += 1
+		return now[0]
+	relay.delay_msec = 40
+	relay.jitter_msec = 30
+	var received: Array[int] = []
+	for round: int in 60:
+		for count: int in 5:
+			creator.send([round * 5 + count, (round * 5 + count) >> 8])
+		await _wait(1)
+		for bytes: PackedByteArray in friend.receive():
+			received.append(bytes.decode_u16(0))
+	for wait: int in 400:
+		await _wait(1)
+		for bytes: PackedByteArray in friend.receive():
+			received.append(bytes.decode_u16(0))
+		if received.size() == 300:
+			break
+	var expected: Array[int] = []
+	expected.assign(range(300))
+	check(received == expected, "all of them in their order, %d have arrived" % received.size())
+	await _stop()
+
+
 func test_only_this_computer() -> void:
 	check_eq(RelayServer.ADDRESS, "127.0.0.1", "address")
 	# On the internet only with encryption.

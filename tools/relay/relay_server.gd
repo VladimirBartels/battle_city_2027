@@ -203,10 +203,12 @@ func _pass_on(peer: Peer, bytes: PackedByteArray) -> void:
 	peer.room.waiting.append(letter)
 
 
+# One look at the clock for all of them: if it went on meanwhile, a later letter could overtake an earlier one.
 func _deliver(room: Room) -> void:
+	var now: int = clock.call()
 	var later: Array[Letter] = []
 	for letter: Letter in room.waiting:
-		if letter.due_msec <= (clock.call() as int):
+		if letter.due_msec <= now:
 			letter.to.socket.send(letter.bytes)
 		else:
 			later.append(letter)

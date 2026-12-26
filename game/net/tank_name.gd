@@ -4,8 +4,9 @@ extends RefCounted
 ## UTF-8 they can be checked one by one before they become a text.
 
 const MAX_LENGTH: int = 12
-## Letters of any alphabet with their marks, digits, space, hyphen.
-const ALLOWED: String = "[\\p{L}\\p{M}\\p{Nd} \\-]"
+## Letters of any alphabet with their marks, digits, space, hyphen. Without those that have no picture (`DI`), like the
+## fillers of Hangul: they are letters, but a name of them looks empty.
+const ALLOWED: String = "(?!\\p{DI})[\\p{L}\\p{M}\\p{Nd} \\-]"
 ## Marks pile up over a letter. More than these are not needed in any name.
 const MAX_MARKS: int = 2
 const MAX_CODE_POINT: int = 0x10ffff
@@ -32,7 +33,14 @@ static func filter(text: String) -> String:
 
 ## As it is used: also without spaces that nobody sees. Empty without a name.
 static func clean(text: String) -> String:
-	return filter(" ".join(filter(text).split(" ", false)))
+	var result: String = text
+	var before: String = ""
+	# Again until nothing changes: a mark that is left out can leave a space at the start, and then the next mark has no
+	# letter. Every round makes the text shorter.
+	while result != before:
+		before = result
+		result = " ".join(filter(result).split(" ", false))
+	return result
 
 
 static func or_default(name: String, player_index: int) -> String:
@@ -46,7 +54,8 @@ static func to_code_points(name: String) -> PackedInt64Array:
 	return result
 
 
-## Empty for anything that is not a clean name.
+## A clean name in any case, empty if nothing of it is left or if these are no code points. An older version of the game
+## may allow more, so what is not allowed here is left out and not taken for an attack.
 static func from_code_points(codes: PackedInt64Array) -> String:
 	if codes.size() > MAX_LENGTH:
 		return ""
@@ -55,4 +64,4 @@ static func from_code_points(codes: PackedInt64Array) -> String:
 		if code <= 0 or code > MAX_CODE_POINT or (code >= SURROGATES.x and code <= SURROGATES.y):
 			return ""
 		result += char(code)
-	return result if clean(result) == result else ""
+	return clean(result)

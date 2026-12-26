@@ -33,7 +33,7 @@ func open(simulation: Simulation, stage_number: int, has_next_stage: bool, names
 	var is_won: bool = simulation.state == Simulation.State.WON
 	var is_complete: bool = is_won and not has_next_stage
 	_stage.text = "Stage %d" % stage_number
-	_score.text = _scores(simulation.players, is_complete, names)
+	_score.text = _scores(simulation.players, is_complete, names.map(ShortName.fit.bind(_score)))
 	if is_won:
 		_title.text = "Campaign complete" if is_complete else "Victory"
 		_reason.text = "All enemies destroyed"
@@ -49,7 +49,7 @@ func open(simulation: Simulation, stage_number: int, has_next_stage: bool, names
 
 
 # A single player needs no name. `is_complete`: also what all of them have together.
-static func _scores(players: Array[Player], is_complete: bool, names: Array[String]) -> String:
+static func _scores(players: Array[Player], is_complete: bool, names: Array) -> String:
 	if players.size() == 1:
 		return "%s: %d" % ["Total score" if is_complete else "Score", players[0].score]
 	var lines: PackedStringArray = []
@@ -64,8 +64,4 @@ static func _scores(players: Array[Player], is_complete: bool, names: Array[Stri
 
 func _set_enabled(is_enabled: bool) -> void:
 	for button: Button in [_next_stage, _play_again, _main_menu]:
-		button.disabled = not is_enabled
-		if is_enabled:
-			# A disabled button still remembers a press, and its release would count now. Disabling it anew forgets that.
-			button.disabled = true
-			button.disabled = false
+		enable(button, is_enabled)

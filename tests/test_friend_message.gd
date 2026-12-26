@@ -88,25 +88,64 @@ func test_random_bytes() -> void:
 	check(true, "no error")
 
 
+## What is not allowed is left out. An older copy of the game allows more, and it must still be able to play with us.
 func test_names_from_outside() -> void:
-	for codes: Array in [
-		[60, 98, 62], [0], [10], [0xd800], [0x110000], [0xffffffff], [0x202e, 65], [0x200b], [0x1f600], [32, 65], [65, 32], [65, 32, 32, 66],
-		[65, 0x301, 0x301, 0x301], [0x301],
+	for case: Array in [
+		[[60, 98, 62], "b"], [[0], ""], [[10], ""], [[65, 0xd800], ""], [[0x110000], ""], [[0xffffffff], ""], [[0x202e, 65], "A"],
+		[[0x200b], ""], [[0x1f600], ""], [[32, 65], "A"], [[65, 32, 32, 66], "A B"], [[65, 0x301, 0x301, 0x301], "A\u0301\u0301"],
+		[[0x301], ""], [[0x3164, 0x3164], ""], [[65, 0x115f], "A"],
 	]:
 		var bytes: PackedByteArray = FriendMessage.hello(RULES, 1, "")
-		for code: int in codes:
+		for code: int in case[0]:
 			bytes.resize(bytes.size() + 4)
 			bytes.encode_u32(bytes.size() - 4, code)
-		check(FriendMessage.read(bytes) == null, "rejected: %s" % [codes])
+		var message: FriendMessage = FriendMessage.read(bytes)
+		check(message != null and message.tank_name == case[1], "%s is read as '%s'" % [case[0], message.tank_name if message != null else "nothing"])
 	check(FriendMessage.read(FriendMessage.hello(RULES, 1, "A".repeat(12))) != null, "12 letters")
 	check(FriendMessage.read(FriendMessage.hello(RULES, 1, "A".repeat(13))) == null, "13 letters")
+
+
+## The first copies given to friends end the game when a name is not clean by their rule: no name of ours may break it.
+func test_names_are_good_for_the_first_version() -> void:
+	var generator: RandomNumberGenerator = RandomNumberGenerator.new()
+	generator.seed = 8
+	var symbols: PackedInt32Array = [32, 32, 45, 65, 0x416, 0x301, 0x301, 0x3164, 0x115f, 0x1160, 0xffa0, 0x34f, 0xfe0f, 0x12219, 0x939, 0x93f, 60, 0x1f600]
+	for count: int in 20000:
+		var text: String = ""
+		for index: int in generator.randi_range(0, 20):
+			text += char(symbols[generator.randi_range(0, symbols.size() - 1)])
+		var cleaned: String = TankName.clean(text)
+		if TankName.clean(cleaned) != cleaned or _first_clean(cleaned) != cleaned or cleaned.length() > 12:
+			check(false, "not clean: %s" % [TankName.to_code_points(cleaned)])
+			return
+
+
+# As it was in version 0.1.0.
+static func _first_clean(text: String) -> String:
+	return _first_filter(" ".join(_first_filter(text).split(" ", false)))
+
+
+static func _first_filter(text: String) -> String:
+	var allowed: RegEx = RegEx.create_from_string("[\\p{L}\\p{M}\\p{Nd} \\-]")
+	var mark: RegEx = RegEx.create_from_string("\\p{M}")
+	var result: String = ""
+	var marks: int = 2
+	for symbol: String in text:
+		if result.length() == 12:
+			break
+		if allowed.search(symbol) == null:
+			continue
+		marks = marks + 1 if mark.search(symbol) != null else 0
+		if marks <= 2:
+			result += symbol
+	return result
 
 
 func test_clean_names() -> void:
 	for pair: Array in [
 		["Anna", "Anna"], ["  Anna   B  ", "Anna B"], ["Борис-2", "Борис-2"], ["日本語", "日本語"], ["عمر", "عمر"], ["हिन्दी", "हिन्दी"],
 		["[b]x[/b]", "bxb"], ["a\nb\tc", "abc"], ["😀 Tom", "Tom"], ["é", "é"], ["", ""], ["   ", ""], ["%s\"\\", "s"],
-		["abcdefghijklmnop", "abcdefghijkl"], ["abcdefghijk lm", "abcdefghijk"],
+		["\u3164\u115f\u1160\uffa0", ""], ["A\u034f\ufe0fB", "AB"], [" \u0301 \u0301 \u0301", ""], ["\u0301 A", "A"], ["abcdefghijklmnop", "abcdefghijkl"], ["abcdefghijk lm", "abcdefghijk"],
 	]:
 		var cleaned: String = TankName.clean(pair[0])
 		check_eq(cleaned, pair[1], "'%s'" % pair[0])

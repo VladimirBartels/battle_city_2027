@@ -4,8 +4,8 @@ extends Control
 
 ## Both are there and have the same rules. From now on somebody else polls the game.
 signal game_ready(game: FriendGame)
-## Back to the main menu.
-signal closed
+## Back to the main menu. `after_message`: the player has just closed a message that came in the middle of a battle.
+signal closed(after_message: bool)
 
 const MESSAGES: Dictionary[FriendGame.Ending, String] = {
 	FriendGame.Ending.LEFT: "%s has left the game.",
@@ -75,7 +75,7 @@ func go_back() -> void:
 		return
 	if _menu.visible:
 		_settings.tank_name = _menu.tank_name
-	closed.emit()
+	closed.emit(_message.visible)
 
 
 static func message(game: FriendGame) -> String:
@@ -90,7 +90,9 @@ func _input(event: InputEvent) -> void:
 	var key_event: InputEventKey = event as InputEventKey
 	if visible and key_event != null and key_event.physical_keycode == KEY_ESCAPE and key_event.pressed and not key_event.echo:
 		get_viewport().set_input_as_handled()
-		go_back()
+		# `Esc` was a pause a moment ago, and the message has not been read yet.
+		if not _message.is_locked:
+			go_back()
 
 
 func _physics_process(_delta: float) -> void:

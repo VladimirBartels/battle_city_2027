@@ -9,13 +9,20 @@ tools/godot.sh --path .
 ```
 When you open the project for the first time, run `tools/test.sh` first: it imports the assets and runs the tests.
 
+### Playing with a friend over the internet
+Both need the same version of the game and an internet connection, but no account.
+
+1. Both choose "With a friend" in the menu and give their tank a name.
+2. One chooses "Create game" and sends the code of 4 characters to the other one, for example in a chat.
+3. The other one chooses "Join game" and types in the code. The game starts by itself.
+
+The code is good for one game. Commands and tank names go through a small server; nothing about the players is stored there. On a slow connection the tanks of both react a little later, up to 0.3 seconds.
+
 ### Trying a game with a friend on one Mac
 ```bash
 tools/two_players.sh
 ```
-This starts a small relay on this Mac and two copies of the game side by side. The right one is silent. In the left window choose "With a friend" and "Create game", in the right one "With a friend" and "Join game" and type in the code. Keys go to the window that has the focus, so click into the other one to drive the other tank. When both windows are closed, the relay stops as well. `tools/two_players.sh --delay=100 --jitter=20` imitates a slow connection, in milliseconds one way.
-
-A game over the internet does not work yet: the relay listens only on this Mac.
+This starts a small relay on this Mac and two copies of the game side by side. The right one is silent. In the left window choose "With a friend" and "Create game", in the right one "With a friend" and "Join game" and type in the code. Keys go to the window that has the focus, so click into the other one to drive the other tank. When both windows are closed, the relay stops as well. `tools/two_players.sh --delay=100 --jitter=20` imitates a slow connection, in milliseconds one way. Nothing of it leaves this Mac.
 
 ### Building the macOS app
 You also need the macOS export templates of the same Godot version (in the editor: Editor > Manage Export Templates). Then:
@@ -54,7 +61,7 @@ An enemy that happens to drive over a bonus takes it away from you, with a falli
 
 "With computer" in the menu gives you a partner that the computer drives. It has its own lives, stars and score. Your bullets do not harm each other, but a hit stops the other tank for a second. Grenade, clock and shovel help both, the other bonuses only the one who takes them. If one of you runs out of lives, the other goes on alone, and whoever is out comes back in the next stage with 1 life.
 
-"With a friend" lets another human drive the second tank, with the same rules. Either of you can pause and continue, and what one chooses in a window counts for both. Give your tank a name of up to 12 characters, so that you see who is who.
+"With a friend" lets another human drive the second tank, with the same rules. Either of you can pause and continue, and what one chooses in a window counts for both. Give your tank a name of up to 12 characters, so that you see who is who. Letters of any alphabet are allowed, but Chinese characters may appear as boxes.
 
 Score: 100, 200, 300 and 400 points for the enemies in the order of the list above, 500 for every bonus, and an extra life for every 20,000. The score starts from zero in every game.
 
