@@ -158,6 +158,41 @@ func test_victory_after_all_enemies() -> void:
 	check_eq(events_of(GameEvent.Type.GAME_OVER).size(), 0, "no defeat event")
 
 
+func test_battle_goes_on_after_the_last_enemy() -> void:
+	balance.victory_delay = 30
+	for what: String in ["nothing", "base", "player"]:
+		aim_at(_open_last_enemy())
+		simulation.players[0].lives = 1
+		wait(1)
+		check_eq([simulation.enemies_left(), simulation.state], [0, Simulation.State.PLAYING], "destroyed")
+		var before: Vector2i = simulation.players[0].tank.position
+		drive(Direction.UP, 28)
+		check(simulation.players[0].tank.position != before, "the player still drives")
+		if what == "nothing":
+			wait(1)
+			check_eq(simulation.state, Simulation.State.PLAYING, "just before the end")
+		elif what == "base":
+			_aim_at_base()
+		else:
+			aim_at(simulation.players[0].tank)
+		wait(1)
+		check_eq(simulation.state, Simulation.State.WON if what == "nothing" else Simulation.State.GAME_OVER, what)
+
+
+func test_base_with_lives_left() -> void:
+	balance.base_lives = 2
+	for lives: int in [2, 1]:
+		_open_last_enemy()
+		simulation.players[0].lives = lives
+		_aim_at_base()
+		aim_at(simulation.players[0].tank)
+		wait(1)
+		check_eq(simulation.base_lives, 1, "a life less")
+		var is_over: bool = lives == 1
+		check_eq(simulation.state, Simulation.State.GAME_OVER if is_over else Simulation.State.BASE_LOST, "player with %d" % lives)
+		check_eq(events_of(GameEvent.Type.STAGE_LOST).size(), 0 if is_over else 1, "event")
+
+
 func test_nothing_changes_after_outcome() -> void:
 	for victory: bool in [true, false]:
 		var enemy: Tank = _open_last_enemy()

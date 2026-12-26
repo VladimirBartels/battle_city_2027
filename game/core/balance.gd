@@ -10,8 +10,12 @@ extends Resource
 @export_group("Lives and score")
 ## The tank in play counts as one of them.
 @export var start_lives: int
+## Lives of the base for the whole game, including the one on the field.
+@export var base_lives: int
 ## From the loss of a tank to the next one.
 @export var respawn_delay: int
+## From the loss of the last tank until its player may take a life of a partner.
+@export var take_life_delay: int
 ## How long a new player tank cannot be harmed.
 @export var protection_time: int
 ## How long a tank stands still after the bullet of an ally.
@@ -31,6 +35,8 @@ extends Resource
 @export var enemy_limit_per_ally: int
 ## Shortest time between two arrivals.
 @export var enemy_interval: int
+## How long the battle goes on after the last enemy is destroyed.
+@export var victory_delay: int
 @export var enemy_behavior: EnemyBehavior
 
 @export_group("Bonuses")

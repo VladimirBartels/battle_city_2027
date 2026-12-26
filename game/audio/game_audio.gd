@@ -171,7 +171,7 @@ func _play_events() -> void:
 				_play_music(sounds.stage_start)
 			GameEvent.Type.STAGE_WON:
 				_delay(VICTORY_DELAY, _play_music.bind(_victory))
-			GameEvent.Type.GAME_OVER:
+			GameEvent.Type.GAME_OVER, GameEvent.Type.STAGE_LOST:
 				_delay(DEFEAT_DELAY, _play_music.bind(sounds.defeat))
 			GameEvent.Type.TANK_SPAWNED:
 				if is_enemy:

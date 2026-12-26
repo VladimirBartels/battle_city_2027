@@ -71,6 +71,7 @@ func test_defeat_starts_from_the_beginning() -> void:
 		await _choose("NextStage")
 		_skip_opening()
 		if by_base:
+			main.simulation.base_lives = 1
 			main.simulation.field.base_alive = false
 		else:
 			main.simulation.players[0].lives = 0
@@ -85,6 +86,34 @@ func test_defeat_starts_from_the_beginning() -> void:
 		check_eq(_carried(), [3, 0, 0], "from the beginning, by the base: %s" % by_base)
 		check_eq([_scores(), _board()], [["0"], ["3", 0]], "shown as well")
 		_skip_opening()
+	await _close()
+
+
+func test_base_with_lives_left() -> void:
+	await _open_campaign([PLAIN, ICE])
+	await _win_with(4, 19000, 2)
+	await _choose("NextStage")
+	_skip_opening()
+	for left: int in [2, 1]:
+		check_eq([_carried(), main.simulation.base_lives, _flags()], [[4, 19000, 2], left + 1, left + 1], "at the start")
+		var player: Player = main.simulation.players[0]
+		player.score = 25000
+		player.lives = left
+		player.tank.stars = 3
+		main.simulation.field.base_alive = false
+		await _wait_for_input()
+		check_eq(_flags(), left, "a flag less")
+		check_eq(_texts(), ["Base destroyed", "Stage 2", "Lives of the base left: %d" % left, "Play stage again", "Main menu"], "window")
+		await _tap(KEY_R)
+		check_eq(main.state, Main.State.OUTCOME, "no new game by a key")
+		await _choose("StageAgain")
+		_check_opening(2)
+		_skip_opening()
+	main.simulation.field.base_alive = false
+	await _wait_for_input()
+	check_eq([_texts()[0], _flags()], ["Defeat", 0], "the last life")
+	await _choose("PlayAgain")
+	check_eq([main.simulation.base_lives, _flags()], [3, 3], "a new game")
 	await _close()
 
 
@@ -279,6 +308,7 @@ func test_question_after_a_victory() -> void:
 	_check_opening(1)
 	check_eq(_carried(), [3, 0, 0], "Play starts a new game")
 	_skip_opening()
+	main.simulation.base_lives = 1
 	main.simulation.field.base_alive = false
 	await _wait_for_input()
 	await _choose("MainMenu")
@@ -374,6 +404,7 @@ func _open_campaign(paths: Array[String]) -> void:
 	main.campaign = Campaign.new()
 	main.campaign.stage_paths = paths
 	main.balance = main.balance.duplicate()
+	main.balance.victory_delay = 0
 	main.balance.enemy_limit = 0
 	tree.root.add_child(main)
 	(main.get_node("MainMenu/Center/Lines/Plate/Items/OnePlayer") as Button).pressed.emit()
@@ -423,6 +454,12 @@ func _texts() -> Array:
 func _carried() -> Array:
 	var progress: PlayerProgress = main.simulation.progress()[0]
 	return [progress.lives, progress.score, progress.stars]
+
+
+## Lives of the base on its board.
+func _flags() -> int:
+	var board: Node = ((main.get_node("View") as GameView).get("_base_board") as BaseBoard).get_child(0)
+	return range(1, 4).filter(func(flag: int) -> bool: return (board.get_node("Flag%d" % flag) as Node3D).visible).size()
 
 
 ## Lives and number of stars on the board of the player.

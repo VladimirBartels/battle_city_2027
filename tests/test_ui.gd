@@ -85,6 +85,31 @@ func test_outcome_says_why() -> void:
 
 
 ## Letters several times as wide as ours. Nothing may get wider than the window with our widest letters.
+func test_number_of_the_stage() -> void:
+	var hud: Hud = _open("res://game/ui/hud.tscn")
+	hud.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	hud.size = Vector2(1280, 960)
+	hud.names = ["W".repeat(TankName.MAX_LENGTH), "W".repeat(TankName.MAX_LENGTH)]
+	hud.stage_number = 20
+	start(Vector2i(0, 24) * HALF, Direction.UP, 0, 2)
+	for player: Player in simulation.players:
+		player.score = 888800
+	hud.refresh(simulation)
+	for frame: int in 2:
+		await tree.process_frame
+	var tag: Label = hud.get_node("Stage")
+	check_eq(tag.text, "Stage 20", "text")
+	check(hud.get_global_rect().encloses(tag.get_global_rect()), "inside")
+	check(not tag.get_global_rect().intersects((hud.get_node("Scores") as Control).get_global_rect()), "clear of the scores: %s, %s" % [tag.get_global_rect(), (hud.get_node("Scores") as Control).get_global_rect()])
+	hud.free()
+
+
+func test_version_in_the_main_menu() -> void:
+	var menu: MainMenu = _open("res://game/ui/main_menu.tscn")
+	check_eq(_text(menu, "Version"), "v%s" % ProjectSettings.get_setting("application/config/version"), "text")
+	menu.free()
+
+
 func test_very_wide_names() -> void:
 	var wide: String = char(0x12219).repeat(12)
 	for screen: Vector2 in [Vector2(1280, 800), Vector2(1280, 960)]:

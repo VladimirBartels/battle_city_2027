@@ -25,6 +25,7 @@ func _open(stage_paths: Array[String] = [PLAIN, PLAIN], peaceful: bool = true) -
 		main.campaign = Campaign.new()
 		main.campaign.stage_paths = stage_paths
 		main.balance = main.balance.duplicate()
+		main.balance.victory_delay = 0
 		if peaceful:
 			main.balance.enemy_limit = 0
 			main.balance.enemy_limit_per_ally = 0

@@ -23,6 +23,9 @@ func _open(
 	main.relay_address = "ws://127.0.0.1:1"
 	# The seed is new every time, so enemies would make these tests random.
 	main.balance = main.balance.duplicate()
+	# A fallen base is a defeat at once.
+	main.balance.base_lives = 1
+	main.balance.victory_delay = 0
 	if peaceful:
 		main.balance.enemy_limit = 0
 		main.balance.enemy_limit_per_ally = 0

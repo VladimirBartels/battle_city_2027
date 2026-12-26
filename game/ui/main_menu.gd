@@ -12,6 +12,7 @@ signal quit_chosen
 @onready var _with_friend: Button = $Center/Lines/Plate/Items/WithFriend
 @onready var _settings: Button = $Center/Lines/Plate/Items/Row/Settings
 @onready var _quit: Button = $Center/Lines/Plate/Items/Row/Quit
+@onready var _version: Label = $Version
 
 
 func _ready() -> void:
@@ -22,6 +23,7 @@ func _ready() -> void:
 	_settings.pressed.connect(settings_chosen.emit)
 	_quit.pressed.connect(quit_chosen.emit)
 	set_platform(OS.get_name())
+	_version.text = "v%s" % ProjectSettings.get_setting("application/config/version")
 
 
 ## An iOS app does not close itself. `platform` as in `OS.get_name()`.

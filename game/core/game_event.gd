@@ -4,9 +4,10 @@ extends RefCounted
 
 ## TANK_HIT: the tank was damaged and survived. For a player it means one star less, `stars` is what is left. A bullet that stops at a tank without harm gives only BULLET_HIT.
 ## TANK_STOPPED: the bullet of an ally stopped the tank for a while, together with a BULLET_HIT.
+## STAGE_LOST: the base is destroyed and has lives left. Without them it is GAME_OVER.
 enum Type {
 	STAGE_STARTED, TANK_SPAWNED, SHOT_FIRED, BULLET_HIT, TANK_HIT, TANK_DESTROYED, BASE_DESTROYED, STAGE_WON, GAME_OVER,
-	BONUS_SPAWNED, BONUS_TAKEN, LIFE_GAINED, TANK_STOPPED
+	BONUS_SPAWNED, BONUS_TAKEN, LIFE_GAINED, TANK_STOPPED, STAGE_LOST
 }
 ## What the bullet hit. If it hits several targets at once, the one lowest in this list is reported.
 enum Surface { NONE, BORDER, BRICK, STEEL, BASE, TANK, BULLET }

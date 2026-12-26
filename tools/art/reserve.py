@@ -1,11 +1,12 @@
-"""What lies on the table beside the field: the tray of the enemy reserve and the boards of the players.
+"""What lies on the table beside the field: the tray of the enemy reserve, the boards of the players and of the base.
 
 Both are wooden boards with recesses, lower than the stand. The game puts the tank models on their markers.
-The tray is in field coordinates. A player board starts at its own top left corner on the table (y = 0).
+The tray and the board of the base are in field coordinates. A player board starts at its own top left corner on the table (y = 0).
 """
 import math
 
-from mesh_kit import Mesh, _cross, _norm, mix, rgb, rot
+from mesh_kit import Mesh, _cross, _norm, circle, mix, rgb, rot
+from scenery import GOLD, NAVY, NAVY_DARK, _cloth
 
 WIDTH, LENGTH, HEIGHT = 1.25, 6.5, 0.32
 TABLE = -0.62
@@ -30,6 +31,12 @@ TANK_Z, TANK_LENGTH = 0.66, 1.24
 STARS_Z, STARS_LENGTH = 1.55, 0.54
 LIVES_Z, LIVES_LENGTH = 2.44, 1.24
 HEART_TOP, OUT_TOP = 0.045, 0.06
+
+# ---------- board of the base ----------
+# Under the boards of the players, with one place for every life.
+FLAGS, FLAG_PITCH, FLAG_DEPTH = 3, 0.74, 0.06
+FLAG_BOARD_Z, FLAG_BOARD_LENGTH = TRAY_Z + LENGTH + GAP, FLAGS * FLAG_PITCH + 0.08
+FLAG_LEAN = -50  # the flags lean back more than the one of the base, so that they fit into their places
 
 
 def _transform(x, y, z, scale=1.0):
@@ -204,3 +211,43 @@ def board_places():
     """Name and Transform3D of both player boards in field coordinates."""
     for index in range(2):
         yield "Board%d" % (index + 1), _transform(BOARD_X, TABLE, TRAY_Z + index * (BOARD_LENGTH + GAP))
+
+
+def _first_flag():
+    return FLAG_BOARD_Z + (FLAG_BOARD_LENGTH - FLAGS * FLAG_PITCH) / 2
+
+
+def flag_places():
+    """Name and Transform3D of the foot of every flag."""
+    for index in range(FLAGS):
+        yield "Flag%d" % (index + 1), _transform(BOARD_X + WIDTH / 2 - 0.38, TABLE + HEIGHT - FLAG_DEPTH, _first_flag() + (index + 0.82) * FLAG_PITCH)
+
+
+def _small_flag():
+    """The flag of the base with a shorter pole and a larger cloth."""
+    m, lean = Mesh(), rot(FLAG_LEAN)
+    m.disc(0.075, 0.04, (0, 0, 0), GOLD, sides=8, bevel=0.012)
+    m.disc(0.032, 0.62, (0, 0.01, 0), "#FFFFFF", sides=6, bevel=0, turn=lean)
+    m.prism(circle(0.06, 8), 0.6, 0.7, 0.03, GOLD, turn=lean)
+    up = 0.19
+    _cloth(m, 0.76, 0.4, (0.02, up * lean[1][1], up * lean[2][1]), NAVY, NAVY_DARK, columns=8, rows=2, turn=lean)
+    return m
+
+
+def base_board():
+    """The meshes of the flags start at the foot of the pole, so that a lost one can fall over."""
+    wood, floor = Mesh(), Mesh()
+    result = {"Wood": wood, "Floor": floor}
+    grain = lambda p: (p[2] / 4 + 0.37, (p[0] - p[1]) / 2 + 0.59)
+    top = TABLE + HEIGHT
+    middle = BOARD_X + WIDTH / 2
+    x0, x1 = middle - CELL_WIDTH / 2, middle + CELL_WIDTH / 2
+    first = _first_flag()
+    for index in range(FLAGS):
+        z0 = first + index * FLAG_PITCH
+        _recess(wood, floor, grain, (x0, x1, z0, z0 + FLAG_PITCH), (CELL_WIDTH - 0.1, FLAG_PITCH - 0.08), top, FLAG_DEPTH, HOLLOW, 0.13, 2)
+        result["Flag%d" % (index + 1)] = _small_flag()
+    rows = [first + index * FLAG_PITCH for index in range(1, FLAGS)]
+    _border(wood, grain, (BOARD_X, BOARD_X + WIDTH, FLAG_BOARD_Z, FLAG_BOARD_Z + FLAG_BOARD_LENGTH), (x0, x1, first, first + FLAGS * FLAG_PITCH),
+            ((), rows, (), rows), top, TABLE)
+    return result

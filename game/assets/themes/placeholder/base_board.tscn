@@ -1,0 +1,64 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="wood"]
+albedo_color = Color(0.604, 0.416, 0.259, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="dark"]
+albedo_color = Color(0.29, 0.18, 0.12, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="blue"]
+albedo_color = Color(0.184, 0.427, 0.71, 1)
+roughness = 0.6
+
+[sub_resource type="BoxMesh" id="plate"]
+material = SubResource("wood")
+size = Vector3(1.2, 0.2, 2.5)
+
+[sub_resource type="BoxMesh" id="pole"]
+material = SubResource("dark")
+size = Vector3(0.08, 0.1, 0.6)
+
+[sub_resource type="BoxMesh" id="cloth"]
+material = SubResource("blue")
+size = Vector3(0.6, 0.1, 0.4)
+
+[node name="BaseBoard" type="Node3D"]
+
+[node name="Plate" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, -0.52, 8.25)
+mesh = SubResource("plate")
+
+[node name="Flag1" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, -0.35, 7.45)
+
+[node name="Pole" type="MeshInstance3D" parent="Flag1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0, 0)
+mesh = SubResource("pole")
+
+[node name="Cloth" type="MeshInstance3D" parent="Flag1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.1)
+mesh = SubResource("cloth")
+
+[node name="Flag2" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, -0.35, 8.25)
+
+[node name="Pole" type="MeshInstance3D" parent="Flag2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0, 0)
+mesh = SubResource("pole")
+
+[node name="Cloth" type="MeshInstance3D" parent="Flag2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.1)
+mesh = SubResource("cloth")
+
+[node name="Flag3" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, -0.35, 9.05)
+
+[node name="Pole" type="MeshInstance3D" parent="Flag3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0, 0)
+mesh = SubResource("pole")
+
+[node name="Cloth" type="MeshInstance3D" parent="Flag3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.1)
+mesh = SubResource("cloth")

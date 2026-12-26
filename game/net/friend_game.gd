@@ -14,7 +14,7 @@ extends RefCounted
 enum Step { CONNECTING, WAITING, GREETING, MEASURING, PLAYING, ENDED }
 ## What the windows of a pause and of an outcome offer besides leaving. The later one in this list counts when both
 ## choose at the same time.
-enum Choice { NONE, CONTINUE, NEXT_STAGE, NEW_GAME }
+enum Choice { NONE, CONTINUE, NEXT_STAGE, STAGE_AGAIN, NEW_GAME }
 ## The first ones are told to the friend, so their numbers are part of the protocol.
 enum Ending { NONE, LEFT, LOST, DIFFERENT, BROKEN, NO_RELAY, UNKNOWN_CODE, FULL, BUSY, OTHER_VERSION }
 enum Turn { WAIT, TICK, PAUSE }

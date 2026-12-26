@@ -527,6 +527,7 @@ func _open_peaceful() -> void:
 	var balance: Balance = _shipped_balance()
 	balance.enemy_limit = 0
 	balance.enemy_limit_per_ally = 0
+	balance.victory_delay = 0
 	_open([load("res://tests/data/stage_plain.tres") as Stage], balance)
 	for copy: BattleCopy in copies:
 		copy.human = FixedSource.new()

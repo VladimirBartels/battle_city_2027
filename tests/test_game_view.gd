@@ -329,8 +329,8 @@ func test_points_are_shown_where_they_are_gained() -> void:
 	await _close()
 
 
-## Under the points, one line for every life, from the tank bonus as well. The life for the player who is out is seen, too.
-func test_text_of_a_life() -> void:
+## Under the points, one sign for every life, from the tank bonus as well. The life for the player who is out is seen, too.
+func test_sign_of_a_life() -> void:
 	for theme: String in [PLACEHOLDER, DIORAMA]:
 		start(Vector2i(0, 24) * HALF, Direction.UP)
 		var player: Player = simulation.players[0]
@@ -346,11 +346,15 @@ func test_text_of_a_life() -> void:
 		var at_player: Vector3 = GameView.to_world(player.tank.center(), GameView.POPUP_HEIGHT)
 		var line: Vector3 = Vector3(0, 0, GameView.POPUP_LINE)
 		check_eq(texts, [
-			["+200", at_enemy], ["+500", at_player], ["+1 life", at_player + line], ["+1 life", at_player + line * 2],
-		], "one for the points, one for the bonus")
-		for tick: int in 60:
+			["+200", at_enemy], ["+500", at_player],
+		], "the points")
+		var signs: Array[Node3D] = _nodes_of(view.theme.life_popup)
+		check_eq(signs.map(func(popup: Node3D) -> Vector3: return popup.position), [at_player + line, at_player + line * 2], "one for the points, one for the bonus")
+		check((signs[0].get_node("Heart") as Sprite3D).texture != null and (signs[0].get_node("Text") as Label3D).text == "+1", "a heart and +1")
+		for tick: int in 95:
 			_step()
 		await tree.process_frame
+		check_eq(_nodes_of(view.theme.life_popup).size(), 0, "the signs are gone after a while")
 		check_eq(_nodes_of(view.theme.points_popup).size(), 0, "gone after a while")
 		await _close()
 
@@ -638,7 +642,7 @@ func test_long_battle_leaves_nothing() -> void:
 		for tick: int in 200:
 			_step()
 		await tree.process_frame
-		var expected: Array[String] = ["", "", "", "", "", "", "", theme.environment.resource_path]
+		var expected: Array[String] = ["", "", "", "", "", "", "", "", theme.environment.resource_path]
 		expected.append((theme.base_intact if simulation.field.base_alive else theme.base_destroyed).resource_path)
 		for tank: Tank in simulation.tanks:
 			expected.append((view.call("_tank_scene", tank) as PackedScene).resource_path)
@@ -680,7 +684,7 @@ func test_warm_up_is_hidden_and_ends() -> void:
 		check(materials.has(theme.enemy_star_materials[0]), "red of an improved enemy")
 		for index: int in 2:
 			check(looks.has(theme.player_tank(index, 0).resource_path), "a frozen player %d" % index)
-		for scene: PackedScene in [theme.bullet, theme.bullet_impact, theme.protection, theme.bonus_star, theme.frozen, theme.stopped, theme.player_board, theme.points_popup]:
+		for scene: PackedScene in [theme.bullet, theme.bullet_impact, theme.protection, theme.bonus_star, theme.frozen, theme.stopped, theme.player_board, theme.points_popup, theme.life_popup]:
 			check(looks.has(scene.resource_path), "warmed up: " + scene.resource_path)
 		view.refresh()
 		check(is_instance_valid(models), "stays until it is drawn")

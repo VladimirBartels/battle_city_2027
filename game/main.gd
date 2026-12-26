@@ -48,6 +48,8 @@ var battle_seed: int
 var _stages: Array[Stage] = []
 ## Of the battle in progress, in `_stages`.
 var _stage_index: int = 0
+## What the players had at its start, for playing it again.
+var _carried: Array[PlayerProgress] = []
 ## Ticks until the battle begins.
 var _opening_left: int = 0
 var _has_focus: bool = true
@@ -102,6 +104,7 @@ func _ready() -> void:
 	_pause_menu.new_game_chosen.connect(_choose.bind(FriendGame.Choice.NEW_GAME))
 	_pause_menu.main_menu_chosen.connect(_leave_game)
 	_outcome.next_stage_chosen.connect(_choose.bind(FriendGame.Choice.NEXT_STAGE))
+	_outcome.stage_again_chosen.connect(_choose.bind(FriendGame.Choice.STAGE_AGAIN))
 	_outcome.play_again_chosen.connect(_choose.bind(FriendGame.Choice.NEW_GAME))
 	_outcome.main_menu_chosen.connect(_leave_game)
 	_show_menu()
@@ -158,7 +161,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key == MUTE_KEY:
 		_audio.is_muted = not _audio.is_muted
 		_notice.show_text("Sound off" if _audio.is_muted else "Sound on")
-	elif key == NEW_GAME_KEY and state == State.OUTCOME and not _has_next_stage():
+	elif key == NEW_GAME_KEY and state == State.OUTCOME and _choice_after_outcome() == FriendGame.Choice.NEW_GAME:
 		_choose(FriendGame.Choice.NEW_GAME)
 	elif PAUSE_KEYS.has(key):
 		if state == State.BATTLE:
@@ -192,8 +195,7 @@ func _physics_process(_delta: float) -> void:
 		_friend.add_check(_commands.state_hash())
 	if simulation.state != Simulation.State.PLAYING:
 		if _friend != null:
-			var choice: FriendGame.Choice = FriendGame.Choice.NEXT_STAGE if _has_next_stage() else FriendGame.Choice.NEW_GAME
-			_friend.begin_choice([choice], _commands.state_hash())
+			_friend.begin_choice([_choice_after_outcome()], _commands.state_hash())
 		_enter(State.OUTCOME)
 		_outcome.open(simulation, _stage_index + 1, _has_next_stage(), _friend.names if _friend != null else Outcome.NAMES)
 
@@ -317,6 +319,8 @@ func _apply(choice: FriendGame.Choice) -> void:
 			_resume()
 		FriendGame.Choice.NEXT_STAGE:
 			_start_next_stage()
+		FriendGame.Choice.STAGE_AGAIN:
+			_open_stage(_stage_index, _carried, simulation.base_lives)
 		FriendGame.Choice.NEW_GAME:
 			_start_game()
 
@@ -352,12 +356,13 @@ func _start_game() -> void:
 
 
 func _start_next_stage() -> void:
-	_open_stage(_stage_index + 1, simulation.progress())
+	_open_stage(_stage_index + 1, simulation.progress(), simulation.base_lives)
 
 
-# The new battle is complete, but its ticks begin only after the opening.
-func _open_stage(index: int, carried: Array[PlayerProgress]) -> void:
+# The new battle is complete, but its ticks begin only after the opening. `base_lives` as in `Simulation`.
+func _open_stage(index: int, carried: Array[PlayerProgress], base_lives: int = 0) -> void:
 	_stage_index = index
+	_carried = carried
 	_opening_left = roundi(OPENING_SECONDS * Engine.physics_ticks_per_second)
 	_enter(State.OPENING)
 	var generator: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -369,13 +374,15 @@ func _open_stage(index: int, carried: Array[PlayerProgress]) -> void:
 	battle_seed = generator.seed
 	var bonus_generator: RandomNumberGenerator = RandomNumberGenerator.new()
 	bonus_generator.seed = battle_seed + 1
-	simulation = Simulation.new(_stages[index], balance, bonus_generator, _player_count(), carried)
+	simulation = Simulation.new(_stages[index], balance, bonus_generator, _player_count(), carried, base_lives)
 	_commands = BattleCommands.new(simulation, _make_sources(), balance.enemy_behavior, generator)
 	_view.show_simulation(simulation)
 	var sound_generator: RandomNumberGenerator = RandomNumberGenerator.new()
 	sound_generator.seed = battle_seed + 2
 	_audio.show_simulation(simulation, sound_generator, _is_last_stage())
 	_hud.names = _tank_names()
+	_hud.stage_number = index + 1
+	_hud.own_index = _friend.player_index if _friend != null else 0
 	_hud.refresh(simulation)
 	var name_places: Array[Vector3] = []
 	for player: Player in simulation.players:
@@ -409,6 +416,13 @@ func _make_sources() -> Array[CommandSource]:
 # After a victory, unless it was the last stage.
 func _has_next_stage() -> bool:
 	return simulation.state == Simulation.State.WON and not _is_last_stage()
+
+
+# The only thing to choose then besides leaving.
+func _choice_after_outcome() -> FriendGame.Choice:
+	if simulation.state == Simulation.State.BASE_LOST:
+		return FriendGame.Choice.STAGE_AGAIN
+	return FriendGame.Choice.NEXT_STAGE if _has_next_stage() else FriendGame.Choice.NEW_GAME
 
 
 func _is_last_stage() -> bool:

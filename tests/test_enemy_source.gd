@@ -219,7 +219,7 @@ func test_players_are_asked_every_tick_and_keep_their_source() -> void:
 	_step()
 	check(simulation.players[0].tank == null, "the first player waits")
 	var given: Dictionary[int, TankCommand] = commands.next_commands()
-	check_eq(given.keys(), [1], "only the second has a tank")
+	check_eq(given.keys(), [-1, 1], "the first has no tank")
 	_step(balance.respawn_delay)
 	given = commands.next_commands()
 	check_eq(given[simulation.players[0].tank.id].direction, Direction.LEFT, "the new tank obeys the first source")
@@ -242,7 +242,7 @@ func test_full_battles() -> void:
 	for battle_seed: int in 8:
 		_open_shipped(battle_seed)
 		_play_to_the_end("seed %d" % battle_seed)
-		check_eq(simulation.state, Simulation.State.GAME_OVER, "an idle player loses, seed %d" % battle_seed)
+		check_eq(simulation.state, Simulation.State.BASE_LOST, "an idle player loses, seed %d" % battle_seed)
 
 
 ## Bots take bonuses. The same rules hold, bonuses are where they should be, and a battle repeats from its seed.

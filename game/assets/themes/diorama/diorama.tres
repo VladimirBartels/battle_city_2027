@@ -40,9 +40,11 @@
 [ext_resource type="PackedScene" path="res://game/assets/vfx/frozen.tscn" id="frozen"]
 [ext_resource type="PackedScene" path="res://game/assets/vfx/stopped.tscn" id="stopped"]
 [ext_resource type="PackedScene" path="res://game/assets/themes/placeholder/points_popup.tscn" id="points_popup"]
+[ext_resource type="PackedScene" path="res://game/assets/vfx/life_popup.tscn" id="life_popup"]
 [ext_resource type="PackedScene" path="res://game/assets/environment/reserve.tscn" id="reserve"]
 [ext_resource type="PackedScene" path="res://game/assets/environment/player_boards.tscn" id="player_boards"]
 [ext_resource type="PackedScene" path="res://game/assets/environment/player_board.tscn" id="player_board"]
+[ext_resource type="PackedScene" path="res://game/assets/environment/base_board.tscn" id="base_board"]
 [ext_resource type="Material" path="res://game/assets/materials/enemy_flash.tres" id="flashing_overlay"]
 [ext_resource type="Material" path="res://game/assets/materials/enemy_rank_1.tres" id="enemy_rank_1"]
 [ext_resource type="Material" path="res://game/assets/materials/enemy_rank_2.tres" id="enemy_rank_2"]
@@ -56,6 +58,7 @@ reserve = ExtResource("reserve")
 reserve_shrink_seconds = 0.4
 player_boards = ExtResource("player_boards")
 player_board = ExtResource("player_board")
+base_board = ExtResource("base_board")
 player_tanks = Array[PackedScene]([ExtResource("player_0"), ExtResource("player_1"), ExtResource("player_2"), ExtResource("player_3")])
 player_2_tanks = Array[PackedScene]([ExtResource("player_2_0"), ExtResource("player_2_1"), ExtResource("player_2_2"), ExtResource("player_2_3")])
 bullet = ExtResource("bullet")
@@ -85,6 +88,8 @@ frozen = ExtResource("frozen")
 stopped = ExtResource("stopped")
 points_popup = ExtResource("points_popup")
 points_popup_seconds = 0.9
+life_popup = ExtResource("life_popup")
+life_popup_seconds = 1.1
 bonus_star = ExtResource("bonus_star")
 bonus_grenade = ExtResource("bonus_grenade")
 bonus_clock = ExtResource("bonus_clock")

@@ -2,7 +2,8 @@ class_name Simulation
 extends RefCounted
 ## A battle on one stage. One `tick` call = 1/60 s. A new battle = a new instance.
 
-enum State { PLAYING, WON, GAME_OVER }
+## BASE_LOST: the base is destroyed but has lives left, so the same stage is played again.
+enum State { PLAYING, WON, GAME_OVER, BASE_LOST }
 
 var field: Field
 var players: Array[Player] = []
@@ -23,6 +24,8 @@ var wall: Array[Vector2i] = []
 var steel_wall_left: int = 0
 ## Ticks during which the wall is gone.
 var open_wall_left: int = 0
+## Of the whole game, including the base on the field.
+var base_lives: int = 0
 var state: State = State.PLAYING
 ## Events of the last tick, or the start events before the first tick.
 var events: Array[GameEvent] = []
@@ -42,6 +45,8 @@ var _destroyed: Array[int] = []
 var _flashing: Array[int] = []
 ## Ticks until the next enemy may arrive.
 var _arrival_left: int = 0
+## Ticks that the battle goes on without enemies before the stage is won.
+var _victory_left: int = 0
 ## Index of the enemy spawn point whose turn it is.
 var _next_enemy_spawn: int = 0
 
@@ -49,13 +54,16 @@ var _next_enemy_spawn: int = 0
 ## `stage` must have passed the `StageLoader` check, `player_count` must not exceed the number of player spawn points.
 ## `generator` is for bonuses only: if the enemies shared it, a bonus would change how they drive.
 ## `carried`: what the players bring from the stage before, in their order. Without it a player starts afresh.
+## `p_base_lives`: what is left of the lives of the base, 0 for as many as at the start of a game.
 func _init(
 	stage: Stage, balance: Balance, generator: RandomNumberGenerator, player_count: int = 1,
-	carried: Array[PlayerProgress] = []
+	carried: Array[PlayerProgress] = [], p_base_lives: int = 0
 ) -> void:
 	_stage = stage
 	_balance = balance
 	_generator = generator
+	_victory_left = balance.victory_delay
+	base_lives = p_base_lives if p_base_lives > 0 else balance.base_lives
 	field = Field.new(stage)
 	wall = stage.find_wall()
 	enemy_order = stage.enemy_types()
@@ -146,6 +154,7 @@ func state_numbers() -> PackedInt64Array:
 	var numbers: PackedInt64Array = [
 		state, freeze_left, players_freeze_left, steel_wall_left, open_wall_left, hash(field.cells), int(field.base_alive),
 		_generator.state, _next_tank_id, _next_bullet_id, _next_bonus_id, _arrival_left, _next_enemy_spawn,
+		_victory_left, base_lives,
 	]
 	# Every list with its length, so that a number cannot move from one list to the next unseen.
 	for list: Array[int] in [_waiting, _destroyed, _flashing]:
@@ -168,12 +177,30 @@ func state_numbers() -> PackedInt64Array:
 	return numbers
 
 
-## Commands by `Tank.id`. A tank without a command stands still. Nothing changes after the outcome.
+## Stands for the `Tank.id` of a player without a tank in the commands. `index` as in `players`.
+static func waiting_id(index: int) -> int:
+	return -1 - index
+
+
+## Whether the player is out and gets a life of a partner by pressing fire.
+func can_take_life(index: int) -> bool:
+	return take_life_left(index) == 0
+
+
+## Ticks until the player, who is out, may take a life of a partner. -1 if there is none to take or no need for it.
+func take_life_left(index: int) -> int:
+	if state != State.PLAYING or index >= players.size() or players[index].lives > 0 or _find_giver() == null:
+		return -1
+	return players[index].respawn_left
+
+
+## Commands by `Tank.id`, for a player without a tank by `waiting_id`. A tank without a command stands still. Nothing changes after the outcome.
 func tick(commands: Dictionary[int, TankCommand]) -> void:
 	events = []
 	if state != State.PLAYING:
 		return
 	var old_bonus: Bonus = bonus
+	_take_lives(commands)
 	var active: Array[Tank] = tanks.filter(func(tank: Tank) -> bool: return not is_held(tank))
 	for tank: Tank in active:
 		var direction: int = commands[tank.id].direction if commands.has(tank.id) else Direction.NONE
@@ -311,7 +338,7 @@ func _destroy(tank: Tank, shooter: Player = null) -> void:
 	if player != null:
 		player.tank = null
 		player.lives -= 1
-		player.respawn_left = _balance.respawn_delay
+		player.respawn_left = _balance.respawn_delay if player.lives > 0 else _balance.take_life_delay
 	elif shooter != null:
 		event.points = _balance.enemies[tank.enemy_type].points
 		_add_score(shooter, event.points, event.position)
@@ -327,11 +354,35 @@ func _add_score(player: Player, points: int, place: Vector2i) -> void:
 
 
 func _add_life(player: Player, place: Vector2i) -> void:
+	if player.lives == 0:
+		player.respawn_left = mini(player.respawn_left, _balance.respawn_delay)
 	player.lives += 1
 	if player.tank != null:
 		_emit_for(GameEvent.Type.LIFE_GAINED, player.tank).position = place
 	else:
 		_emit(GameEvent.Type.LIFE_GAINED, place)
+
+
+# Everybody who is out can do it, nobody is asked. The new tank comes after the usual delay.
+func _take_lives(commands: Dictionary[int, TankCommand]) -> void:
+	for index: int in players.size():
+		var player: Player = players[index]
+		var id: int = player.tank.id if player.tank != null else waiting_id(index)
+		var fires: bool = commands.has(id) and commands[id].fire
+		if fires and not player.holds_fire and can_take_life(index):
+			_find_giver().lives -= 1
+			player.lives = 1
+			player.respawn_left = _balance.respawn_delay
+		player.holds_fire = fires
+
+
+# The player with the most lives, null if nobody can spare one.
+func _find_giver() -> Player:
+	var result: Player = null
+	for player: Player in players:
+		if player.lives >= 2 and (result == null or player.lives > result.lives):
+			result = player
+	return result
 
 
 # Replaces the bonus that is still on the field.
@@ -439,11 +490,11 @@ func _build_wall(terrain: Field.Terrain) -> void:
 
 func _respawn_players() -> void:
 	for player: Player in players:
-		if player.tank != null or player.lives == 0:
+		if player.tank != null:
 			continue
 		if player.respawn_left > 0:
 			player.respawn_left -= 1
-		elif not TankMotion.is_taken(player.spawn, tanks):
+		elif player.lives > 0 and not TankMotion.is_taken(player.spawn, tanks):
 			_spawn_player_tank(player)
 
 
@@ -471,12 +522,22 @@ func _bring_enemy(old_bonus: Bonus) -> void:
 			return
 
 
-# Defeat comes first: it wins over a victory in the same tick.
+# Defeat comes first: it wins over a victory in the same tick, and in the time after the last enemy.
 func _check_outcome() -> void:
-	if not field.base_alive or players.all(func(player: Player) -> bool: return player.lives == 0):
+	if not field.base_alive:
+		base_lives -= 1
+	var are_all_out: bool = players.all(func(player: Player) -> bool: return player.lives == 0)
+	if not field.base_alive and base_lives > 0 and not are_all_out:
+		state = State.BASE_LOST
+		_emit(GameEvent.Type.STAGE_LOST)
+	elif not field.base_alive or are_all_out:
 		state = State.GAME_OVER
 		_emit(GameEvent.Type.GAME_OVER)
-	elif enemies_left() == 0:
+	elif enemies_left() > 0:
+		_victory_left = _balance.victory_delay
+	elif _victory_left > 0:
+		_victory_left -= 1
+	else:
 		state = State.WON
 		_emit(GameEvent.Type.STAGE_WON)
 
