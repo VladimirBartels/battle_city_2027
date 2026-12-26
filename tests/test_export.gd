@@ -56,6 +56,13 @@ func test_development_files_are_not_in_the_build() -> void:
 		check_eq(_is_excluded(path, patterns), not path.ends_with("points_popup.tscn"), "%s is left out, unless the diorama uses it" % path)
 
 
+## The relay for the internet is no part of the game. Without `.gdignore` Godot would import what lies there.
+func test_server_is_not_in_the_build() -> void:
+	check(FileAccess.file_exists("res://server/.gdignore"), "Godot does not look into the folder")
+	check(FileAccess.file_exists("res://server/relay/src/index.js"), "the relay is there")
+	check(_is_excluded("res://server/relay/src/index.js", _exclude_patterns()), "it is left out")
+
+
 func _exclude_patterns() -> PackedStringArray:
 	var presets: ConfigFile = ConfigFile.new()
 	check_eq(presets.load(PRESETS_PATH), OK, "presets can be read")

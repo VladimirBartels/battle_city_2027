@@ -1,0 +1,22 @@
+// Settings of the relay on Cloudflare. See README.md.
+{
+	// Has to be the same as the name of the Worker in the dashboard, otherwise the build fails.
+	"name": "battle2027-relay",
+	"main": "src/index.js",
+	// The runtime behaves as on this day. From 2026-04-07 on it answers the end of a connection itself: read the list of
+	// the compatibility flags in the Cloudflare documentation before raising it.
+	"compatibility_date": "2026-03-10",
+	// The game connects to <name>.<subdomain of the account>.workers.dev. No other addresses.
+	"workers_dev": true,
+	"preview_urls": false,
+	"durable_objects": {
+		"bindings": [
+			{ "name": "ROOMS", "class_name": "Room" },
+			{ "name": "GATE", "class_name": "Gate" }
+		]
+	},
+	// The free plan knows only the SQLite kind. Never change an entry that was deployed, add a new one.
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "Gate"] }],
+	// No logs: they would contain the addresses of the players and the codes.
+	"observability": { "enabled": false }
+}
