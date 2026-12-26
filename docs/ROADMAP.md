@@ -37,11 +37,16 @@
   - A bullet that hits an ally does no harm but stops the ally for a short time
   - Defeat when the base is destroyed or both have no lives left. If only the human is out, the partner goes on alone
 - [x] **Extra life for every 20,000 points** instead of once per game, with the text "+1 life" on the field (decided by the user), done together with stage 10
-- [ ] **11. Network game over the internet** with someone the player knows (decided by the user): a remote human instead of the partner played by the computer. One player creates a game and gets an invitation code, the other one enters it. No search for strangers, no accounts, no ranking
+- [x] **11. Network game over the internet** with someone the player knows (decided by the user): a remote human instead of the partner played by the computer. One player creates a game and gets an invitation code, the other one enters it. No search for strangers, no accounts, no ranking
   - Comes right after stage 10, before the levels of difficulty and iOS (decided by the user). The first version is only for testing with friends: as simple as possible, no public release
   - The simulation is a good base: it is deterministic, uses integers and takes only commands, so only commands have to be sent
   - To decide: how the two computers reach each other (direct connection, a small relay server, or a service such as Game Center) and what it costs; what happens on a delay, a pause or a lost connection, for example the computer takes over
   - The friends have Macs with M2 and M4 (told by the user), so Apple silicon to Apple silicon is enough for the first version. The app needs macOS 13 or later there. To give them the app without a block by macOS it needs a paid Apple Developer account for signing and notarization; the App Store itself is not needed. Without the account they would have to build the game from source
+- [ ] **Wishes after the first game with a friend** (it worked well on two Macs)
+  - The number of the stage is visible during the battle, not only in the opening
+  - The base has 3 lives for the whole game, which cannot be refilled. When it is destroyed, the present stage starts again, and every player gets back the score, lives and stars from the start of this stage. Without lives of the base left the game is over. They are shown as small flags to the left of the field, in its lower half. This replaces the rule that a destroyed base ends the game at once (all decided by the user)
+  - A player who is out takes a spare life of the partner by pressing the fire key, if the partner has at least 2. Nobody is asked, and it holds for the computer and for a friend alike (decided by the user)
+  - Sound for everyone separately in a game with a friend: works already, `M` acts only on the own computer. Nothing to do
 - [ ] **12. Three levels of difficulty**: easy, medium, hard, wanted by the user. The present balance is the starting point for medium. To decide: what changes (for example pauses between shots and arrivals of the enemies, their number on the field, lives, how active the partner is), where it is chosen in the menu, whether it is remembered
 - [ ] **Later**: second human player on the same device, visual theme D (realistic)
 
