@@ -116,7 +116,7 @@ Wanted by the user, all O. The classic game has nothing of this.
 - One falling sound of its own tells the player that an enemy took the bonus. What it does is seen: the red color, the hit on the player's tank, the ice, the missing wall, the model back in the reserve, the ring of protection.
 
 ## Lives and score
-- 3 lives at the start (K). An extra one for every 20,000 points (at 20,000: C, again at 40,000, 60,000 and so on: O, decided by the user). The text "+1 life" shows where it was earned, for a life from the tank bonus as well (O).
+- 3 lives at the start (K). An extra one for every 20,000 points (at 20,000: C, again at 40,000, 60,000 and so on: O, decided by the user). A sign with a red heart and "+1", larger and more colorful than the points, shows where it was earned, for a life from the tank bonus as well (O).
 - Points for an enemy go to the player whose bullet destroyed it, even if that player's tank is already gone. Each player has their own score (O). It starts from zero in every game, and there is no saved record yet (O).
 - An enemy bullet that hits the player's tank takes one star from it (O, chosen by the user; in the classic game the tank is destroyed at once). The tank stays where it is and goes on with what the lower star level can do; bullets in flight do not change. Every bullet counts, two in one tick take two stars. There is no protection after such a hit.
 - A tank without stars is destroyed by a hit and takes a life with it. After a short delay the player reappears at their spawn point, or waits until it is free (O). The tank in play counts as one of the lives (O).
@@ -130,7 +130,12 @@ All O unless marked.
 - Every stage opens with its name, "Stage 3", for 2 seconds. The map is visible behind it, the battle waits. The intro melody plays. While the window has no focus, this time stands still.
 - After a victory the next stage follows. Every player keeps score, lives and the stars of the tank (K). Whoever waits for a new tank at that moment starts the next stage with a new tank without stars, the life is already lost. The points for extra lives are counted over the whole game, not per stage: a life already given is not given again.
 - A new stage begins like any battle: new terrain, no bonus on the field, no effects running, tanks at their spawn points with the short protection.
-- After a defeat, by lives or by the base, the game is over. The next one starts at stage 1 with 3 lives, no points and no stars.
+- After the last enemy is destroyed, the battle goes on for 4 more seconds, with or without a bonus on the field (decided by the user). Everything still works during this time: bonuses, bullets in flight, also a bullet that hits the base. Then the stage is won.
+- The base has 3 lives for the whole game (decided by the user). Nothing gives them back. When the base is destroyed and has lives left, a window says "Base destroyed", and the same stage starts again with its opening. Every player gets back score, lives and stars from the start of this stage. Points and lives earned meanwhile are gone.
+- The game is over when the base is destroyed without a life left, or when no player has a life left. If both happen in one tick, it is over.
+- The lives of the base are shown as small blue flags on a board to the left of the field, in its lower half, under the boards of the players.
+- The number of the stage is shown during the battle, small, in the strip above the field at the left edge.
+- After a defeat, the game is over. The next one starts at stage 1 with 3 lives, no points and no stars.
 - After the victory on stage 10 the game is won: a final window shows the total score, with a melody of its own instead of the one for a won stage.
 
 ## Beside the field
@@ -166,6 +171,7 @@ All O.
 - "New game" and "Main menu" lose the game in progress. In the pause window and after a victory followed by another stage they ask once: the first press changes the text to "Lose this game?", the second one confirms. For half a second after the question a press does nothing, so that a double click does not confirm. Selecting something else takes the question back.
 - Every menu can be used with the mouse, with a touch, and with the keyboard alone: arrows or `W A S D`, `Enter` or `Space`. The selected item is always clearly visible.
 - "Quit" is not shown on iOS.
+- The main menu shows the version of the game, small, in the lower right corner, for example "v0.2.0". It grows with every build that is given to others.
 - For half a second after the main menu opens, a click or touch does nothing, so that an extra click on "Main menu" does not hit what lies under it.
 
 ## Our values
@@ -179,7 +185,8 @@ All O unless marked. The second player is played by the computer, called the par
 - Up to 6 enemies are on the field at once instead of 4 (K). This does not change when one of the two is out.
 - A bullet that hits an ally does no harm and takes no star. It stops, and the ally cannot move or shoot for 1 second (K, length O). Protection helps against it. A tank that is already stopped in this way is not stopped anew before the time is over. Bullets of the two fly through each other.
 - A bonus belongs to the one who takes it: star, life and helmet to that tank only. Grenade, clock and shovel work for both.
-- Defeat when the base is destroyed or both have no lives left. If only one is out, the other goes on alone; a human who is out watches and can still pause or leave.
+- A player who is out presses the fire key to take a life from the partner, if the partner has at least 2 (decided by the user). Nobody is asked. The player comes back after the usual delay, without stars. A computer that is out does not take a life from the human by itself (O).
+- If only one is out, the other goes on alone; a human who is out watches and can still pause or leave.
 - Whoever is out when the stage is won comes back on the next stage with 1 life, without stars and with the score kept.
 - The outcome window shows the scores of both, "You" and "Computer", and after the last stage also the sum of both.
 

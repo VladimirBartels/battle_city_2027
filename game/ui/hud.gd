@@ -1,6 +1,6 @@
 class_name Hud
 extends Control
-## During the battle: the score of every player and the pause button.
+## During the battle: the score of every player, the number of the stage, the pause button and a hint for whoever is out.
 
 signal pause_chosen
 
@@ -19,6 +19,14 @@ var names: Array[String] = []:
 		names = value
 		_scores.add_theme_constant_override(&"separation", SEPARATION if names.is_empty() else NAMED_SEPARATION)
 
+## In `Simulation.players`: who sits here and gets the hint.
+var own_index: int = 0
+## Of the battle, counted from 1.
+var stage_number: int = 1:
+	set(value):
+		stage_number = value
+		_stage.text = "Stage %d" % value
+
 ## The button works only while there is something to pause.
 var can_pause: bool:
 	get:
@@ -34,6 +42,8 @@ var can_pause: bool:
 var _tags: Array[ScoreTag] = []
 
 @onready var _scores: HBoxContainer = $Scores
+@onready var _stage: Label = $Stage
+@onready var _hint: Label = $Hint
 @onready var _pause: Button = $Pause
 
 
@@ -43,6 +53,7 @@ func _ready() -> void:
 
 func refresh(simulation: Simulation) -> void:
 	var players: Array[Player] = simulation.players
+	_hint.visible = simulation.can_take_life(own_index)
 	if _tags.size() != players.size():
 		_make_tags(players.size())
 	for index: int in players.size():

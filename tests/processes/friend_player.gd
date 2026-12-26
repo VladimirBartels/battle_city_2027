@@ -242,7 +242,7 @@ func _react() -> void:
 			if not _joins:
 				_leave_msec = Time.get_ticks_msec() + 1000
 		elif _joins == (_ticks % 2 == 0):
-			_choose_later(FriendGame.Choice.NEXT_STAGE if _main.call("_has_next_stage") else FriendGame.Choice.NEW_GAME, _wins + _losses == 1)
+			_choose_later(_main.call("_choice_after_outcome") as FriendGame.Choice, _wins + _losses == 1)
 
 
 func _finish() -> void:

@@ -160,6 +160,7 @@ static func _make_balance() -> Balance:
 	result.player_speed = SPEED
 	result.slide_distance = TILE
 	result.start_lives = 3
+	result.base_lives = 1
 	result.respawn_delay = 20
 	result.protection_time = 10
 	result.ally_stop_time = 12

@@ -29,8 +29,7 @@ func next_commands() -> Dictionary[int, TankCommand]:
 		# Asked even without a tank: a shot pressed while waiting must not be fired later.
 		var command: TankCommand = _player_sources[index].next_command()
 		var tank: Tank = _simulation.players[index].tank
-		if tank != null:
-			commands[tank.id] = command
+		commands[tank.id if tank != null else Simulation.waiting_id(index)] = command
 	var present: Dictionary[int, bool] = {}
 	for tank: Tank in _simulation.tanks:
 		present[tank.id] = true

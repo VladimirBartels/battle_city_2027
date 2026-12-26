@@ -22,6 +22,8 @@ var battles: int = 0
 
 var _bot: CommandSource
 
+var _carried: Array[PlayerProgress] = []
+
 
 func _init(link: FriendLink, index: int, p_stages: Array[Stage], p_balance: Balance, game_seed: int = 77) -> void:
 	stages = p_stages
@@ -36,7 +38,9 @@ func step(now_msec: int) -> void:
 		FriendGame.Choice.NEW_GAME:
 			_open(0, [])
 		FriendGame.Choice.NEXT_STAGE:
-			_open(stage_index + 1, simulation.progress())
+			_open(stage_index + 1, simulation.progress(), simulation.base_lives)
+		FriendGame.Choice.STAGE_AGAIN:
+			_open(stage_index, _carried, simulation.base_lives)
 		FriendGame.Choice.CONTINUE:
 			game.begin_battle()
 			state = State.BATTLE
@@ -63,10 +67,13 @@ func step(now_msec: int) -> void:
 ## The only thing to choose besides leaving.
 func after_outcome() -> FriendGame.Choice:
 	var goes_on: bool = simulation.state == Simulation.State.WON and stage_index + 1 < stages.size()
+	if simulation.state == Simulation.State.BASE_LOST:
+		return FriendGame.Choice.STAGE_AGAIN
 	return FriendGame.Choice.NEXT_STAGE if goes_on else FriendGame.Choice.NEW_GAME
 
 
-func _open(index: int, carried: Array[PlayerProgress]) -> void:
+func _open(index: int, carried: Array[PlayerProgress], base_lives: int = 0) -> void:
+	_carried = carried
 	battles += 1
 	stage_index = index
 	game.begin_battle()
@@ -74,7 +81,7 @@ func _open(index: int, carried: Array[PlayerProgress]) -> void:
 	generator.seed = game.next_battle_seed()
 	var bonuses: RandomNumberGenerator = RandomNumberGenerator.new()
 	bonuses.seed = generator.seed + 1
-	simulation = Simulation.new(stages[index], balance, bonuses, 2, carried)
+	simulation = Simulation.new(stages[index], balance, bonuses, 2, carried, base_lives)
 	commands = BattleCommands.new(simulation, [game.sources[0], game.sources[1]], balance.enemy_behavior, generator)
 	_bot = BotSource.new(simulation, game.player_index)
 	state = State.BATTLE

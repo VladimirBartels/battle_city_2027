@@ -2,8 +2,8 @@ class_name ScoreTag
 extends PanelContainer
 ## The score of one player with a small picture of the tank, in a game with a friend also with its name.
 
-## Two tags with the longest names fit between the pause button and the other side of the narrowest window.
-const MAX_NAME_WIDTH: float = 284.0
+## Two tags with the longest names fit between the number of the stage and the pause button in the narrowest window.
+const MAX_NAME_WIDTH: float = 252.0
 
 var score: int = 0:
 	set(value):

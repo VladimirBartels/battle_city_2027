@@ -31,7 +31,7 @@ MATERIALS = {
     "Glow": GLOW, "Ground": "ground.tres", "Floor": "ground.tres", "Wood": "wood.tres", "Brass": "steel.tres",
     "Burst": "burst.tres", "Plates": "burst.tres", "Outline": "burst.tres", "Stand": "burst.tres", "Bubble": "protection.tres",
 }
-NO_SHADOW = {"Water", "Ice", "Glow", "Ground", "Floor", "Burst", "Plates", "Outline", "Stand", "Bubble", "Frost", "Star"}
+NO_SHADOW = {"Water", "Ice", "Glow", "Ground", "Floor", "Burst", "Plates", "Outline", "Stand", "Bubble", "Frost", "Star", "Flag1", "Flag2", "Flag3"}
 MODEL_IMPORT = """[remap]
 
 importer="scene"
@@ -181,7 +181,7 @@ def bonus_motion():
 
 
 def write_beside_the_field(folder):
-    """The tray of the reserve, the board of a player with its star, and the places of both boards."""
+    """The tray of the reserve, the board of a player with its star, the places of both boards, and the board of the base."""
     def write(name, meshes, **options):
         path = folder / (name + ".glb")
         write_glb(path, meshes)
@@ -193,6 +193,7 @@ def write_beside_the_field(folder):
     group = lambda name: '\n[node name="%s" type="Node3D" parent="."]' % name
     write("reserve", reserve.tray(), extra=[group("Slots")] + [marker(name, "Slots", place) for name, place in reserve.slots()])
     write("player_board_star", reserve.star())
+    write("base_board", reserve.base_board())
     middle, top = reserve.WIDTH / 2, reserve.HEIGHT
     nodes = [marker("Tank", ".", reserve.tank_place())]
     # The outline has the color of the number and makes it bolder. It lies flat on the heart, readable from the camera.

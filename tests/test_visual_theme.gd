@@ -37,7 +37,7 @@ func test_diorama_uses_only_its_own_assets() -> void:
 func test_effect_animation_fits_its_time() -> void:
 	for path: String in [DIORAMA, PLACEHOLDER]:
 		var theme: VisualTheme = load(path)
-		for field: String in ["spawn_effect", "explosion", "base_explosion", "bullet_impact", "bonus_pickup", "points_popup"]:
+		for field: String in ["spawn_effect", "explosion", "base_explosion", "bullet_impact", "bonus_pickup", "points_popup", "life_popup"]:
 			var node: Node = (theme.get(field) as PackedScene).instantiate()
 			var players: Array[Node] = node.find_children("*", "AnimationPlayer", true, false)
 			check_eq(players.size(), 1, "%s: %s has an animation" % [path, field])
@@ -143,8 +143,13 @@ func _check_field(path: String, field: String, value: Variant) -> void:
 		check(node is Node3D, title + " is not a 3D scene")
 		if field == "player_boards":
 			check(node.has_node("Board1") and node.has_node("Board2"), title + " has no places for two players")
+		elif field == "base_board":
+			for flag: int in BaseBoard.FLAG_COUNT:
+				check(node.has_node("Flag%d" % (flag + 1)), "%s has no flag %d" % [title, flag + 1])
 		elif field == "points_popup":
 			check(node is Label3D, title + " has no text")
+		elif field == "life_popup":
+			check(node.has_node("Heart") and node.has_node("Text"), title + " has no heart or no text")
 		else:
 			check(not node.find_children("*", "MeshInstance3D", true, false).is_empty(), title + " has nothing to show")
 		node.free()

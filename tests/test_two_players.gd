@@ -125,11 +125,16 @@ func test_human_who_is_out() -> void:
 	check_eq([main.state, battle.state, battle.players[0].lives], [Main.State.BATTLE, Simulation.State.PLAYING, 0], "the battle goes on")
 	check_eq([_board_lives(), _is_out(0), _is_out(1)], [["0", "3"], true, false], "boards")
 	check_eq(_scores(), ["700", "0"], "scores")
+	var hint: Label = main.get_node("Hud/Hint")
+	check(hint.visible, "a hint while the partner has lives to spare")
+	battle.players[1].lives = 1
 	var place: Vector2i = battle.players[1].tank.position
 	for key: Key in [KEY_W, KEY_SPACE]:
 		_press(key)
 	await _wait_ticks(120)
 	check_eq([battle.tanks.size(), battle.bullets.size(), battle.players[1].tank.position], [1, 0, place], "the keys do nothing")
+	check(not hint.visible, "nothing to take")
+	battle.players[1].lives = 3
 	for key: Key in [KEY_W, KEY_SPACE]:
 		_press(key, false)
 	await _tap(KEY_R)
@@ -173,6 +178,21 @@ func test_human_who_is_out() -> void:
 	await _close()
 
 
+func test_human_takes_a_life() -> void:
+	await _open_game([PLAIN])
+	_destroy_last_life(0)
+	await _wait_for_input()
+	await _tap(KEY_SPACE)
+	check_eq(_board_lives(), ["1", "2"], "one life of the computer")
+	check(not (main.get_node("Hud/Hint") as Label).visible, "no hint any more")
+	main.simulation.players[0].lives = 3
+	_destroy_last_life(1)
+	await _wait_ticks(60)
+	check_eq(main.simulation.players[1].lives, 0, "the computer takes none")
+	check(not (main.get_node("Hud/Hint") as Label).visible, "nor a hint for it")
+	await _close()
+
+
 func test_partner_who_is_out() -> void:
 	await _open_game([PLAIN, PLAIN])
 	_hold_partner()
@@ -183,6 +203,20 @@ func test_partner_who_is_out() -> void:
 	await _wait_for_input()
 	check_eq([main.state, _score_text()], [Main.State.OUTCOME, "You: 0\nComputer: 0"], "defeat when both are out")
 	check_eq((main.get_node("Outcome/Center/Plate/Items/Reason") as Label).text, "No lives left", "reason")
+	await _close()
+
+
+## The computer has nobody left to fight in this time.
+func test_time_after_the_last_enemy() -> void:
+	await _open_game([PLAIN])
+	main.balance.victory_delay = 240
+	main.simulation.set("_victory_left", 240)
+	_win()
+	for tick: int in 240:
+		main.call("_physics_process", 0.0)
+	check_eq(main.state, Main.State.BATTLE, "the battle goes on")
+	main.call("_physics_process", 0.0)
+	check_eq([main.state, main.simulation.state], [Main.State.OUTCOME, Simulation.State.WON], "then it is won")
 	await _close()
 
 
@@ -272,6 +306,9 @@ func _open_game(paths: Array[String], with_computer: bool = true) -> void:
 	main.campaign = Campaign.new()
 	main.campaign.stage_paths = paths
 	main.balance = main.balance.duplicate()
+	# A fallen base is a defeat at once.
+	main.balance.base_lives = 1
+	main.balance.victory_delay = 0
 	main.balance.enemy_limit = 0
 	main.balance.enemy_limit_per_ally = 0
 	tree.root.add_child(main)

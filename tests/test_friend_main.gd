@@ -97,6 +97,26 @@ func test_pause_outcome_and_leaving() -> void:
 	await _close()
 
 
+func test_playing_a_stage_again() -> void:
+	await _open()
+	await _meet()
+	await _skip_opening()
+	for main: Main in mains:
+		main.simulation.base_lives = 2
+	await _win()
+	_button(1, "Outcome/Center/Plate/Items/NextStage").pressed.emit()
+	await _until(func() -> bool: return _states() == [Main.State.OPENING, Main.State.OPENING])
+	await _skip_opening()
+	await _end_at_once(func(main: Main) -> void: main.simulation.field.base_alive = false)
+	_button(1, "Outcome/Center/Plate/Items/StageAgain").pressed.emit()
+	await _until(func() -> bool: return _states() == [Main.State.OPENING, Main.State.OPENING])
+	for main: Main in mains:
+		check_eq([main.get("_stage_index"), main.simulation.base_lives], [1, 1], "the same stage for both")
+	await _skip_opening()
+	check_eq(_states(), [Main.State.BATTLE, Main.State.BATTLE], "and it goes on")
+	await _close()
+
+
 ## The friend pauses, leaves or is lost while we shoot and drive. Nothing of it may press a button.
 func test_windows_wait_for_whoever_is_still_playing() -> void:
 	await _open()
@@ -381,7 +401,11 @@ func tank_place(index: int) -> Vector2i:
 
 
 func _win() -> void:
-	# In the same tick of the battle on both sides: the last enemies are gone before the next one arrives.
+	await _end_at_once(func(main: Main) -> void: (main.simulation.get("_waiting") as Array).clear())
+
+
+# In the same tick of the battle on both sides: the last enemies are gone before the next one arrives, for example.
+func _end_at_once(change: Callable) -> void:
 	var games: Array = mains.map(func(main: Main) -> FriendGame: return main.get("_friend"))
 	var end: int = maxi(games[0].get("_tick"), games[1].get("_tick")) + 3
 	var is_done: Array[bool] = [false, false]
@@ -389,7 +413,7 @@ func _win() -> void:
 		for index: int in 2:
 			if not is_done[index] and games[index].get("_tick") >= end:
 				check_eq(games[index].get("_tick"), end, "the tick of the victory")
-				(mains[index].simulation.get("_waiting") as Array).clear()
+				change.call(mains[index])
 				is_done[index] = true
 		await _wait(1)
 	await _until(func() -> bool: return _states() == [Main.State.OUTCOME, Main.State.OUTCOME])

@@ -27,6 +27,36 @@ func test_bullet_of_an_ally_stops_for_set_time() -> void:
 		check_eq([tank.position, tank.direction, simulation.bullets.size()], [place + Vector2i(-SPEED, 0), Direction.LEFT, 1], "drives and shoots again")
 
 
+func test_taking_a_life_of_the_partner() -> void:
+	var fire: TankCommand = TankCommand.new(Direction.NONE, true)
+	for index: int in 2:
+		var tank: Tank = _start_two(index, 3)
+		var player: Player = simulation.players[index]
+		var partner: Player = simulation.players[1 - index]
+		var id: int = Simulation.waiting_id(index)
+		player.lives = 1
+		tank.stars = 0
+		tank.protection_left = 0
+		aim_at(tank)
+		simulation.tick({tank.id: fire})
+		check_eq([player.lives, player.tank], [0, null], "out while shooting")
+		simulation.tick({id: fire})
+		check_eq([player.lives, partner.lives], [0, 3], "fire held since then takes nothing")
+		wait(1)
+		partner.lives = 1
+		simulation.tick({id: fire})
+		check_eq([player.lives, partner.lives], [0, 1], "the last life stays")
+		wait(1)
+		partner.lives = 2
+		check(simulation.can_take_life(index) and not simulation.can_take_life(1 - index), "possible now")
+		simulation.tick({id: fire})
+		check_eq([player.lives, partner.lives, player.tank], [1, 1, null], "taken")
+		wait(balance.respawn_delay - 1)
+		check(player.tank == null, "the usual delay")
+		wait(1)
+		check(player.tank != null and player.tank.stars == 0, "back without stars")
+
+
 ## By their own tanks and commands, not by bullets of the test.
 func test_real_shots() -> void:
 	var first: Tank = start(PLACE, Direction.RIGHT, 0, 2)

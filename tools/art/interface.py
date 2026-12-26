@@ -128,6 +128,14 @@ def pause():
 
 
 # Center lines of the letters: capital height 96, small letters 60, baseline at 0. Path and width.
+def life():
+    """Heart for a life that was earned, with a light and a dark edge so that it stands out from any ground."""
+    shape = "M48 86C20 64 8 50 8 32C8 18 18 9 30 9C38 9 45 13 48 20C51 13 58 9 66 9C78 9 88 18 88 32C88 50 76 64 48 86Z"
+    outline = lambda color, width: '<path d="%s" fill="%s" stroke="%s" stroke-width="%g" stroke-linejoin="round"/>' % (shape, color, color, width)
+    return svg(96, 96, outline(INK, 14), outline("#FFFFFF", 7), outline("#E8232E", 0),
+               '<ellipse cx="29" cy="27" rx="9" ry="7" fill="#FF8A8F" transform="rotate(-35 29 27)"/>')
+
+
 def tank(middle, light, dark):
     """Small tank from the side and above, its gun to the right. The proportions are those of tank_player_0."""
     width, height, scale = 56, 48, 47
@@ -239,7 +247,7 @@ PICTURES = {
     "slider_knob": lambda: knob("normal"), "slider_knob_selected": lambda: knob("selected"),
     "slider_knob_disabled": lambda: knob("disabled"), "slider_tick": tick,
     "slider_track": lambda: track(WOOD, WOOD_SIDE), "slider_filled": lambda: filled(WOOD_SIDE), "slider_filled_selected": lambda: filled(INK),
-    "icon_pause": pause, "title": title,
+    "icon_pause": pause, "icon_life": life, "title": title,
     **{"icon_player_%d" % number: (lambda tones=tones: tank(*tones)) for number, tones in PLAYERS.items()},
 }
 

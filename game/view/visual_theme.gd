@@ -21,6 +21,8 @@ extends Resource
 ## The board of a player, the origin is its top left corner. `Tank`: place, turn and scale of the tank model,
 ## `Lives`: a `Label3D` for the number, `Stars/Star1` to `Star3`, `Out`: shown when the player has no lives left.
 @export var player_board: PackedScene
+## Beside the field, in field coordinates, with a flag for every life of the base: `Flag1` to `Flag3`.
+@export var base_board: PackedScene
 
 @export_group("Terrain")
 ## One cell, a quarter tile.
@@ -66,6 +68,9 @@ extends Resource
 ## Text that shows points where they are gained: the root is a `Label3D`, `view` sets its text.
 @export var points_popup: PackedScene
 @export var points_popup_seconds: float
+## Sign that shows where a life was earned. It is drawn over everything.
+@export var life_popup: PackedScene
+@export var life_popup_seconds: float
 
 @export_group("Bonuses, one tile")
 @export var bonus_star: PackedScene

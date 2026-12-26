@@ -1,7 +1,7 @@
-"""What lies on the table beside the field: the tray of the enemy reserve and the boards of the players.
+"""What lies on the table beside the field: the tray of the enemy reserve, the boards of the players and of the base.
 
 Both are wooden boards with recesses, lower than the stand. The game puts the tank models on their markers.
-The tray is in field coordinates. A player board starts at its own top left corner on the table (y = 0).
+The tray and the board of the base are in field coordinates. A player board starts at its own top left corner on the table (y = 0).
 """
 import math
 
@@ -30,6 +30,12 @@ TANK_Z, TANK_LENGTH = 0.66, 1.24
 STARS_Z, STARS_LENGTH = 1.55, 0.54
 LIVES_Z, LIVES_LENGTH = 2.44, 1.24
 HEART_TOP, OUT_TOP = 0.045, 0.06
+
+# ---------- board of the base ----------
+# Under the boards of the players, with one place for every life.
+FLAGS, FLAG_PITCH, FLAG_DEPTH = 3, 0.74, 0.06
+FLAG_BOARD_Z, FLAG_BOARD_LENGTH = TRAY_Z + LENGTH + GAP, FLAGS * FLAG_PITCH + 0.08
+FLAG_BLUE, FLAG_LIGHT, POLE = "#2F6DB5", "#5E97D8", "#F1DDB4"
 
 
 def _transform(x, y, z, scale=1.0):
@@ -204,3 +210,26 @@ def board_places():
     """Name and Transform3D of both player boards in field coordinates."""
     for index in range(2):
         yield "Board%d" % (index + 1), _transform(BOARD_X, TABLE, TRAY_Z + index * (BOARD_LENGTH + GAP))
+
+
+def base_board():
+    """Flags lie flat in their recesses, so that they are clear from above."""
+    wood, floor = Mesh(), Mesh()
+    result = {"Wood": wood, "Floor": floor}
+    grain = lambda p: (p[2] / 4 + 0.37, (p[0] - p[1]) / 2 + 0.59)
+    top = TABLE + HEIGHT
+    middle = BOARD_X + WIDTH / 2
+    x0, x1 = middle - CELL_WIDTH / 2, middle + CELL_WIDTH / 2
+    first = FLAG_BOARD_Z + (FLAG_BOARD_LENGTH - FLAGS * FLAG_PITCH) / 2
+    for index in range(FLAGS):
+        z0 = first + index * FLAG_PITCH
+        _recess(wood, floor, grain, (x0, x1, z0, z0 + FLAG_PITCH), (CELL_WIDTH - 0.1, FLAG_PITCH - 0.08), top, FLAG_DEPTH, HOLLOW, 0.13, 2)
+        flag, ground, z = Mesh(), top - FLAG_DEPTH, z0 + FLAG_PITCH / 2
+        flag.box((0.07, 0.1, 0.58), (middle - 0.36, ground, z), POLE, bevel=0.015)
+        flag.box((0.34, 0.09, 0.4), (middle - 0.155, ground, z - 0.07), FLAG_LIGHT, bevel=0.015)
+        flag.box((0.36, 0.12, 0.4), (middle + 0.195, ground, z - 0.05), FLAG_BLUE, bevel=0.015)
+        result["Flag%d" % (index + 1)] = flag
+    rows = [first + index * FLAG_PITCH for index in range(1, FLAGS)]
+    _border(wood, grain, (BOARD_X, BOARD_X + WIDTH, FLAG_BOARD_Z, FLAG_BOARD_Z + FLAG_BOARD_LENGTH), (x0, x1, first, first + FLAGS * FLAG_PITCH),
+            ((), rows, (), rows), top, TABLE)
+    return result

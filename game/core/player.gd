@@ -11,6 +11,8 @@ var tank: Tank = null
 ## Ticks until a new tank may appear.
 var respawn_left: int = 0
 var score: int = 0
+## Whether fire was pressed in the last tick, with or without a tank: only a new press takes a life of the partner.
+var holds_fire: bool = false
 
 
 func _init(p_spawn: Vector2i, p_lives: int) -> void:
@@ -20,4 +22,4 @@ func _init(p_spawn: Vector2i, p_lives: int) -> void:
 
 ## Everything but the tank, see `Simulation.state_numbers`.
 func state_numbers() -> PackedInt64Array:
-	return [spawn.x, spawn.y, lives, respawn_left, score]
+	return [spawn.x, spawn.y, lives, respawn_left, score, int(holds_fire)]

@@ -34,7 +34,7 @@ The result is `build/macos/Battle City 2027.app`, which opens by double click on
 The app has only an ad-hoc signature: there is no Apple developer certificate behind it, and Apple has not notarized it. On another Mac, macOS (Gatekeeper) blocks a downloaded copy when it is opened. To play there, build the app from source on that Mac.
 
 ## How to play
-Destroy all 20 enemy tanks to win the stage. The next one follows, and you keep your score, your lives and the stars of your tank. After a defeat the game starts again from stage 1. You lose if the base is destroyed, even by your own bullet, or if you run out of your 3 lives, with a partner only when both of you have. An enemy bullet destroys your tank only when it has no stars left. Up to 4 enemies are on the field at once, 6 in a game with the computer:
+Destroy all 20 enemy tanks to win the stage. The next one follows, and you keep your score, your lives and the stars of your tank. The battle goes on for 4 seconds after the last enemy. The base has 3 lives for the whole game, shown as blue flags: when it is destroyed, even by your own bullet, the stage starts again with what you had at its beginning. You lose when the base has no lives left, or when you run out of your 3 lives, with a partner only when both of you have. After a defeat the game starts again from stage 1. An enemy bullet destroys your tank only when it has no stars left. Up to 4 enemies are on the field at once, 6 in a game with the computer:
 
 - almost white, a plain box: basic
 - light gray, an arrow with a wing: fast
@@ -59,7 +59,7 @@ An enemy that happens to drive over a bonus takes it away from you, with a falli
 - tank: the enemy destroyed last comes back at the end
 - helmet: the enemy cannot be harmed for 5 seconds
 
-"With computer" in the menu gives you a partner that the computer drives. It has its own lives, stars and score. Your bullets do not harm each other, but a hit stops the other tank for a second. Grenade, clock and shovel help both, the other bonuses only the one who takes them. If one of you runs out of lives, the other goes on alone, and whoever is out comes back in the next stage with 1 life.
+"With computer" in the menu gives you a partner that the computer drives. It has its own lives, stars and score. Your bullets do not harm each other, but a hit stops the other tank for a second. Grenade, clock and shovel help both, the other bonuses only the one who takes them. If one of you runs out of lives, the other goes on alone. Whoever is out can press Space to take a life from a partner who has at least 2, and otherwise comes back in the next stage with 1 life. The computer never takes one.
 
 "With a friend" lets another human drive the second tank, with the same rules. Either of you can pause and continue, and what one chooses in a window counts for both. Give your tank a name of up to 12 characters, so that you see who is who. Letters of any alphabet are allowed, but Chinese characters may appear as boxes.
 

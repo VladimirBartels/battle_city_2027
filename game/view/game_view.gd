@@ -5,9 +5,8 @@ extends Node3D
 
 const BULLET_HEIGHT: float = 0.4
 const POPUP_HEIGHT: float = 1.0
-const LIFE_TEXT: String = "+1 life"
-## From one line of text to the one below it, over the ground.
-const POPUP_LINE: float = 0.9
+## From the points to the sign of a life below them, and from one sign to the next, over the ground.
+const POPUP_LINE: float = 1.1
 ## Under the middle of the field: in front of the camera, but covered by the ground.
 const WARM_UP_PLACE: Vector3 = Vector3(6.5, -3.0, 6.5)
 
@@ -34,6 +33,8 @@ var _bricks: TerrainLayer
 var _steel: TerrainLayer
 var _reserve: EnemyReserve
 var _player_boards: PlayerBoards
+## null in the menu.
+var _base_board: BaseBoard
 var _base: Node3D
 # Terrain currently on screen.
 var _shown_cells: PackedByteArray = []
@@ -74,6 +75,10 @@ func show_simulation(simulation: Simulation) -> void:
 	add_child(_reserve)
 	_player_boards = PlayerBoards.new(theme, simulation.players)
 	add_child(_player_boards)
+	_base_board = null
+	if not simulation.players.is_empty():
+		_base_board = BaseBoard.new(theme, simulation)
+		add_child(_base_board)
 	refresh()
 
 
@@ -91,6 +96,8 @@ func refresh() -> void:
 	_update_effects()
 	_reserve.refresh(_simulation.remaining_order())
 	_player_boards.refresh()
+	if _base_board != null:
+		_base_board.refresh()
 	var tank_ids: Array[int] = []
 	var protected_ids: Array[int] = []
 	var frozen_ids: Array[int] = []
@@ -203,7 +210,7 @@ func _update_effects() -> void:
 		if _effects[effect] <= 0:
 			_effects.erase(effect)
 			effect.queue_free()
-	# Lines of text by place.
+	# Signs of lives by place.
 	var lines: Dictionary[Vector2i, int] = {}
 	for event: GameEvent in _simulation.events:
 		match event.type:
@@ -219,17 +226,13 @@ func _update_effects() -> void:
 				if _has_impact(event):
 					_add_effect(theme.bullet_impact, theme.bullet_impact_seconds, event.position)
 		if event.points > 0:
-			_add_popup("+%d" % event.points, event.position, 0)
+			var popup: Label3D = _add_effect(theme.points_popup, theme.points_popup_seconds, event.position, POPUP_HEIGHT)
+			popup.text = "+%d" % event.points
 		if event.type == GameEvent.Type.LIFE_GAINED:
 			# Under the points: above them it could get behind the score tags.
 			lines[event.position] = lines.get(event.position, 0) + 1
-			_add_popup(LIFE_TEXT, event.position, lines[event.position])
-
-
-func _add_popup(text: String, point: Vector2i, line: int) -> void:
-	var popup: Label3D = _add_effect(theme.points_popup, theme.points_popup_seconds, point, POPUP_HEIGHT)
-	popup.text = text
-	popup.position.z += line * POPUP_LINE
+			var sign_of_life: Node3D = _add_effect(theme.life_popup, theme.life_popup_seconds, event.position, POPUP_HEIGHT)
+			sign_of_life.position.z += lines[event.position] * POPUP_LINE
 
 
 # The base and a destroyed tank have an explosion of their own.
@@ -346,10 +349,15 @@ func _warm_up() -> void:
 	lives.outline_modulate.a = 0.0
 	# This text is drawn over everything, so it is made transparent. All of them, because letters are prepared one by one.
 	var popup: Label3D = theme.points_popup.instantiate()
-	popup.text = "+0123456789" + LIFE_TEXT
+	popup.text = "+0123456789"
 	popup.modulate.a = 0.0
 	popup.outline_modulate.a = 0.0
 	_warm_up_models.add_child(popup)
+	var sign_of_life: Node3D = theme.life_popup.instantiate()
+	for part: Node3D in sign_of_life.find_children("*", "SpriteBase3D", true, false) + sign_of_life.find_children("*", "Label3D", true, false):
+		part.set("modulate", Color.TRANSPARENT)
+		part.set("outline_modulate", Color.TRANSPARENT)
+	_warm_up_models.add_child(sign_of_life)
 	add_child(_warm_up_models)
 
 

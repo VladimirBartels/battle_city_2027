@@ -1,8 +1,9 @@
 class_name Outcome
 extends MenuWindow
-## The end of a stage: victory or defeat with the reason and the score. Also the end of the whole campaign.
+## The end of a stage: victory or defeat with the reason and the score, a lost life of the base. Also the end of the whole campaign.
 
 signal next_stage_chosen
+signal stage_again_chosen
 signal play_again_chosen
 signal main_menu_chosen
 
@@ -14,6 +15,7 @@ const NAMES: Array[String] = ["You", "Computer"]
 @onready var _reason: Label = $Center/Plate/Items/Reason
 @onready var _score: Label = $Center/Plate/Items/Score
 @onready var _next_stage: Button = $Center/Plate/Items/NextStage
+@onready var _stage_again: Button = $Center/Plate/Items/StageAgain
 @onready var _play_again: Button = $Center/Plate/Items/PlayAgain
 @onready var _main_menu: ConfirmButton = $Center/Plate/Items/MainMenu
 ## A player who is still shooting must not skip the result.
@@ -23,6 +25,7 @@ const NAMES: Array[String] = ["You", "Computer"]
 func _ready() -> void:
 	super()
 	_next_stage.pressed.connect(next_stage_chosen.emit)
+	_stage_again.pressed.connect(stage_again_chosen.emit)
 	_play_again.pressed.connect(play_again_chosen.emit)
 	_main_menu.confirmed.connect(main_menu_chosen.emit)
 	_delay.timeout.connect(_set_enabled.bind(true))
@@ -32,20 +35,27 @@ func _ready() -> void:
 func open(simulation: Simulation, stage_number: int, has_next_stage: bool, names: Array[String] = NAMES) -> void:
 	var is_won: bool = simulation.state == Simulation.State.WON
 	var is_complete: bool = is_won and not has_next_stage
+	var is_stage_again: bool = simulation.state == Simulation.State.BASE_LOST
 	_stage.text = "Stage %d" % stage_number
 	_score.text = _scores(simulation.players, is_complete, names.map(ShortName.fit.bind(_score)))
 	if is_won:
 		_title.text = "Campaign complete" if is_complete else "Victory"
 		_reason.text = "All enemies destroyed"
+	elif is_stage_again:
+		_title.text = "Base destroyed"
+		# The points of this stage are gone, so there is no score to show.
+		_score.text = "Lives of the base left: %d" % simulation.base_lives
 	else:
 		_title.text = "Defeat"
 		_reason.text = "No lives left" if simulation.field.base_alive else "Base destroyed"
-	_next_stage.visible = has_next_stage
-	_play_again.visible = not has_next_stage
-	_main_menu.asks = has_next_stage
+	_reason.visible = not is_stage_again
+	var next: Button = _next_stage if has_next_stage else _stage_again if is_stage_again else _play_again
+	for button: Button in [_next_stage, _stage_again, _play_again]:
+		button.visible = button == next
+	_main_menu.asks = next != _play_again
 	_set_enabled(false)
 	_delay.start()
-	_show_with(_next_stage if has_next_stage else _play_again)
+	_show_with(next)
 
 
 # A single player needs no name. `is_complete`: also what all of them have together.
@@ -63,5 +73,5 @@ static func _scores(players: Array[Player], is_complete: bool, names: Array) -> 
 
 
 func _set_enabled(is_enabled: bool) -> void:
-	for button: Button in [_next_stage, _play_again, _main_menu]:
+	for button: Button in [_next_stage, _stage_again, _play_again, _main_menu]:
 		enable(button, is_enabled)

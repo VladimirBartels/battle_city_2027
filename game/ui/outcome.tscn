@@ -67,6 +67,12 @@ layout_mode = 2
 theme_type_variation = &"PlayButton"
 text = "Next stage"
 
+[node name="StageAgain" type="Button" parent="Center/Plate/Items"]
+visible = false
+layout_mode = 2
+theme_type_variation = &"PlayButton"
+text = "Play stage again"
+
 [node name="PlayAgain" type="Button" parent="Center/Plate/Items"]
 layout_mode = 2
 theme_type_variation = &"PlayButton"

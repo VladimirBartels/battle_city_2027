@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/assets/environment/base_board.glb" id="model"]
+[ext_resource type="Material" path="res://game/assets/materials/ground.tres" id="ground"]
+[ext_resource type="Material" path="res://game/assets/materials/toy_paint.tres" id="toy_paint"]
+[ext_resource type="Material" path="res://game/assets/materials/wood.tres" id="wood"]
+
+[node name="BaseBoard" instance=ExtResource("model")]
+
+[node name="Wood" parent="." index="0"]
+material_override = ExtResource("wood")
+
+[node name="Floor" parent="." index="1"]
+material_override = ExtResource("ground")
+cast_shadow = 0
+
+[node name="Flag1" parent="." index="2"]
+material_override = ExtResource("toy_paint")
+cast_shadow = 0
+
+[node name="Flag2" parent="." index="3"]
+material_override = ExtResource("toy_paint")
+cast_shadow = 0
+
+[node name="Flag3" parent="." index="4"]
+material_override = ExtResource("toy_paint")
+cast_shadow = 0
