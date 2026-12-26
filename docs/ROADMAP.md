@@ -47,6 +47,7 @@
   - The base has 3 lives for the whole game, which cannot be refilled. When it is destroyed, the present stage starts again, and every player gets back the score, lives and stars from the start of this stage. Without lives of the base left the game is over. They are shown as small flags to the left of the field, in its lower half. This replaces the rule that a destroyed base ends the game at once (all decided by the user)
   - A player who is out takes a spare life of the partner by pressing the fire key, if the partner has at least 2. Nobody is asked, and it holds for the computer and for a friend alike (decided by the user)
   - Sound for everyone separately in a game with a friend: works already, `M` acts only on the own computer. Nothing to do
+- [ ] **Ten more stages**, 11 to 20, so that the game is harder to win (wanted by the user). Original maps, harder than the present ones, checked and measured like stages 1 to 10. To decide: whether a game of 20 stages in one go is too long, and a break is needed (for example going on later from the last stage reached, with the same lives)
 - [ ] **12. Three levels of difficulty**: easy, medium, hard, wanted by the user. The present balance is the starting point for medium. To decide: what changes (for example pauses between shots and arrivals of the enemies, their number on the field, lives, how active the partner is), where it is chosen in the menu, whether it is remembered
 - [ ] **Later**: second human player on the same device, visual theme D (realistic)
 
