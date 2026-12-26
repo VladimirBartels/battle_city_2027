@@ -43,6 +43,11 @@ cat "$temp"/log* | awk '
 		five = int(($2 - 1) / 5) * 5
 		add((five + 1) "-" (five + 5) " " $3)
 	}
+	# Only with all five stages: a part of them says nothing about the group.
+	function group(first, kind,    stage) {
+		for (stage = first; stage < first + 5; stage++) if (!((stage " " kind) in count)) return
+		row(first "-" (first + 4), kind)
+	}
 	function row(title, kind,    key) {
 		key = title " " kind
 		if (key in count)
@@ -50,10 +55,11 @@ cat "$temp"/log* | awk '
 				share(key, "lives"), share(key, "limit"), lost[key] / count[key], ticks[key] / count[key] / 60
 	}
 	END {
+		if (!last) { print "No battles: check --stages and --seeds" > "/dev/stderr"; exit 1 }
 		printf "%-6s %-8s %7s %6s %6s %6s %6s %6s %8s\n", "stage", "game", "battles", "won", "base", "lives", "limit", "lost", "seconds"
 		for (k = 1; k <= 2; k++) {
 			kind = k == 1 ? "alone" : "partner"
 			for (stage = 1; stage <= last; stage++) row(stage, kind)
-			for (stage = 1; stage <= last; stage += 5) row(stage "-" (stage + 4), kind)
+			for (stage = 1; stage <= last; stage += 5) group(stage, kind)
 		}
 	}'
