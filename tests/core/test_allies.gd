@@ -48,6 +48,10 @@ func test_taking_a_life_of_the_partner() -> void:
 		check_eq([player.lives, partner.lives], [0, 1], "the last life stays")
 		wait(1)
 		partner.lives = 2
+		check(not simulation.can_take_life(index), "not at once")
+		simulation.tick({id: fire})
+		check_eq([player.lives, partner.lives], [0, 2], "too early, by somebody who is still shooting")
+		wait(balance.take_life_delay)
 		check(simulation.can_take_life(index) and not simulation.can_take_life(1 - index), "possible now")
 		simulation.tick({id: fire})
 		check_eq([player.lives, partner.lives, player.tank], [1, 1, null], "taken")

@@ -9,10 +9,13 @@ signal main_menu_chosen
 
 ## Who plays, in the order of the players, unless `open` is told otherwise.
 const NAMES: Array[String] = ["You", "Computer"]
+## The flag of a lost life of the base is only a shadow.
+const LOST_FLAG: Color = Color(0.0, 0.0, 0.0, 0.18)
 
 @onready var _title: Label = $Center/Plate/Items/Title
 @onready var _stage: Label = $Center/Plate/Items/Stage
 @onready var _reason: Label = $Center/Plate/Items/Reason
+@onready var _flags: HBoxContainer = $Center/Plate/Items/Score/Flags
 @onready var _score: Label = $Center/Plate/Items/Score
 @onready var _next_stage: Button = $Center/Plate/Items/NextStage
 @onready var _stage_again: Button = $Center/Plate/Items/StageAgain
@@ -49,6 +52,11 @@ func open(simulation: Simulation, stage_number: int, has_next_stage: bool, names
 		_title.text = "Defeat"
 		_reason.text = "No lives left" if simulation.field.base_alive else "Base destroyed"
 	_reason.visible = not is_stage_again
+	_flags.visible = is_stage_again
+	# Room for the flags above the text.
+	_score.custom_minimum_size.y = 122.0 if is_stage_again else 0.0
+	for index: int in _flags.get_child_count():
+		(_flags.get_child(index) as TextureRect).self_modulate = Color.WHITE if index < simulation.base_lives else LOST_FLAG
 	var next: Button = _next_stage if has_next_stage else _stage_again if is_stage_again else _play_again
 	for button: Button in [_next_stage, _stage_again, _play_again]:
 		button.visible = button == next

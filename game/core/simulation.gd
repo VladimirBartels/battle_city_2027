@@ -184,7 +184,14 @@ static func waiting_id(index: int) -> int:
 
 ## Whether the player is out and gets a life of a partner by pressing fire.
 func can_take_life(index: int) -> bool:
-	return state == State.PLAYING and index < players.size() and players[index].lives == 0 and _find_giver() != null
+	return take_life_left(index) == 0
+
+
+## Ticks until the player, who is out, may take a life of a partner. -1 if there is none to take or no need for it.
+func take_life_left(index: int) -> int:
+	if state != State.PLAYING or index >= players.size() or players[index].lives > 0 or _find_giver() == null:
+		return -1
+	return players[index].respawn_left
 
 
 ## Commands by `Tank.id`, for a player without a tank by `waiting_id`. A tank without a command stands still. Nothing changes after the outcome.
@@ -331,7 +338,7 @@ func _destroy(tank: Tank, shooter: Player = null) -> void:
 	if player != null:
 		player.tank = null
 		player.lives -= 1
-		player.respawn_left = _balance.respawn_delay
+		player.respawn_left = _balance.respawn_delay if player.lives > 0 else _balance.take_life_delay
 	elif shooter != null:
 		event.points = _balance.enemies[tank.enemy_type].points
 		_add_score(shooter, event.points, event.position)
@@ -347,6 +354,8 @@ func _add_score(player: Player, points: int, place: Vector2i) -> void:
 
 
 func _add_life(player: Player, place: Vector2i) -> void:
+	if player.lives == 0:
+		player.respawn_left = mini(player.respawn_left, _balance.respawn_delay)
 	player.lives += 1
 	if player.tank != null:
 		_emit_for(GameEvent.Type.LIFE_GAINED, player.tank).position = place
@@ -481,11 +490,11 @@ func _build_wall(terrain: Field.Terrain) -> void:
 
 func _respawn_players() -> void:
 	for player: Player in players:
-		if player.tank != null or player.lives == 0:
+		if player.tank != null:
 			continue
 		if player.respawn_left > 0:
 			player.respawn_left -= 1
-		elif not TankMotion.is_taken(player.spawn, tanks):
+		elif player.lives > 0 and not TankMotion.is_taken(player.spawn, tanks):
 			_spawn_player_tank(player)
 
 

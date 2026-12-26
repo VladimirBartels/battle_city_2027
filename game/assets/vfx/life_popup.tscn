@@ -4,30 +4,54 @@
 
 [sub_resource type="Animation" id="animation"]
 resource_name = "play"
-length = 1.5
+length = 1.1
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
-tracks/0/path = NodePath("Heart:offset")
+tracks/0/path = NodePath("Heart:scale")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 1.5),
-"transitions": PackedFloat32Array(1, 1),
+"times": PackedFloat32Array(0, 0.16, 0.28, 0.75, 1.1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
 "update": 0,
-"values": [Vector2(-50, 0), Vector2(-50, 50)]
+"values": [Vector3(0.3, 0.3, 0.3), Vector3(1.25, 1.25, 1.25), Vector3(1, 1, 1), Vector3(1, 1, 1), Vector3(0.01, 0.01, 0.01)]
 }
 tracks/1/type = "value"
 tracks/1/imported = false
 tracks/1/enabled = true
-tracks/1/path = NodePath("Text:offset")
+tracks/1/path = NodePath("Text:scale")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
 tracks/1/keys = {
-"times": PackedFloat32Array(0, 1.5),
-"transitions": PackedFloat32Array(1, 1),
+"times": PackedFloat32Array(0, 0.08, 0.24, 0.36, 0.75, 1.1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [Vector2(55, 0), Vector2(55, 50)]
+"values": [Vector3(0.01, 0.01, 0.01), Vector3(0.3, 0.3, 0.3), Vector3(1.3, 1.3, 1.3), Vector3(1, 1, 1), Vector3(1, 1, 1), Vector3(0.01, 0.01, 0.01)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Heart:position")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.6, 1.1),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0.7, 0)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Text:position")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.6, 1.1),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0.7, 0)]
 }
 
 [sub_resource type="AnimationLibrary" id="library"]
@@ -38,6 +62,7 @@ _data = {
 [node name="LifePopup" type="Node3D"]
 
 [node name="Heart" type="Sprite3D" parent="."]
+physics_interpolation_mode = 2
 offset = Vector2(-50, 0)
 billboard = 1
 no_depth_test = true
@@ -45,16 +70,17 @@ render_priority = 12
 texture = ExtResource("heart")
 
 [node name="Text" type="Label3D" parent="."]
+physics_interpolation_mode = 2
 pixel_size = 0.01
-offset = Vector2(55, 0)
+offset = Vector2(62, 0)
 billboard = 1
 no_depth_test = true
 render_priority = 13
 outline_render_priority = 12
-modulate = Color(1, 0.82, 0.2, 1)
+modulate = Color(1, 0.93, 0.35, 1)
 outline_modulate = Color(0.45, 0.05, 0.08, 1)
 text = "+1"
-font_size = 96
+font_size = 104
 outline_size = 26
 
 [node name="Player" type="AnimationPlayer" parent="."]

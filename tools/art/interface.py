@@ -129,11 +129,24 @@ def pause():
 
 # Center lines of the letters: capital height 96, small letters 60, baseline at 0. Path and width.
 def life():
-    """Heart for a life that was earned, with a light and a dark edge so that it stands out from any ground."""
+    """Heart for a life that was earned, on a golden burst with a light and a dark edge: it stands out from any ground."""
     shape = "M48 86C20 64 8 50 8 32C8 18 18 9 30 9C38 9 45 13 48 20C51 13 58 9 66 9C78 9 88 18 88 32C88 50 76 64 48 86Z"
-    outline = lambda color, width: '<path d="%s" fill="%s" stroke="%s" stroke-width="%g" stroke-linejoin="round"/>' % (shape, color, color, width)
-    return svg(96, 96, outline(INK, 14), outline("#FFFFFF", 7), outline("#E8232E", 0),
-               '<ellipse cx="29" cy="27" rx="9" ry="7" fill="#FF8A8F" transform="rotate(-35 29 27)"/>')
+    heart = lambda color, width: '<path d="%s" transform="translate(22 22) scale(0.84)" fill="%s" stroke="%s" stroke-width="%g" stroke-linejoin="round"/>' % (
+        shape, color, color, width)
+    points = [(62 + r * math.sin(k * math.pi / 12), 62 + r * math.cos(k * math.pi / 12)) for k in range(24) for r in ((54, 43)[k % 2],)]
+    burst = "M" + "L".join("%.1f %.1f" % p for p in points) + "Z"
+    star = lambda color, width: '<path d="%s" fill="%s" stroke="%s" stroke-width="%g" stroke-linejoin="round"/>' % (burst, color, color, width)
+    return svg(124, 124, star(INK, 14), star("#FFFFFF", 6), star("#FFC61F", 0), heart("#FFFFFF", 12), heart("#E8232E", 0),
+               '<ellipse cx="46" cy="45" rx="7.5" ry="6" fill="#FF8A8F" transform="rotate(-35 46 45)"/>')
+
+
+def base_flag():
+    """Flag of the base for a life of it. Darkened by the window, it is a lost one, so the outline alone must be clear."""
+    cloth = "M14 9H66L55 24L66 39H14Z"
+    edge = lambda color, width: ' stroke="%s" stroke-width="%g" stroke-linejoin="round"' % (color, width)
+    return svg(72, 64, '<path d="%s" fill="%s"%s/>' % (cloth, INK, edge(INK, 8)), rect(5, 2, 12, 60, 6, INK),
+               '<path d="%s" fill="%s"%s/>' % (cloth, FLAG, edge(FLAG, 1)), rect(8, 5, 6, 54, 3, CARD),
+               '<path d="M36 12L48 24L36 36L24 24Z" fill="%s"/>' % AMBER_LIGHT, '<path d="M36 17L43 24L36 31L29 24Z" fill="%s"/>' % CARD)
 
 
 def tank(middle, light, dark):
@@ -247,7 +260,7 @@ PICTURES = {
     "slider_knob": lambda: knob("normal"), "slider_knob_selected": lambda: knob("selected"),
     "slider_knob_disabled": lambda: knob("disabled"), "slider_tick": tick,
     "slider_track": lambda: track(WOOD, WOOD_SIDE), "slider_filled": lambda: filled(WOOD_SIDE), "slider_filled_selected": lambda: filled(INK),
-    "icon_pause": pause, "icon_life": life, "title": title,
+    "icon_pause": pause, "icon_life": life, "icon_base_flag": base_flag, "title": title,
     **{"icon_player_%d" % number: (lambda tones=tones: tank(*tones)) for number, tones in PLAYERS.items()},
 }
 

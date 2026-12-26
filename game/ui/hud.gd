@@ -53,7 +53,10 @@ func _ready() -> void:
 
 func refresh(simulation: Simulation) -> void:
 	var players: Array[Player] = simulation.players
-	_hint.visible = simulation.can_take_life(own_index)
+	var ticks_left: int = simulation.take_life_left(own_index)
+	_hint.visible = ticks_left >= 0
+	var seconds: int = ceili(float(ticks_left) / Engine.physics_ticks_per_second)
+	_hint.text = "Take a life in %d" % seconds if seconds > 0 else "Fire: take a life"
 	if _tags.size() != players.size():
 		_make_tags(players.size())
 	for index: int in players.size():

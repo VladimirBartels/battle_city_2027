@@ -185,7 +185,7 @@ All O unless marked. The second player is played by the computer, called the par
 - Up to 6 enemies are on the field at once instead of 4 (K). This does not change when one of the two is out.
 - A bullet that hits an ally does no harm and takes no star. It stops, and the ally cannot move or shoot for 1 second (K, length O). Protection helps against it. A tank that is already stopped in this way is not stopped anew before the time is over. Bullets of the two fly through each other.
 - A bonus belongs to the one who takes it: star, life and helmet to that tank only. Grenade, clock and shovel work for both.
-- A player who is out presses the fire key to take a life from the partner, if the partner has at least 2 (decided by the user). Nobody is asked. The player comes back after the usual delay, without stars. A computer that is out does not take a life from the human by itself (O).
+- A player who is out presses the fire key to take a life from the partner, if the partner has at least 2 (decided by the user). This is possible 5 seconds after the last tank was lost. A small sign counts these seconds down and then says how to take the life (decided by the user). Nobody is asked. The player comes back after the usual delay, without stars. A computer that is out does not take a life from the human by itself (O).
 - If only one is out, the other goes on alone; a human who is out watches and can still pause or leave.
 - Whoever is out when the stage is won comes back on the next stage with 1 life, without stars and with the score kept.
 - The outcome window shows the scores of both, "You" and "Computer", and after the last stage also the sum of both.

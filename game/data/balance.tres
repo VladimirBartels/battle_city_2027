@@ -95,6 +95,7 @@ slide_distance = 256
 start_lives = 3
 base_lives = 3
 respawn_delay = 90
+take_life_delay = 300
 protection_time = 180
 ally_stop_time = 60
 comeback_lives = 1

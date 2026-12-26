@@ -162,6 +162,7 @@ static func _make_balance() -> Balance:
 	result.start_lives = 3
 	result.base_lives = 1
 	result.respawn_delay = 20
+	result.take_life_delay = 300
 	result.protection_time = 10
 	result.ally_stop_time = 12
 	result.comeback_lives = 1

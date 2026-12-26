@@ -126,6 +126,9 @@ func test_human_who_is_out() -> void:
 	check_eq([_board_lives(), _is_out(0), _is_out(1)], [["0", "3"], true, false], "boards")
 	check_eq(_scores(), ["700", "0"], "scores")
 	var hint: Label = main.get_node("Hud/Hint")
+	check_eq([hint.visible, hint.text], [true, "Take a life in 5"], "counts down")
+	await _wait_ticks(main.balance.take_life_delay)
+	check_eq(hint.text, "Fire: take a life", "over")
 	check(hint.visible, "a hint while the partner has lives to spare")
 	battle.players[1].lives = 1
 	var place: Vector2i = battle.players[1].tank.position
@@ -181,7 +184,7 @@ func test_human_who_is_out() -> void:
 func test_human_takes_a_life() -> void:
 	await _open_game([PLAIN])
 	_destroy_last_life(0)
-	await _wait_for_input()
+	await _wait_ticks(main.balance.take_life_delay + 5)
 	await _tap(KEY_SPACE)
 	check_eq(_board_lives(), ["1", "2"], "one life of the computer")
 	check(not (main.get_node("Hud/Hint") as Label).visible, "no hint any more")

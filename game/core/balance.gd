@@ -14,6 +14,8 @@ extends Resource
 @export var base_lives: int
 ## From the loss of a tank to the next one.
 @export var respawn_delay: int
+## From the loss of the last tank until its player may take a life of a partner.
+@export var take_life_delay: int
 ## How long a new player tank cannot be harmed.
 @export var protection_time: int
 ## How long a tank stands still after the bullet of an ally.

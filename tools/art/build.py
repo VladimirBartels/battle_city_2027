@@ -31,7 +31,7 @@ MATERIALS = {
     "Glow": GLOW, "Ground": "ground.tres", "Floor": "ground.tres", "Wood": "wood.tres", "Brass": "steel.tres",
     "Burst": "burst.tres", "Plates": "burst.tres", "Outline": "burst.tres", "Stand": "burst.tres", "Bubble": "protection.tres",
 }
-NO_SHADOW = {"Water", "Ice", "Glow", "Ground", "Floor", "Burst", "Plates", "Outline", "Stand", "Bubble", "Frost", "Star", "Flag1", "Flag2", "Flag3"}
+NO_SHADOW = {"Water", "Ice", "Glow", "Ground", "Floor", "Burst", "Plates", "Outline", "Stand", "Bubble", "Frost", "Star"}
 MODEL_IMPORT = """[remap]
 
 importer="scene"
@@ -103,9 +103,10 @@ def animation(length, tracks, loop=False):
     return lines + ['\n[sub_resource type="AnimationLibrary" id="library"]', "_data = {", '&"play": SubResource("animation")', "}"]
 
 
-def write_scene(model, meshes, motion=None, in_physics=False, box=None, extra=(), resources=(), hidden=()):
+def write_scene(model, meshes, motion=None, in_physics=False, box=None, extra=(), resources=(), hidden=(), places=()):
     """`motion`: result of `animation`, played at once. `in_physics`: it moves nodes, which must happen in physics ticks.
-    `extra`: lines with more nodes, `resources`: lines with what they need, `hidden`: names of meshes that start hidden."""
+    `extra`: lines with more nodes, `resources`: lines with what they need, `hidden`: names of meshes that start hidden,
+    `places`: names of meshes with their Transform3D."""
     used = sorted({MATERIALS.get(name, PAINT) for name in meshes})
     lines = ["[gd_scene format=3]\n", '[ext_resource type="PackedScene" path="%s" id="model"]' % resource_path(model)]
     lines += ['[ext_resource type="Material" path="res://game/assets/materials/%s" id="%s"]' % (m, m.split(".")[0]) for m in used]
@@ -115,6 +116,8 @@ def write_scene(model, meshes, motion=None, in_physics=False, box=None, extra=()
     lines.append('\n[node name="%s" instance=ExtResource("model")]' % title)
     for index, name in enumerate(meshes):
         lines.append('\n[node name="%s" parent="." index="%d"]' % (name, index))
+        if name in dict(places):
+            lines.append("transform = " + dict(places)[name])
         lines.append('material_override = ExtResource("%s")' % MATERIALS.get(name, PAINT).split(".")[0])
         if name in hidden:
             lines.append("visible = false")
@@ -193,7 +196,7 @@ def write_beside_the_field(folder):
     group = lambda name: '\n[node name="%s" type="Node3D" parent="."]' % name
     write("reserve", reserve.tray(), extra=[group("Slots")] + [marker(name, "Slots", place) for name, place in reserve.slots()])
     write("player_board_star", reserve.star())
-    write("base_board", reserve.base_board())
+    write("base_board", reserve.base_board(), places=list(reserve.flag_places()))
     middle, top = reserve.WIDTH / 2, reserve.HEIGHT
     nodes = [marker("Tank", ".", reserve.tank_place())]
     # The outline has the color of the number and makes it bolder. It lies flat on the heart, readable from the camera.
