@@ -35,6 +35,7 @@ The main session is the orchestrator: it splits work into tasks, delegates them 
 ## Git
 - One branch per task: `feat/…`, `fix/…`, `art/…`, `audio/…`, `chore/…`. Changes reach `main` only through a PR.
 - Only the orchestrator commits, pushes and opens PRs, and only with the user's consent. Review comments in a PR are posted by `reviewer`.
+- Every PR that changes the game raises the version in `project.godot`: a stage of the roadmap the second number (0.2.0 to 0.3.0), a smaller change or a fix the third (0.3.0 to 0.3.1). PRs with only documents or tools leave it. Copies with different versions cannot play together.
 
 ## Hard constraints
 - Classic mechanics, original content. No sprites, music, logo or maps from the original game. The repository is public.

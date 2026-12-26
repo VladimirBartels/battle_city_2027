@@ -51,14 +51,17 @@
   - **Time after the last enemy**: the battle always goes on for 4 more seconds, with or without a bonus on the field (decided by the user)
   - **A more colorful sign for an extra life**: more striking than the text with points, with a heart
   - **Version of the game**: a version number that grows with every release and is shown in the main menu, so that friends can see whether they have the same one
-- [ ] **Ten more stages**, 11 to 20, so that the game is harder to win (wanted by the user). Original maps, harder than the present ones, checked and measured like stages 1 to 10. To decide: whether a game of 20 stages in one go is too long, and a break is needed (for example going on later from the last stage reached, with the same lives)
-- [ ] **12. Three levels of difficulty**: easy, medium, hard, wanted by the user. The present balance is the starting point for medium. To decide: what changes (for example pauses between shots and arrivals of the enemies, their number on the field, lives, how active the partner is), where it is chosen in the menu, whether it is remembered
+- [x] **Ten more stages**, 11 to 20, so that the game is harder to win (wanted by the user). Original maps, harder than the present ones, checked and measured like stages 1 to 10. No saved progress and no "Continue" for now: the user decides after longer play
+- [ ] **12. Three levels of difficulty** (agreed with the user): chosen in the menu and remembered. Medium is the present balance
+  - Easy: 5 lives at the start, enemies shoot less often and arrive more slowly, the partner is more active
+  - Hard: 2 lives at the start, enemies shoot more often and arrive faster, the partner plays as on medium
+  - In a game with a friend, the level of the one who creates the game counts for both (proposal)
+- [ ] **Two short sounds**, noticed on the way: one of its own for a lost base with lives left (now the melody of a defeat), and one for taking a life of the partner (now silent)
 - [ ] **Later**: second human player on the same device, visual theme D (realistic)
 
 ## Optional
 Wanted by the user, without a date or a fixed order. Each one is decided separately before it starts.
 
-- [ ] **Partner a little more forward**: about 10 % of its time in the upper half of the field instead of the present 2 to 3 %
 - [ ] **Moving tracks**: the tracks of a tank visibly run while it drives, and stand still when it stands
 - [ ] **iOS version**: touch controls, safe areas, icon, export preset. Needs Xcode and the iOS export templates
 - [ ] **Test on an iPhone**: speed, heat and battery, sound, readability on the small screen, touch controls. Needs the iOS version. A free Apple account is enough for the user's own device

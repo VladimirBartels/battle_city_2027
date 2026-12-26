@@ -189,6 +189,9 @@ func _step() -> void:
 	var friend: FriendGame = _main.get("_friend")
 	var tick: int = friend.get("_tick") if friend != null else -1
 	_main.call("_physics_process", 1.0 / 60.0)
+	if battle != _main.simulation:
+		# A new stage, before its first tick. The bots would lose the base too often to get through all stages in one game.
+		_main.simulation.base_lives = _main.balance.base_lives
 	if friend == null:
 		return
 	_was_playing = true
