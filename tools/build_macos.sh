@@ -1,14 +1,14 @@
 #!/bin/sh
-# Builds build/macos/Battle City 2027.app and checks it. Works from any folder and deletes nothing outside build/macos.
-# An existing app is replaced only when the new one has passed all checks.
+# Builds the app and a .zip of it in build/macos and checks them. Works from any folder and deletes nothing outside
+# build/macos.
+#   tools/build_macos.sh            "Battle City 2027 v<version> preview", replaces the last preview of this version
+#   tools/build_macos.sh --release  "Battle City 2027 v<version>", never replaces anything
+# A preview is replaced only when the new one has passed all checks.
 set -eu
 tools=$(cd "$(dirname "$0")" && pwd)
 root=$(dirname "$tools")
-name="Battle City 2027.app"
 out="$root/build/macos"
-# The bundle takes some names from the file name, so the new app has its final name in a folder of its own.
 new="$out/new"
-app="$new/$name"
 
 fail() {
 	echo "Build failed: $1" >&2
@@ -35,8 +35,24 @@ expect() {
 	[ -n "$3" ] && [ "$2" = "$3" ] || fail "$1 is '$2', expected '$3'"
 }
 
+case "$*" in
+	"") suffix=" preview" ;;
+	--release) suffix="" ;;
+	*) fail "unknown arguments '$*', only --release is possible" ;;
+esac
 [ "$(uname)" = Darwin ] || fail "this script needs macOS"
 version=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' "$root/project.godot")
+[ -n "$version" ] || fail "project.godot has no version"
+name="Battle City 2027 v$version$suffix"
+if [ -z "$suffix" ]; then
+	for file in "$out/$name.app" "$out/$name.zip"; do
+		[ ! -e "$file" ] || fail "there is a release $version already: $file
+Raise the version in project.godot."
+	done
+fi
+# Made in a folder of its own, so that the present files stay until all checks are over. Inside the app, the names have no
+# version: they come from the name of the project.
+app="$new/$name.app"
 bundle=$(sed -n 's/^application\/bundle_identifier="\(.*\)"$/\1/p' "$root/export_presets.cfg")
 
 # 4.8.stable.official.6b1d9928d -> 4.8.stable
@@ -76,6 +92,13 @@ mkdir "$temp/home"
 cd "$temp"
 run "the app does not start" env HOME="$temp/home" "$binary" --headless --quit-after 30
 
-rm -rf "${out:?}/$name"
-mv "$app" "$out/"
-echo "Built $out/$name, version $version, $(du -sh "$out/$name" | cut -f 1 | tr -d ' ')"
+echo "Packing"
+ditto -c -k --norsrc --keepParent "$app" "$new/$name.zip" || fail "the archive cannot be made"
+ditto -x -k "$new/$name.zip" "$temp/unpacked" || fail "the archive cannot be opened"
+codesign --verify --deep --strict "$temp/unpacked/$name.app" || fail "the signature in the archive is not valid"
+
+rm -rf "${out:?}/$name.app" "${out:?}/$name.zip"
+mv "$app" "$new/$name.zip" "$out/"
+for file in "$out/$name.app" "$out/$name.zip"; do
+	echo "Built $file, $(du -sh "$file" | cut -f 1 | tr -d ' ')"
+done

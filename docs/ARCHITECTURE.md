@@ -209,7 +209,7 @@ It imports changes and runs `tests/run_tests.gd` in four processes, each with a 
 - `project.godot` holds the default size at scale 2, so that the window does not change its size at startup on a Mac with a Retina display.
 
 ## macOS build
-`tools/build_macos.sh` imports the assets, exports the preset `macOS` from `export_presets.cfg` and checks the result: signature, bundle identifier, version, no entitlements, no texts for permissions, and a start without a window. An error in Godot's output stops the build even if Godot exits with 0. The existing app is replaced only by one that passed.
+`tools/build_macos.sh` imports the assets, exports the preset `macOS` from `export_presets.cfg` and checks the result: signature, bundle identifier, version, no entitlements, no texts for permissions, and a start without a window. An error in Godot's output stops the build even if Godot exits with 0. Then it packs the app into a `.zip` and checks the signature in it. Both have the version in the name: `Battle City 2027 v<version> preview`, or with `--release` `Battle City 2027 v<version>`. A preview replaces only the last preview of the same version, and only when it has passed. A release never replaces anything: if there is one of this version, the build stops. Inside, a preview is the same as a release, the menu shows the same number.
 
 - The version is set only in `project.godot` (`application/config/version`), the icon as well (`application/config/icon`). The fields in the preset stay empty and take them from there.
 - The app is universal (arm64 and x86_64). Godot then requires `import_etc2_astc`. No texture is compressed for the graphics card, so the setting changes nothing in the picture.

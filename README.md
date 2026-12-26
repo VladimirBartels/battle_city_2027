@@ -29,7 +29,7 @@ You also need the macOS export templates of the same Godot version (in the edito
 ```bash
 tools/build_macos.sh
 ```
-The result is `build/macos/Battle City 2027.app`, which opens by double click on the Mac that built it. It is built for Apple silicon (macOS 13 or later) and Intel (macOS 11 or later), but the Intel part has never been run. The volumes are shared with the game run from source.
+The result is `build/macos/Battle City 2027 v<version> preview.app`, which opens by double click on the Mac that built it, and a `.zip` of it with the same name. The next preview of the same version replaces it. `tools/build_macos.sh --release` makes a release, without "preview" in the name, and stops if there is one of this version already. The version comes from `project.godot`. The app is built for Apple silicon (macOS 13 or later) and Intel (macOS 11 or later), but the Intel part has never been run. The volumes are shared with the game run from source.
 
 The app has only an ad-hoc signature: there is no Apple developer certificate behind it, and Apple has not notarized it. On another Mac, macOS (Gatekeeper) blocks a downloaded copy when it is opened. To play there, build the app from source on that Mac.
 
