@@ -24,9 +24,9 @@ Sliding (O): if the center of the tank is on ice and the player releases the dir
 
 ## Goal
 - Destroy 20 enemy tanks and protect the base (C).
-- Defeat: the base is destroyed by any bullet, including the player's own, or the player runs out of lives (K).
+- The base is destroyed by any bullet, including the player's own (K). In the classic game that is a defeat; here the base has 3 lives, see "Campaign". Defeat: the base has no life left, or no player has one.
 - The base is surrounded by a brick wall half a tile thick (K).
-- If the last enemy is destroyed in the same tick as the base or the player's last tank, it is a defeat (O).
+- If the last enemy is destroyed in the same tick as the base or the player's last tank, the stage is not won (O).
 
 ## Enemies
 - Four types (C): basic, fast, rapid-fire, armored (names and roles K). The armored tank takes 4 hits (K). In the classic game it changes color with them (C); here it loses its plates, because color shows something else.
@@ -164,11 +164,11 @@ All O.
 - `Esc`, `P` or the pause button on the screen pause the battle, `Esc` or `P` again continue it. The pause window shows the number of the stage and has "Continue", "New game" and "Main menu".
 - When the window loses focus, the battle is paused by itself. It never continues by itself: the player decides when.
 - During a pause the battle stands completely still and its sounds wait. It goes on exactly where it stopped. Keys held when the pause began do not count afterwards until they are pressed again.
-- The outcome window shows the number of the stage and the score. After a victory it offers "Next stage", after a defeat and after the last stage "Play again", which starts at stage 1, and always "Main menu". Its buttons work after 1 second, and a key held since the battle does not press them: a player who is still shooting must not skip the result. There is no pause after the outcome.
+- The outcome window shows the number of the stage and the score. After a victory it offers "Next stage", after a lost base with lives left "Play stage again", after a defeat and after the last stage "Play again", which starts at stage 1, and always "Main menu". Its buttons work after 1 second, and a key held since the battle does not press them: a player who is still shooting must not skip the result. There is no pause after the outcome.
 - `R` starts a new game after a defeat and after the last stage. It does nothing elsewhere: a slip during a battle must not cost the whole game.
 - `M` switches all sound off and on everywhere. This is not remembered after the game is closed.
 - Volumes go from 0 to 10, where 10 is the loudness of the files and 0 is silence. They work at once and are remembered between launches. "Sounds" covers the battle and the interface, "Music" the melodies.
-- "New game" and "Main menu" lose the game in progress. In the pause window and after a victory followed by another stage they ask once: the first press changes the text to "Lose this game?", the second one confirms. For half a second after the question a press does nothing, so that a double click does not confirm. Selecting something else takes the question back.
+- "New game" and "Main menu" lose the game in progress. In the pause window, after a victory followed by another stage and after a lost base with lives left they ask once: the first press changes the text to "Lose this game?", the second one confirms. For half a second after the question a press does nothing, so that a double click does not confirm. Selecting something else takes the question back.
 - Every menu can be used with the mouse, with a touch, and with the keyboard alone: arrows or `W A S D`, `Enter` or `Space`. The selected item is always clearly visible.
 - "Quit" is not shown on iOS.
 - The main menu shows the version of the game, small, in the lower right corner, for example "v0.2.0". It grows with every build that is given to others.
@@ -211,7 +211,7 @@ All O. Two humans on two computers, in the place of the partner played by the co
 - Both computers calculate the same battle, only the commands are sent. Every command takes effect a short time after the key press, for both players alike, so that it can arrive in time. The game measures the connection before the start and chooses this time for the whole game: about 0.1 seconds on a good connection, at most about 0.3. On a slow connection both see a short note before the first stage. If a command is late all the same, both battles wait for it; after half a second a sign says so, and `Esc` then offers to leave the game.
 - A window that opens by itself during a game with a friend (the friend's pause, a message, the question whether to leave) reacts only after 1 second, so that a player who is still shooting does not press its buttons.
 - Pause: either of the two can pause and continue, always for both. Losing the window focus does not pause, it only releases the keys.
-- "Next stage", "Play again", "New game" and "Main menu": what one player chooses counts for both. Leaving ends the game for the friend as well, with a message.
+- "Next stage", "Play stage again", "Play again", "New game" and "Main menu": what one player chooses counts for both. Leaving ends the game for the friend as well, with a message.
 - If the connection is lost, the battle stops, and after a few seconds without the friend a message leads back to the main menu. Going on with the computer in the friend's place may come later.
 - The two battles are compared all the time. If they ever differ, the game stops with a message instead of going on with two different battles.
 - Every player gives the own tank a name (decided by the user), in the window "With a friend", before creating or joining a game. It is remembered on this computer. Up to 12 characters: letters of any alphabet, digits, space, hyphen; anything else is left out. Letters without a picture are left out, and a name that is too wide for its place is shortened there. Chinese characters may appear as boxes, because the font does not have them. Without a name it is "Player 1" or "Player 2".

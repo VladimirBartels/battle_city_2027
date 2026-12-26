@@ -190,6 +190,8 @@ func test_human_takes_a_life() -> void:
 	check(not (main.get_node("Hud/Hint") as Label).visible, "no hint any more")
 	main.simulation.players[0].lives = 3
 	_destroy_last_life(1)
+	await _wait_ticks(main.balance.take_life_delay)
+	check(main.simulation.can_take_life(1), "it could")
 	await _wait_ticks(60)
 	check_eq(main.simulation.players[1].lives, 0, "the computer takes none")
 	check(not (main.get_node("Hud/Hint") as Label).visible, "nor a hint for it")
