@@ -1,0 +1,119 @@
+# What a relay has to do, step by step. Every relay is checked with this file: the one for Cloudflare in the tests here,
+# and both the local and the deployed one by tools/check_relay.sh.
+#
+# a, b and c are copies of the game. "gets" is the very next message, and at the end of a scenario nobody may have one
+# left. `room *` stands for any proper code.
+
+== Two meet, talk and part
+a opens /create
+a gets room *
+b joins a
+a gets ready
+b gets ready
+a sends 01
+a sends 02ff00
+b sends 0a
+a sends 03
+b gets 01
+b gets 02ff00
+b gets 03
+a gets 0a
+b sends 07
+b leaves
+a gets 07
+a gets gone
+c joins a
+c gets refused unknown
+c is closed 1000
+
+== Codes that no room can have
+a opens /join/
+a gets refused unknown
+b opens /join/ABC
+b gets refused unknown
+c opens /join/abcd
+c gets refused unknown
+a opens /join/ABCDE
+a gets refused unknown
+b opens /join/AB0D
+b gets refused unknown
+
+== A third one, a long silence, and somebody who stays after the end
+a opens /create
+a gets room *
+wait 12
+b joins a
+a gets ready
+b gets ready
+c joins a
+c gets refused full
+wait 12
+a sends 01
+b gets 01
+b sends 02
+a gets 02
+b leaves
+a gets gone
+a sends 03
+a is closed 1000
+
+== The creator does not wait
+a opens /create
+a gets room *
+a leaves
+b joins a
+b gets refused unknown
+
+== A text is not allowed
+a opens /create
+a gets room *
+b joins a
+a gets ready
+b gets ready
+b says ready
+b is closed 1008
+a gets gone
+
+== Neither is a message that is too large
+a opens /create
+a gets room *
+b joins a
+a gets ready
+b gets ready
+a sends 256 bytes
+b gets 256 bytes
+a sends 257 bytes
+a is closed 1008
+b gets gone
+
+== Neither is a message before the friend is there
+a opens /create
+a gets room *
+a sends 01
+a is closed 1008
+b joins a
+b gets refused unknown
+
+== Two rooms at once
+a opens /create
+a gets room *
+c opens /create
+c gets room *
+b joins a
+a gets ready
+b gets ready
+d joins c
+c gets ready
+d gets ready
+a sends 01
+c sends 02
+b sends 03
+d sends 04
+a gets 03
+b gets 01
+c gets 04
+d gets 02
+a leaves
+b gets gone
+c sends 05
+d gets 05
