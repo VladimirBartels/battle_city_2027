@@ -430,12 +430,16 @@ func _work_off_inbox() -> void:
 			_break_off(Ending.BROKEN)
 
 
-# The friend may have begun the next battle already, or ended the present one.
+# The friend may have begun the next battle already, or ended the present one. A pause can come just before the end: then
+# the next battle may be over as well before we have begun it. For that the friend has made its choice.
 func _is_early(message: FriendMessage) -> bool:
+	var is_of_next_battle: bool = step == Step.PLAYING and not _is_battle and message.game_round == _round + 1
 	match message.type:
 		FriendMessage.Type.COMMANDS, FriendMessage.Type.CHECKED_COMMANDS:
-			return step == Step.PLAYING and not _is_battle and message.game_round == _round + 1
+			return is_of_next_battle
 		FriendMessage.Type.ROUND_END:
+			if is_of_next_battle:
+				return _their_choice >= 0
 			return _is_battle and message.game_round == _round and _tick <= message.tick
 	return false
 
