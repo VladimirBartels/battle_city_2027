@@ -55,7 +55,7 @@
 - [ ] **12. Three levels of difficulty** (agreed with the user): chosen in the menu and remembered. Medium is the present balance
   - Easy: 5 lives at the start, enemies shoot less often and arrive more slowly, the partner is more active
   - Hard: 2 lives at the start, enemies shoot more often and arrive faster, the partner plays as on medium
-  - In a game with a friend, the level of the one who creates the game counts for both (proposal)
+  - In a game with a friend, the level of the one who creates the game counts for both (decided by the user)
 - [ ] **Two short sounds**, noticed on the way: one of its own for a lost base with lives left (now the melody of a defeat), and one for taking a life of the partner (now silent)
 - [ ] **Later**: second human player on the same device, visual theme D (realistic)
 

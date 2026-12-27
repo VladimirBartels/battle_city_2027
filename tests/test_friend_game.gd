@@ -186,6 +186,39 @@ func test_pause_by_either_and_by_both() -> void:
 		check_eq(copies[0].battles, 1, "the same battle")
 
 
+## A pause can come just before the end. Then the battle ends in the first ticks after it, on the faster side perhaps
+## before the other one has noticed that it goes on.
+func test_battle_ends_right_after_a_pause() -> void:
+	# How long the one who has chosen to go on stands still: not at all, or for some ticks.
+	for still: int in [0, 1, 10]:
+		for left: int in range(1, FriendGame.MIN_DELAY + 3):
+			for slow: int in 2:
+				var title: String = "%d ticks after the pause, copy %d stands still for %d" % [left, slow, still]
+				_open_peaceful()
+				line.delay_msec = 0 if still > 0 else 40
+				_run(50)
+				_bring_to(BattleCopy.State.PAUSE)
+				var end: int = copies[0].hashes.size() + left
+				copies[slow].game.choose(CONTINUE)
+				for tick: int in still + 60:
+					for copy: BattleCopy in copies:
+						if copy.hashes.size() == end - 1:
+							copy.simulation.field.base_alive = false
+					if tick < still:
+						_step_only(1 - slow)
+						# The next choice may be there as well.
+						copies[1 - slow].game.choose(FriendGame.Choice.STAGE_AGAIN)
+					else:
+						_run(1)
+				_check_same(title)
+				check(copies[0].hashes.size() >= end and copies[1].hashes.size() >= end, "played to the end: " + title)
+				copies[slow].game.choose(FriendGame.Choice.STAGE_AGAIN)
+				_run(60)
+				check(_are(BattleCopy.State.BATTLE), "the next battle: " + title)
+				check_eq([copies[0].battles, copies[1].battles], [2, 2], "battles: " + title)
+				_check_same("in the next battle, " + title)
+
+
 func test_pause_in_two_neighboring_ticks() -> void:
 	for distance: int in 12:
 		_open_peaceful()
@@ -405,6 +438,26 @@ func test_garbage() -> void:
 		(links[0] as MemoryLink).put(FriendMessage.choice(copies[0].game.get("_round"), value))
 		_run(5)
 		check_eq(_endings()[0], FriendGame.Ending.BROKEN, "choice %d" % value)
+	# The end of a battle that the friend cannot have begun, because it has not chosen anything.
+	for rounds: int in [-3, 0, 1, 2]:
+		_open_peaceful()
+		_run(50)
+		_bring_to(BattleCopy.State.PAUSE)
+		(links[0] as MemoryLink).put(FriendMessage.round_end((copies[0].game.get("_round") as int) + rounds, 1, 5))
+		_run(5)
+		check_eq(_endings()[0], FriendGame.Ending.BROKEN, "an end in a pause, %d rounds on" % rounds)
+	# With a choice it may have. Whether the end is right shows when the battle is played.
+	_open_peaceful()
+	_run(50)
+	_bring_to(BattleCopy.State.PAUSE)
+	var pause_round: int = copies[0].game.get("_round")
+	(links[0] as MemoryLink).put(FriendMessage.choice(pause_round, CONTINUE))
+	(links[0] as MemoryLink).put(FriendMessage.round_end(pause_round + 1, 1, 5))
+	_step_only(0)
+	check_eq(_endings()[0], FriendGame.Ending.NONE, "it may be true")
+	for tick: int in 5:
+		_step_only(0)
+	check_eq(_endings()[0], FriendGame.Ending.DIFFERENT, "a wrong end after a choice")
 	for round: int in 300:
 		_open_peaceful()
 		_run(generator.randi_range(0, 8))
