@@ -47,7 +47,7 @@ var simulation: Simulation
 ## New for every battle. The same seed and input give the same battle.
 var battle_seed: int
 
-## All stages of the campaign, loaded at the start.
+## All stages of the campaign, loaded at the start. A game may have fewer, see `_stage_count`.
 var _stages: Array[Stage] = []
 ## Of the battle in progress, in `_stages`.
 var _stage_index: int = 0
@@ -63,6 +63,8 @@ var _with_computer: bool = false
 ## Of the game in progress. It comes from the settings when a game is chosen in the main menu, with a friend from the
 ## creator.
 var _level: Difficulty.Level = Difficulty.Level.MEDIUM
+## Of the game in progress, one of `Campaign.LENGTHS`. It comes from the same place as the level.
+var _game_length: int = Campaign.DEFAULT_LENGTH
 ## The balance of that level, for everything in a battle. Made anew for every new game.
 var _level_balance: Balance
 ## The game with a friend, null in every other one. What the players choose then counts for both and comes from here.
@@ -280,6 +282,7 @@ func _join_friend(game: FriendGame) -> void:
 	_friend = game
 	_with_computer = false
 	_level = game.level
+	_game_length = game.game_length
 	if game.is_slow():
 		_notice.show_text("Slow connection: tanks react %.1f s late" % (game.delay / float(Engine.physics_ticks_per_second)))
 
@@ -382,10 +385,11 @@ func _leave_game() -> void:
 func _start_chosen_game(with_computer: bool) -> void:
 	_with_computer = with_computer
 	_level = _settings.level
+	_game_length = _settings.game_length
 	_start_game()
 
 
-# With the same players and on the same level as before.
+# With the same players, on the same level and as long as before.
 func _start_game() -> void:
 	_level_balance = levels[_level].make_balance(balance)
 	_open_stage(0, [])
@@ -423,7 +427,7 @@ func _open_stage(index: int, carried: Array[PlayerProgress], base_lives: int = 0
 	var name_places: Array[Vector3] = []
 	for player: Player in simulation.players:
 		name_places.append(GameView.to_world(player.spawn + Vector2i.ONE * Field.HALF_TILE, NAME_HEIGHT))
-	_opening.open(index + 1, _level, _tank_names(), name_places)
+	_opening.open(index + 1, _stage_count(), _level, _tank_names(), name_places)
 
 
 # Only in a game with a friend.
@@ -462,7 +466,12 @@ func _choice_after_outcome() -> FriendGame.Choice:
 
 
 func _is_last_stage() -> bool:
-	return _stage_index + 1 == _stages.size()
+	return _stage_index + 1 == _stage_count()
+
+
+# Of the game in progress.
+func _stage_count() -> int:
+	return mini(_game_length, _stages.size())
 
 
 func _pause() -> void:

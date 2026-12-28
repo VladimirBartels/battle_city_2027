@@ -4,6 +4,7 @@
 # on how often the bots lose. Options for the relay come first, those for the copies after `--`, see
 # tests/processes/friend_player.gd: tools/test_two_copies.sh --delay=50 -- --wins=2
 # A level of difficulty for each copy: tools/test_two_copies.sh -- --wins=5 --level=hard --friend-level=easy
+# The length of a game in the same way: --length=10 --friend-length=30. Without it the longest one is played.
 #
 # With --relay=<address> it uses that relay instead of a local one, always at real speed: a relay on the internet limits
 # the messages and counts them. After a deployment: tools/test_two_copies.sh --relay=wss://... -- --wins=2 --rest=25

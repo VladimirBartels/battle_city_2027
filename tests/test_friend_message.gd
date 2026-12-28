@@ -5,10 +5,10 @@ const RULES: PackedByteArray = [1, 2, 3, 4, 5, 6, 7, 8]
 
 
 func test_what_is_written_is_read() -> void:
-	var hello: FriendMessage = FriendMessage.read(FriendMessage.hello(RULES, -(1 << 62), Difficulty.Level.HARD, "Анна-1"))
+	var hello: FriendMessage = FriendMessage.read(FriendMessage.hello(RULES, -(1 << 62), Difficulty.Level.HARD, 30, "Анна-1"))
 	check_eq(
-		[hello.type, hello.protocol, hello.fingerprint, hello.game_seed, hello.level, hello.tank_name],
-		[FriendMessage.Type.HELLO, FriendMessage.PROTOCOL, RULES, -(1 << 62), Difficulty.Level.HARD, "Анна-1"], "greeting"
+		[hello.type, hello.protocol, hello.fingerprint, hello.game_seed, hello.level, hello.game_length, hello.tank_name],
+		[FriendMessage.Type.HELLO, FriendMessage.PROTOCOL, RULES, -(1 << 62), Difficulty.Level.HARD, 30, "Анна-1"], "greeting"
 	)
 	var plain: FriendMessage = FriendMessage.read(FriendMessage.commands_from(1, 2, 3, [4]))
 	check_eq([plain.game_round, plain.tick, plain.reserve, plain.commands, plain.check_tick], [1, 2, 3, PackedByteArray([4]), -1], "commands")
@@ -46,7 +46,7 @@ func test_wrong_sizes_and_values() -> void:
 	var many: PackedByteArray = []
 	many.resize(FriendMessage.MAX_COMMANDS + 1)
 	var good: Array[PackedByteArray] = [
-		FriendMessage.hello(RULES, 1, Difficulty.Level.MEDIUM, "Anna"), FriendMessage.commands_from(1, 2, 3, [1, 2, 3]),
+		FriendMessage.hello(RULES, 1, Difficulty.Level.MEDIUM, 20, "Anna"), FriendMessage.commands_from(1, 2, 3, [1, 2, 3]),
 		FriendMessage.commands_from(1, 2, 3, [1, 2, 3], 60, 5), FriendMessage.round_end(1, 2, 3), FriendMessage.choice(1, 1),
 		FriendMessage.alive(), FriendMessage.end(1), FriendMessage.probe(1), FriendMessage.start(6),
 	]
@@ -90,14 +90,32 @@ func test_random_bytes() -> void:
 
 func test_level_in_the_greeting() -> void:
 	for level: Difficulty.Level in Difficulty.TITLES:
-		check_eq(FriendMessage.read(FriendMessage.hello(RULES, 1, level, "Anna")).level, level, Difficulty.TITLES[level])
-	var bytes: PackedByteArray = FriendMessage.hello(RULES, 1, Difficulty.Level.MEDIUM, "Anna")
+		check_eq(FriendMessage.read(FriendMessage.hello(RULES, 1, level, 20, "Anna")).level, level, Difficulty.TITLES[level])
+	var bytes: PackedByteArray = FriendMessage.hello(RULES, 1, Difficulty.Level.MEDIUM, 20, "Anna")
 	for value: int in range(Difficulty.Level.size(), 256):
 		bytes[FriendMessage.HELLO_LEVEL] = value
 		check(FriendMessage.read(bytes) == null, "level %d is garbage" % value)
 	# All versions must be able to read this much.
 	check_eq(bytes.slice(0, 5), PackedByteArray([1, 66, 67, FriendMessage.PROTOCOL, 0]), "start of the greeting")
-	check(FriendMessage.hello(RULES, 1, Difficulty.Level.HARD, "A".repeat(12)).size() <= 256, "the relay takes the longest one")
+	check(FriendMessage.hello(RULES, 1, Difficulty.Level.HARD, 20, "A".repeat(12)).size() <= 256, "the relay takes the longest one")
+
+
+func test_game_length_in_the_greeting() -> void:
+	var bytes: PackedByteArray = FriendMessage.hello(RULES, 1, Difficulty.Level.HARD, 20, "Anna")
+	for value: int in 256:
+		bytes[FriendMessage.HELLO_LENGTH] = value
+		var message: FriendMessage = FriendMessage.read(bytes)
+		if value in [10, 20, 30]:
+			check(message != null and message.game_length == value, "%d stages" % value)
+			check_eq(FriendMessage.hello(RULES, 1, Difficulty.Level.HARD, value, "Anna"), bytes, "written with %d stages" % value)
+		else:
+			check(message == null, "%d stages are garbage" % value)
+	# The greeting of the version before this byte: its first letter may even look like a length.
+	var old: PackedByteArray = FriendMessage.hello(RULES, 1, Difficulty.Level.HARD, 20, "Anna")
+	old.remove_at(FriendMessage.HELLO_LENGTH)
+	old.encode_u16(3, 5)
+	var greeting: FriendMessage = FriendMessage.read(old)
+	check(greeting != null and greeting.protocol == 5, "it is read as another version, not as garbage")
 
 
 ## What is not allowed is left out. An older copy of the game allows more, and it must still be able to play with us.
@@ -107,14 +125,14 @@ func test_names_from_outside() -> void:
 		[[0x200b], ""], [[0x1f600], ""], [[32, 65], "A"], [[65, 32, 32, 66], "A B"], [[65, 0x301, 0x301, 0x301], "A\u0301\u0301"],
 		[[0x301], ""], [[0x3164, 0x3164], ""], [[65, 0x115f], "A"],
 	]:
-		var bytes: PackedByteArray = FriendMessage.hello(RULES, 1, Difficulty.Level.MEDIUM, "")
+		var bytes: PackedByteArray = FriendMessage.hello(RULES, 1, Difficulty.Level.MEDIUM, 20, "")
 		for code: int in case[0]:
 			bytes.resize(bytes.size() + 4)
 			bytes.encode_u32(bytes.size() - 4, code)
 		var message: FriendMessage = FriendMessage.read(bytes)
 		check(message != null and message.tank_name == case[1], "%s is read as '%s'" % [case[0], message.tank_name if message != null else "nothing"])
-	check(FriendMessage.read(FriendMessage.hello(RULES, 1, Difficulty.Level.MEDIUM, "A".repeat(12))) != null, "12 letters")
-	check(FriendMessage.read(FriendMessage.hello(RULES, 1, Difficulty.Level.MEDIUM, "A".repeat(13))) == null, "13 letters")
+	check(FriendMessage.read(FriendMessage.hello(RULES, 1, Difficulty.Level.MEDIUM, 20, "A".repeat(12))) != null, "12 letters")
+	check(FriendMessage.read(FriendMessage.hello(RULES, 1, Difficulty.Level.MEDIUM, 20, "A".repeat(13))) == null, "13 letters")
 
 
 ## The first copies given to friends end the game when a name is not clean by their rule: no name of ours may break it.

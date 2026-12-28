@@ -68,6 +68,10 @@
   - The tracks of a tank visibly run while it drives, and stand still when it stands
   - The star appears 25% more often, the other five bonuses share the rest equally
   - Four enemies of a stage bring a bonus instead of three
+- [x] **15. Thirty stages and the length of a game** (wanted by the user)
+  - Ten more original stages, 21 to 30, harder than 11 to 20
+  - The length of a game is chosen in the settings: 10, 20 or 30 stages, always the first ones. 20 is the default
+  - In a game with a friend, the length of the one who creates the game counts for both, like the level of difficulty
 - [ ] **Later**: second human player on the same device, visual theme D (realistic)
 
 ## Optional

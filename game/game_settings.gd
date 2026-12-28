@@ -30,6 +30,14 @@ var level: Difficulty.Level = Difficulty.Level.MEDIUM:
 			level = value
 			_save()
 			changed.emit()
+## Stages of the next game, one of `Campaign.LENGTHS`. In a game with a friend that of its creator counts.
+var game_length: int = Campaign.DEFAULT_LENGTH:
+	set(value):
+		var possible: int = value if Campaign.LENGTHS.has(value) else Campaign.DEFAULT_LENGTH
+		if game_length != possible:
+			game_length = possible
+			_save()
+			changed.emit()
 ## For games with a friend, see `TankName`. Empty without one.
 var tank_name: String = "":
 	set(value):
@@ -49,6 +57,7 @@ func _init(path: String = DEFAULT_PATH) -> void:
 	sounds = _find_number(text, "sounds", MAX_VOLUME, MAX_VOLUME)
 	music = _find_number(text, "music", MAX_VOLUME, MAX_VOLUME)
 	level = _find_number(text, "level", Difficulty.Level.size() - 1, Difficulty.Level.MEDIUM) as Difficulty.Level
+	game_length = _find_number(text, "length", Campaign.LENGTHS.max() as int, Campaign.DEFAULT_LENGTH)
 	tank_name = _find_name(text)
 	_path = path
 
@@ -60,6 +69,7 @@ func _save() -> void:
 	file.set_value(SECTION, "sounds", sounds)
 	file.set_value(SECTION, "music", music)
 	file.set_value(GAME_SECTION, "level", level)
+	file.set_value(GAME_SECTION, "length", game_length)
 	# As numbers: the file then has no symbol that could be damaged or would need quoting.
 	file.set_value(TANK_SECTION, "name", " ".join(Array(TankName.to_code_points(tank_name)).map(str)))
 	var error: Error = file.save(_path)

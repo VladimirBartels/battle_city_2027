@@ -100,10 +100,10 @@ Folders are created together with their first content.
 - A pause means no ticks and `Engine.time_scale = 0`. This stops animations and the `TIME` of shaders, so the whole picture stands still, water and trees as well. Whatever has to run in a pause must ignore the time scale, like the timer of `Notice`.
 - The windows in `game/ui/` are `Control` scenes with the theme on their root and `MenuWindow` as their base class. It keeps one selection for keyboard and pointer: the pointer selects only when it moves. A new window gets its first item selected.
 - `Main` holds back repeats of keys pressed before a window opened, and clicks and touches for 0.2 s after the window got its focus back and for 0.5 s after the main menu opened (`_ignore_clicks`). Only the press is held back: without it a button or a slider ignores the release. A button that is enabled later has to forget earlier presses, see `Outcome` and `Hud.can_pause`.
-- The windows of a game with a friend are in `FriendLobby`, the volumes and the level of difficulty in `SettingsWindow`. Both stand over the empty battlefield in the state `MENU`. `Esc` goes one step back.
+- The windows of a game with a friend are in `FriendLobby`, the volumes, the level of difficulty and the length of a game in `SettingsWindow`. Both stand over the empty battlefield in the state `MENU`. `Esc` goes one step back.
 - `Hud` shows a `ScoreTag` for every entry of `Simulation.players`, centered above the field, so there is none in the menu. The pictures of the tanks are the list `player_icons` of `hud.tscn`, by index of the player. The number has a fixed width for six digits, so that nothing moves when it grows.
 - Built-in `ui_*` actions move the selection. `Main` adds `W A S D` to them by physical key. `Esc`, `P`, `R` and `M` are read by physical key too.
-- `GameSettings` keeps the volumes, the level of difficulty and the name of the tank in `user://settings.cfg` and saves every change. It reads the file itself, because `ConfigFile` reports a damaged file as an engine error. Tests set `settings_path` of the main scene to a file of their own: extend `tests/support/main_test.gd`. Its `_open` skips the opening of the stage.
+- `GameSettings` keeps the volumes, the level of difficulty, the length of a game and the name of the tank in `user://settings.cfg` and saves every change. It reads the file itself, because `ConfigFile` reports a damaged file as an engine error. Tests set `settings_path` of the main scene to a file of their own: extend `tests/support/main_test.gd`. Its `_open` skips the opening of the stage.
 
 ### Ceremony
 - `Ceremony` (`game/ui/`) is a `MenuWindow` around the scene of the designer, whose contract is in `ART_DIRECTION.md`. `Main` opens it instead of `Outcome` in the same state `OUTCOME`, hides `View` and `Hud`, and `_enter` brings them and the camera back, so every way out does.
@@ -135,7 +135,7 @@ Binary, little-endian, first byte is the type. The exact layout is in `game/net/
 
 | Message | Content | Bytes |
 |---|---|---|
-| HELLO | "BC", protocol, fingerprint, seed, level, name | 22 to 70 |
+| HELLO | "BC", protocol, fingerprint, seed, level, number of stages, name | 23 to 71 |
 | PROBE | number | 2 |
 | START | delay in ticks | 2 |
 | COMMANDS | round, first tick, reserve, one byte per tick, usually 3 | 13 |

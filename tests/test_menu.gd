@@ -340,6 +340,29 @@ func test_volume_is_set_and_remembered() -> void:
 	await _close()
 
 
+func test_game_length_is_set_and_remembered() -> void:
+	await _open(true, true)
+	main.call("_open_settings")
+	_check_game_length("20 stages", 1.0, 20)
+	check(not FileAccess.file_exists(settings_path), "nothing is saved yet")
+	for key: Key in [KEY_DOWN, KEY_S, KEY_DOWN]:
+		await _tap(key)
+	for step: Array in [[KEY_RIGHT, 30], [KEY_D, 30], [KEY_A, 20], [KEY_LEFT, 10], [KEY_LEFT, 10]]:
+		await _tap(step[0])
+		check_eq(_selected(), "Length", "the row stays selected")
+		_check_game_length("%d stages" % step[1], step[1] / 10.0 - 1.0, step[1])
+	check_eq([GameSettings.new(settings_path).level, GameSettings.new(settings_path).sounds], [Difficulty.Level.MEDIUM, 10], "the rest stays")
+	await _close(true)
+	await _open(true, true, true)
+	main.call("_open_settings")
+	_check_game_length("10 stages", 0.0, 10)
+	await _wait_for_input()
+	_accept_clicks()
+	await _click(main.get_node("SettingsWindow/Center/Plate/Items/Length/Slider") as Control)
+	_check_game_length("20 stages", 1.0, 20)
+	await _close()
+
+
 func test_sound_off_in_every_state() -> void:
 	await _open(true, true)
 	var audio: GameAudio = main.get_node("Audio")
@@ -397,6 +420,12 @@ func _check_volumes(sounds: String, music: String) -> void:
 	check_eq((volumes.get_node("Sounds/Value") as Label).text, sounds, "sounds")
 	check_eq((volumes.get_node("Music/Value") as Label).text, music, "music")
 	check_eq((volumes.get_node("Sounds/Slider") as HSlider).value, sounds.to_float(), "slider")
+
+
+func _check_game_length(text: String, place: float, saved: int) -> void:
+	var row: Node = main.get_node("SettingsWindow/Center/Plate/Items/Length")
+	check_eq([(row.get_node("Value") as Label).text, (row.get_node("Slider") as HSlider).value], [text, place], "row with the length")
+	check_eq(GameSettings.new(settings_path).game_length, saved, "saved length")
 
 
 func _music() -> String:

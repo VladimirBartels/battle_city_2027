@@ -89,6 +89,42 @@ func test_level_of_the_creator_counts_for_both() -> void:
 		await _close()
 
 
+## Whatever the friend has set, and that stays as it is. Of twelve stages.
+func test_game_length_of_the_creator_counts_for_both() -> void:
+	var paths: Array[String] = []
+	paths.resize(12)
+	paths.fill(PLAIN)
+	for lengths: Array in [[10, 30], [30, 10]]:
+		var stage_count: int = 10 if lengths[0] == 10 else 12
+		await _open(paths)
+		for index: int in 2:
+			mains[index].call("_open_settings")
+			(mains[index].get_node("SettingsWindow/Center/Plate/Items/Length/Slider") as HSlider).value = [10, 20, 30].find(lengths[index])
+			(mains[index].get_node("SettingsWindow/Center/Plate/Items/Back") as Button).pressed.emit()
+		await _meet()
+		_check_length(lengths, 1, stage_count)
+		# Straight to stage 10, on both sides before the first tick.
+		for main: Main in mains:
+			main.call("_open_stage", 9, main.simulation.progress(), 3)
+		_check_length(lengths, 10, stage_count)
+		await _skip_opening()
+		await _win()
+		var expected: Array = ["Ceremony"] if stage_count == 10 else ["Outcome"]
+		check_eq([_windows(0), _windows(1)], [expected, expected], "after stage 10 of %d" % stage_count)
+		if stage_count == 10:
+			await _end_ceremony(0)
+			await _end_ceremony(1)
+			_tap(1, KEY_R)
+		else:
+			_button(1, "Outcome/Center/Plate/Items/NextStage").pressed.emit()
+		await _until(func() -> bool: return _states() == [Main.State.OPENING, Main.State.OPENING])
+		_check_length(lengths, 1 if stage_count == 10 else 11, stage_count)
+		mains[1].call("_leave_game")
+		_button(1, "OnePlayer").pressed.emit()
+		check_eq(_stage_title(1), "Stage 1 of %d" % (12 if lengths[1] == 30 else 10), "alone the own length counts again")
+		await _close()
+
+
 func test_pause_outcome_and_leaving() -> void:
 	await _open()
 	await _meet()
@@ -438,6 +474,17 @@ func tank_place(index: int) -> Vector2i:
 func _tags(index: int) -> Array:
 	return mains[index].get_node("Hud/Scores").get_children().map(func(tag: Node) -> Array:
 		return [(tag.get_node("Items/Name") as Label).text, (tag.get_node("Items/Number") as Label).text])
+
+
+func _stage_title(index: int) -> String:
+	return (mains[index].get_node("Opening/Center/Plate/Items/Title") as Label).text
+
+
+## `lengths`: in the settings of both.
+func _check_length(lengths: Array, stage_number: int, stage_count: int) -> void:
+	for index: int in 2:
+		check_eq(_stage_title(index), "Stage %d of %d" % [stage_number, stage_count], "opening %d: %s" % [index, lengths])
+		check_eq(GameSettings.new(mains[index].settings_path).game_length, lengths[index], "own setting %d: %s" % [index, lengths])
 
 
 ## `levels`: in the settings of both. Every battle is on the first one.

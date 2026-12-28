@@ -76,6 +76,34 @@ func test_level_is_remembered() -> void:
 	_remove()
 
 
+func test_game_length_is_remembered() -> void:
+	_remove()
+	check_eq(GameSettings.new(path).game_length, 20, "without a file")
+	check(not FileAccess.file_exists(path), "loading writes nothing")
+	for length: int in [10, 30, 20]:
+		var settings: GameSettings = GameSettings.new(path)
+		settings.game_length = length
+		check_eq(GameSettings.new(path).game_length, length, "%d stages" % length)
+	for length: int in [0, -10, 1, 15, 40, 266]:
+		var settings: GameSettings = GameSettings.new(path)
+		settings.game_length = 10
+		settings.game_length = length
+		check_eq([settings.game_length, GameSettings.new(path).game_length], [20, 20], "%d stages are impossible" % length)
+	# A file of a version that knew only the level.
+	const OLD: String = "[volume]\n\nsounds=3\nmusic=4\n\n[game]\n\nlevel=2\n"
+	for line: String in [
+		"", "length=", "length=0", "length=1", "length=11", "length=29", "length=40", "length=99", "length=100", "length=-10", "length=10.5",
+		"length=\"10\"", "length=null", "length=99999999999999999999", "[tank", "xlength=10",
+	]:
+		_write((OLD + line).to_utf8_buffer())
+		var settings: GameSettings = GameSettings.new(path)
+		check_eq([settings.game_length, settings.level, settings.sounds, settings.music], [20, Difficulty.Level.HARD, 3, 4], "file with '%s'" % line)
+		settings.game_length = 30
+		settings = GameSettings.new(path)
+		check_eq([settings.game_length, settings.level, settings.sounds, settings.music], [30, Difficulty.Level.HARD, 3, 4], "saved over '%s'" % line)
+	_remove()
+
+
 func _write(bytes: PackedByteArray) -> void:
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	file.store_buffer(bytes)

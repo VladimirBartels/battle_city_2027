@@ -1,6 +1,6 @@
 # Battle City 2027
 
-A 3D game based on the mechanics of classic tank arcades. Godot 4, GDScript. A campaign of 20 stages is playable from the first to the last, on three levels of difficulty, with bonuses and score, the "Diorama" models and effects, and sound. There is no music during the battle, only at its start and end. Whoever wins the last stage gets a ceremony with fireworks.
+A 3D game based on the mechanics of classic tank arcades. Godot 4, GDScript. A campaign of 30 stages is playable from the first to the last, in games of 10, 20 or 30 stages, on three levels of difficulty, with bonuses and score, the "Diorama" models and effects, and sound. There is no music during the battle, only at its start and end. Whoever wins the last stage gets a ceremony with fireworks.
 
 ## Running the game
 You need Godot 4.8. From the project root:
@@ -59,7 +59,7 @@ An enemy that happens to drive over a bonus takes it away from you, with a falli
 - tank: the enemy destroyed last comes back at the end
 - helmet: the enemy cannot be harmed for 5 seconds
 
-"Difficulty" in the settings sets the level for all kinds of game, at first Medium: 5 lives on Easy, 3 on Medium, 2 on Hard, and the enemies arrive and shoot more slowly or faster. In a game with a friend, the level of the one who creates the game counts for both.
+"Difficulty" in the settings sets the level for all kinds of game, at first Medium: 5 lives on Easy, 3 on Medium, 2 on Hard, and the enemies arrive and shoot more slowly or faster. "Game length" sets how many stages a game has: 10, 20 or 30, at first 20. It always starts at stage 1. In a game with a friend, the level and the length of the one who creates the game count for both.
 
 "With computer" in the menu gives you a partner that the computer drives. It has its own lives, stars and score. Your bullets do not harm each other, but a hit stops the other tank for a second. Grenade, clock and shovel help both, the other bonuses only the one who takes them. If one of you runs out of lives, the other goes on alone. Whoever is out can press Space to take a life from a partner who has at least 2, and otherwise comes back in the next stage with 1 life. The computer never takes one.
 

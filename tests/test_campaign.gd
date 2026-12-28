@@ -61,6 +61,66 @@ func test_campaign_of_one_stage() -> void:
 	await _close()
 
 
+## Of 31 stages. Those in between are skipped.
+func test_game_ends_after_the_chosen_length() -> void:
+	for length: int in [10, 20, 30]:
+		for with_computer: bool in [false, true]:
+			await _open_campaign(_many(31), length, with_computer)
+			main.call("_start_game")
+			_check_opening(1, length)
+			main.call("_open_stage", length - 2, main.simulation.progress(), 3)
+			_check_opening(length - 1, length)
+			_skip_opening()
+			await _win_with(3, 100, 0)
+			check_eq(_played_after_outcome(), "mus_victory.wav", "music of a stage")
+			await _choose("NextStage")
+			_check_opening(length, length)
+			_skip_opening()
+			await _win_with(3, 100, 0, "Ceremony")
+			check_eq(_played_after_outcome(), "mus_campaign_won.wav", "music of the whole game")
+			await _end_ceremony()
+			await _click(main.get_node("Ceremony/Scene/%PlayAgain") as Control)
+			_check_opening(1, length)
+			await _close()
+
+
+func test_campaign_shorter_than_the_game() -> void:
+	for case: Array in [[12, 10, 10], [12, 20, 12], [12, 30, 12], [2, 10, 2]]:
+		await _open_campaign(_many(case[0]), case[1])
+		main.call("_open_stage", case[2] - 1, main.simulation.progress(), 3)
+		_check_opening(case[2], case[2])
+		_skip_opening()
+		await _win_with(3, 100, 0, "Ceremony")
+		await _close()
+
+
+## Only a choice in the main menu begins a game of another length.
+func test_length_lasts_for_the_whole_game() -> void:
+	await _open_campaign(_many(31), 10)
+	var settings: GameSettings = main.get("_settings")
+	settings.game_length = 30
+	await _tap(KEY_P)
+	(main.get_node("PauseMenu/Center/Plate/Items/NewGame") as ConfirmButton).confirmed.emit()
+	_check_opening(1, 10)
+	_skip_opening()
+	main.simulation.base_lives = 1
+	main.simulation.field.base_alive = false
+	await _wait_for_input()
+	await _choose("PlayAgain")
+	_check_opening(1, 10)
+	main.call("_open_stage", 9, main.simulation.progress(), 3)
+	_skip_opening()
+	await _win_with(3, 100, 0, "Ceremony")
+	await _end_ceremony()
+	await _tap(KEY_R)
+	_check_opening(1, 10)
+	for button: String in ["OnePlayer", "WithComputer"]:
+		main.call("_leave_game")
+		(main.get_node("MainMenu/Center/Lines/Plate/Items/" + button) as Button).pressed.emit()
+		_check_opening(1, 30)
+	await _close()
+
+
 func test_defeat_starts_from_the_beginning() -> void:
 	await _open_campaign([PLAIN, ICE])
 	for by_base: bool in [true, false]:
@@ -398,8 +458,16 @@ func _traces() -> Array:
 	return [models, (view.get("_effects") as Dictionary).values(), playing, (audio.get("_delayed") as Array).size(), Engine.time_scale]
 
 
-func _open_campaign(paths: Array[String]) -> void:
+func _many(count: int) -> Array[String]:
+	var paths: Array[String] = []
+	paths.resize(count)
+	paths.fill(PLAIN)
+	return paths
+
+
+func _open_campaign(paths: Array[String], game_length: int = 20, with_computer: bool = false) -> void:
 	_remove_settings()
+	GameSettings.new(settings_path).game_length = game_length
 	main = (load("res://game/main.tscn") as PackedScene).instantiate()
 	main.settings_path = settings_path
 	main.campaign = Campaign.new()
@@ -408,7 +476,7 @@ func _open_campaign(paths: Array[String]) -> void:
 	main.balance.victory_delay = 0
 	main.balance.enemy_limit = 0
 	tree.root.add_child(main)
-	(main.get_node("MainMenu/Center/Lines/Plate/Items/OnePlayer") as Button).pressed.emit()
+	(main.get_node("MainMenu/Center/Lines/Plate/Items/" + ("WithComputer" if with_computer else "OnePlayer")) as Button).pressed.emit()
 	_skip_opening()
 	await tree.physics_frame
 
@@ -441,9 +509,12 @@ func _choose(button: String) -> void:
 	await _click(main.get_node("Outcome/Center/Plate/Items/" + button) as Control)
 
 
-func _check_opening(stage_number: int) -> void:
+## `stage_count` 0: as with the default length.
+func _check_opening(stage_number: int, stage_count: int = 0) -> void:
+	if stage_count == 0:
+		stage_count = mini(20, main.campaign.stage_paths.size())
 	check_eq([main.state, _windows()], [Main.State.OPENING, ["Opening"]], "opening of stage %d" % stage_number)
-	check_eq((main.get_node("Opening/Center/Plate/Items/Title") as Label).text, "Stage %d" % stage_number, "name")
+	check_eq((main.get_node("Opening/Center/Plate/Items/Title") as Label).text, "Stage %d of %d" % [stage_number, stage_count], "name")
 
 
 ## Everything that can be read in the outcome window.
