@@ -4,7 +4,7 @@ import math
 from mesh_kit import Mesh, _linear, circle, rgb, rot, rounded
 
 RUBBER = "#34343A"
-CLEAT = "#4A4A52"
+CLEAT = "#5A5A64"
 DARK = "#2C2C32"
 CREAM = "#FFF3D6"
 # Main and second paint of each player, by number. A new entry needs new names in ALL.
@@ -17,9 +17,60 @@ ARMORED_PAINT = ("#3A3D42", "#282A2E")
 # Marks and torn edges of the armored tank. Its tracks are lighter than its hull, so that they show when the plates are gone.
 BARE_METAL = "#C3C9CE"
 ARMORED_RUBBER, ARMORED_CLEAT = "#5B6067", "#A0A7AE"
+# Distance driven after which every track looks the same again. It must stay clearly longer than two steps of the fastest
+# tank, 0.0625 per frame, or the tracks seem to run backwards. GameView begins again at 0 after a whole tile, so a tile
+# has to be a multiple of it.
+TRACK_PERIOD = 0.2
+# Cleat: length at its foot and at its top, height, and the lug that hangs over the outer side of the track.
+CLEAT_FOOT, CLEAT_TOP, CLEAT_HEIGHT, LUG_DEPTH, LUG_THICK = 0.102, 0.076, 0.018, 0.036, 0.01
 
 
-def tracks(m, wheel, x=0.35, width=0.2, length=0.88, height=0.24, wheels=4, cleats=True, z=0.0, sides=(-1, 1),
+def on_track(s, n, run, r):
+    """Point (y, z) and outward normal of a closed track around its middle. `s` is the way along it from the front end of
+    the top backwards, `n` the height above it. tracks.gdshaderinc calculates the same."""
+    lap = run + math.pi * r
+    side = 1 if s % (2 * lap) < lap else -1
+    s %= lap
+    a = max(s - run, 0) / r
+    up, back = side * math.cos(a), side * math.sin(a)
+    return (up * (r + n), side * (min(s, run) - run / 2) + back * (r + n)), (up, back)
+
+
+def cleats_around(m, x, z, width, run, r, side, color):
+    """Cleats around the whole track, also under the tank, so that none appears or vanishes when they run."""
+    lap = 2 * (run + math.pi * r)
+    count = round(lap / TRACK_PERIOD)
+    # The cleats have to fill the lap exactly, so they run up to a few percent faster or slower than the tank.
+    speed = lap / (count * TRACK_PERIOD)
+    foot, top, high, low = CLEAT_FOOT / 2, CLEAT_TOP / 2, CLEAT_HEIGHT, LUG_THICK - LUG_DEPTH
+    # `edge` lies inside the beveled rim of the track, so that no gap shows there.
+    inner, edge, outer = -0.44 * width, width / 2 - 0.02, width / 2 + LUG_THICK
+    # Faces: corners (x, way along the track, height) and the normal of the face in the same order.
+    faces = [([(inner, -foot, 0), (inner, -top, high), (inner, top, high), (inner, foot, 0)], (-1, 0, 0))]
+    for end in (-1, 1):
+        # Half of the top and of the lug: the fold in the middle lets the cleat bend around the ends of the track.
+        faces += [([(inner, 0, high), (outer, 0, high), (outer, end * top, high), (inner, end * top, high)], (0, 0, 1)),
+                  ([(outer, 0, high), (outer, 0, low), (outer, end * top, low), (outer, end * top, high)], (1, 0, 0)),
+                  ([(outer, 0, low), (edge, 0, -LUG_DEPTH), (edge, end * top, -LUG_DEPTH), (outer, end * top, low)], (1, 0, -1)),
+                  ([(inner, end * foot, 0), (edge, end * foot, 0), (outer, end * top, high), (inner, end * top, high)], (0, end * high, foot - top)),
+                  ([(edge, end * foot, 0), (edge, end * top, -LUG_DEPTH), (outer, end * top, low), (outer, end * top, high)], (0.4, end, 0))]
+    for i in range(count):
+        points, normals, triangles, motion = [], [], [], []
+        for corners, (nx, along, up) in faces:
+            first = len(points)
+            triangles += [(first, first + 1, first + 2), (first, first + 2, first + 3)]
+            for cx, cs, n in corners:
+                s = (run / 2 + i * lap / count + cs) % lap
+                (y, cz), (oy, oz) = on_track(s, n, run, r)
+                points.append((x + side * cx, r + y, z + cz))
+                normals.append((side * nx, up * oy - along * oz, up * oz + along * oy))
+                motion.append((s, n, run, r, speed, z))
+        m.motion += [(0.0,) * 6] * (len(m.points) - len(m.motion))
+        m.add(points, normals, triangles, color, solid=False)
+        m.motion += motion
+
+
+def tracks(m, wheel, x=0.35, width=0.2, length=0.88, height=0.24, wheels=4, z=0.0, sides=(-1, 1),
            rubber=RUBBER, cleat=CLEAT):
     r = height * 0.499
     half = length / 2
@@ -28,26 +79,7 @@ def tracks(m, wheel, x=0.35, width=0.2, length=0.88, height=0.24, wheels=4, clea
         # The outline lies in the ZY plane and is extruded along X.
         turn = ((0, 1, 0), (0, 0, 1), (1, 0, 0))
         m.prism(rounded(side, r, 4), -width / 2, width / 2, 0.022, rubber, at=(s * x, 0.0, z), turn=turn)
-        if cleats:
-            run = length - 2 * r
-            step = 0.082
-            arc = math.pi * r
-            count = int((run + 2 * arc) / step)
-            for i in range(count):
-                # Path: up over the front arc, back along the top, down the rear arc.
-                d = (i + 0.5) * (run + 2 * arc) / count
-                if d < arc:
-                    a = d / r
-                    y, cz, tilt = height / 2 - math.cos(a) * height / 2, -run / 2 - math.sin(a) * r, 180 - math.degrees(a)
-                elif d < arc + run:
-                    y, cz, tilt = height, -run / 2 + d - arc, 0
-                else:
-                    a = (d - arc - run) / r
-                    y, cz, tilt = height / 2 + math.cos(a) * height / 2, run / 2 + math.sin(a) * r, math.degrees(a)
-                if y < height * 0.12:
-                    continue
-                m.box((width * 0.88, 0.018, 0.042), (s * x, y, cz + z), cleat, bevel=0, turn=rot(-tilt if d < arc else tilt),
-                      caps=(False, True), solid=False)
+        cleats_around(m, s * x, z, width, length - 2 * r, r, s, cleat)
         for i in range(wheels):
             wz = (-half + r) + (length - 2 * r) * i / (wheels - 1)
             m.disc(height * 0.33, 0.016, (s * (x + width / 2 - 0.004), height / 2, wz + z), wheel, sides=10, bevel=0.008,
@@ -77,14 +109,19 @@ def pips(m, count, y, z, color=CREAM):
         m.box((0.05, 0.016, 0.085), ((i - (count - 1) / 2) * 0.08, y, z), color, bevel=0.008, solid=False)
 
 
+def finish(m):
+    m.motion += [(0.0,) * 6] * (len(m.points) - len(m.motion))
+    m.bake_occlusion()
+    return {"Body": m}
+
+
 def finish_enemy(m, paint):
     """Marks what is painted for enemy_rank.gdshader, which colors only that: U is the brightness of the main paint."""
     painted = [rgb(color) for color in paint]
     red, green, blue = (_linear(c) for c in painted[0])
     level = 0.2126 * red + 0.7152 * green + 0.0722 * blue
     m.uvs = [(level, 0.0) if tuple(color) in painted else (0.0, 0.0) for color in m.colors]
-    m.bake_occlusion()
-    return {"Body": m}
+    return finish(m)
 
 
 def player(level, number=1):
@@ -134,8 +171,7 @@ def player(level, number=1):
     if level < 3:
         lamps(m, 0.17, 0.2, -0.35 if level == 0 else -0.38)
     m.box((0.3, 0.05, 0.12), (0, 0.27 if level < 3 else 0.3, 0.33 if level else 0.3), DARK, bevel=0.012)
-    m.bake_occlusion()
-    return {"Body": m}
+    return finish(m)
 
 
 def enemy_basic():

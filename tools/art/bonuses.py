@@ -86,6 +86,8 @@ def shovel():
 def tank():
     """The player's own tank, small, with a plus: one more of these."""
     m = tanks.player(0)["Body"]
+    # Its tracks do not run.
+    m.motion = []
     m.place(rot(28, 58), (-0.05, -0.17, 0), 0.72)
     green = "#39B54A"
     for size in ((0.27, 0.095, 0.1), (0.095, 0.27, 0.1)):

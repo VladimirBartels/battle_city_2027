@@ -1,7 +1,7 @@
 class_name GameView
 extends Node3D
 ## Shows the simulation state. Updated once per tick, positions between ticks are smoothed by
-## Godot's built-in interpolation (physics/common/physics_interpolation).
+## Godot's built-in interpolation (physics/common/physics_interpolation), the tracks of the tanks by `TankTracks`.
 
 const BULLET_HEIGHT: float = 0.4
 const POPUP_HEIGHT: float = 1.0
@@ -15,6 +15,8 @@ const WARM_UP_PLACE: Vector3 = Vector3(6.5, -3.0, 6.5)
 var _simulation: Simulation
 var _environment: Node3D
 var _tanks: Dictionary[int, Node3D] = {}
+## By `Tank.id`, so they go on when a tank changes its look.
+var _tracks: Dictionary[int, TankTracks] = {}
 var _bullets: Dictionary[int, Node3D] = {}
 ## Protection around tanks, by `Tank.id`.
 var _protections: Dictionary[int, Node3D] = {}
@@ -48,6 +50,7 @@ func show_simulation(simulation: Simulation) -> void:
 			child.free()
 	_show_environment()
 	_tanks.clear()
+	_tracks.clear()
 	_bullets.clear()
 	_protections.clear()
 	_ice.clear()
@@ -108,6 +111,9 @@ func refresh() -> void:
 		_place(_tanks, tank.id, _tank_scene(tank), place, tank.direction)
 		_set_overlay(_tanks[tank.id], _tank_overlay(tank))
 		_set_material(_tanks[tank.id], theme.enemy_material(tank))
+		if not _tracks.has(tank.id):
+			_tracks[tank.id] = TankTracks.new(tank)
+		_tracks[tank.id].refresh(tank, _tanks[tank.id])
 		if tank.protection_left > 0:
 			protected_ids.append(tank.id)
 			_place(_protections, tank.id, theme.protection, place, tank.direction)
@@ -118,6 +124,9 @@ func refresh() -> void:
 			stopped_ids.append(tank.id)
 			_place(_stops, tank.id, theme.stopped, place, tank.direction)
 	_remove_missing(_tanks, tank_ids)
+	for id: int in _tracks.keys():
+		if not _tanks.has(id):
+			_tracks.erase(id)
 	_remove_missing(_protections, protected_ids)
 	_remove_missing(_ice, frozen_ids)
 	_remove_missing(_stops, stopped_ids)
@@ -132,6 +141,11 @@ func refresh() -> void:
 		bonus_ids.append(bonus.id)
 		_place(_bonuses, bonus.id, theme.bonus(bonus.type), to_world(bonus.center()), Direction.UP)
 	_remove_missing(_bonuses, bonus_ids)
+
+
+func _process(_delta: float) -> void:
+	for id: int in _tracks:
+		_tracks[id].show_frame()
 
 
 static func to_world(point: Vector2i, height: float = 0.0) -> Vector3:

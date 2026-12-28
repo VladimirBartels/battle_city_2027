@@ -47,11 +47,14 @@ All enemies are neutral, slightly cool grays, from light to dark in the order of
   - Rapid-fire: a fork. A short wide rear and two long guns far apart, with open ground between them.
   - Armored: a full dark square with light marks. Plates hide the tracks.
 - Hits on the armored tank take parts away. Its tracks are lighter than its hull, so that each one shows as a striped band once its plates are gone. 1: the plates of the right side. 2: those of the left side and of the turret. 3: the front half of the right track, a corner of the hull and the roof of the turret, which leaves a hole with a torn light rim.
+- Tracks run while a tank drives, as on a real one: forwards along the top, backwards on the ground. The cleats go all the way around, under the tank as well, so none appears or vanishes, and a lug on the outer side of each shows the motion under fenders and plates too. Wheels stand still.
+  - `track_shift`, an instance uniform of every material on a tank, is the distance driven forwards in tiles. At 0 the tank looks right standing. `tracks.gdshaderinc` moves the cleats: `tank_paint.gdshader`, `enemy_rank.gdshader` and `overlay.gdshader` include it, and a new material for tanks has to do the same.
+  - The picture repeats after exactly 0.2 tile, `TRACK_PERIOD` in `tools/art/tanks.py`, for all tanks. It must not be smaller: the fast enemy drives 0.0625 tile per frame, a third of it. Near half of it the tracks would flicker, beyond that they would seem to run backwards. One tile, where `TankTracks` begins again, must stay a multiple of it.
 - The base is marked with our own flag, a blue swallowtail with a diamond, not an eagle.
 - All models, emblems and fonts are original.
 
 ## Bonuses and effects
-- An enemy that took a star keeps its model and gets the material `enemy_rank_1.tres`, `enemy_rank_2.tres` or `enemy_rank_3.tres` instead of `toy_paint.tres`. It colors only the paint, in the same red for all four types: tracks, gun tips, light marks and torn edges stay gray. The models carry the mark for paint in their UV, written by `finish_enemy` in `tools/art/tanks.py`. Flashing and ice are an overlay on top and work as on gray.
+- An enemy that took a star keeps its model and gets the material `enemy_rank_1.tres`, `enemy_rank_2.tres` or `enemy_rank_3.tres` instead of `tank_paint.tres`. It colors only the paint, in the same red for all four types: tracks, gun tips, light marks and torn edges stay gray. The models carry the mark for paint in their UV, written by `finish_enemy` in `tools/art/tanks.py`. Flashing and ice are an overlay on top and work as on gray.
 - The petrol and ivory pair means "bonus". The user chose it over pink, which is not used in the game.
 - Protection is green everywhere: four plates with a white upper edge circle the tank inside a thin bubble, for players and enemies alike, and the helmet bonus has the same color. The color is in three places: `PROTECTION` in `tools/art/effects.py`, `HELMET` in `tools/art/bonuses.py` and `protection.tres` for the bubble.
 - The six bonuses stand on a common round base, are recognizable by silhouette and swing gently.

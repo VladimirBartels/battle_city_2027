@@ -712,6 +712,168 @@ func test_theme_brings_its_environment() -> void:
 	await _close()
 
 
+## In every frame the tracks are as far as the tank on the screen, also between two ticks and when the distance begins again.
+func test_tracks_run_with_the_tank() -> void:
+	for direction: int in 4:
+		start(Vector2i(12, 12) * HALF, direction)
+		_open(DIORAMA)
+		var from: Vector3 = GameView.to_world(simulation.tanks[0].center())
+		var forward: Vector2i = Direction.VECTORS[direction]
+		var between_ticks: int = 0
+		for tick: int in 50:
+			await _play({0: TankCommand.new(direction, false)})
+			var place: Vector3 = _tank_node(0).get_global_transform_interpolated().origin
+			var driven: float = (place - from).dot(Vector3(forward.x, 0, forward.y))
+			_check_shift(0, driven, "tick %d in direction %d" % [tick, direction])
+			if not place.is_equal_approx(_tank_node(0).position):
+				between_ticks += 1
+		check(simulation.tanks[0].position == Vector2i(12, 12) * HALF + forward * SPEED * 50, "it drove more than 2 tiles")
+		check(between_ticks > 5, "frames between ticks were checked")
+		await _close()
+
+
+func test_tracks_stand_when_nothing_drives_them() -> void:
+	put("I", 0, 0, 26, 4)
+	put("S", 10, 10, 2, 2)
+	var player: Tank = start(Vector2i(4, 0) * HALF, Direction.RIGHT)
+	var enemy: Tank = add_enemy(Vector2i(20, 14) * HALF, Direction.LEFT)
+	_open(DIORAMA)
+	var right: Dictionary[int, TankCommand] = {0: TankCommand.new(Direction.RIGHT, false)}
+	await _play(right, 10)
+	await _pass_tick()
+	var driven: float = 10.0 * SPEED / TILE
+	_check_shift(0, driven, "driving on ice")
+	var place: Vector2i = player.position
+	await _play({}, 5)
+	await _pass_tick()
+	check(player.position.x >= place.x + 4 * SPEED, "it slides")
+	_check_shift(0, driven, "sliding")
+	await _play({}, 40)
+	place = player.position
+	await _play({}, 5)
+	check_eq(player.position, place, "it stands")
+	_check_shift(0, driven, "standing")
+	player.stopped_left = 6
+	await _play(right, 5)
+	await _pass_tick()
+	check_eq(player.position, place, "stopped by an ally")
+	_check_shift(0, driven, "stopped")
+	player.stopped_left = 0
+	await _play(right)
+	await _pass_tick()
+	driven += float(SPEED) / TILE
+	_check_shift(0, driven, "it goes on where it was")
+	# While it drives, not from a stop.
+	place = player.position
+	simulation.players_freeze_left = 6
+	await _play(right, 5)
+	await _pass_tick()
+	check(player.is_driving and player.position == place, "frozen")
+	_check_shift(0, driven, "frozen")
+	simulation.players_freeze_left = 0
+	player.position = Vector2i(8, 10) * HALF
+	await _play({})
+	await _play(right, 5)
+	await _pass_tick()
+	check(player.is_driving and player.position == Vector2i(8, 10) * HALF, "blocked by steel")
+	_check_shift(0, driven, "blocked")
+	_check_shift(enemy.id, 0.0, "a tank that has never driven")
+	await _close()
+
+
+func test_tracks_do_not_jump_in_a_turn() -> void:
+	# From the direction, to the direction. In a turn to the side the tank snaps to the grid.
+	for case: Array in [
+		[Direction.RIGHT, Direction.UP, 50], [Direction.RIGHT, Direction.DOWN, 100], [Direction.DOWN, Direction.LEFT, 50],
+		[Direction.UP, Direction.RIGHT, 100], [Direction.LEFT, Direction.RIGHT, 0],
+	]:
+		var player: Tank = start(Vector2i(12, 12) * HALF, case[0])
+		player.position += Direction.VECTORS[case[0]].abs() * (case[2] as int)
+		_open(DIORAMA)
+		var place: Vector2i = player.position
+		for tick: int in 3:
+			await _play({0: TankCommand.new(case[1], false)})
+			for shift: float in _shifts(0):
+				check(shift <= (tick + 1.0) * SPEED / TILE + 0.0001, "no jump in %s: %s" % [case, shift])
+		await _pass_tick()
+		var moved: Vector2i = player.position - place
+		var forward: Vector2i = Direction.VECTORS[case[1]]
+		check_eq(moved * forward.abs(), forward * SPEED * 3, "driven in %s" % [case])
+		check_eq(moved * (Vector2i.ONE - forward.abs()) != Vector2i.ZERO, case[2] != 0, "snapped in %s" % [case])
+		_check_shift(0, 3.0 * SPEED / TILE, "after the turn %s" % [case])
+		await _close()
+
+
+func test_tracks_go_on_with_a_new_model() -> void:
+	var player: Tank = start(Vector2i(4, 10) * HALF, Direction.RIGHT)
+	var enemy: Tank = add_enemy(Vector2i(20, 14) * HALF, Direction.LEFT, Tank.EnemyType.ARMORED)
+	_open(DIORAMA)
+	var both: Dictionary[int, TankCommand] = {
+		player.id: TankCommand.new(Direction.RIGHT, false), enemy.id: TankCommand.new(Direction.LEFT, false),
+	}
+	await _play(both, 7)
+	await _pass_tick()
+	var driven: float = 7.0 * SPEED / TILE
+	var models: Array[Node3D] = [_tank_node(player.id), _tank_node(enemy.id)]
+	# At first standing: nothing but the change can set the value.
+	for commands: Dictionary[int, TankCommand] in [{} as Dictionary[int, TankCommand], both]:
+		await tree.physics_frame
+		player.stars += 1
+		aim_at(enemy)
+		simulation.tick(commands)
+		view.refresh()
+		for index: int in 2:
+			check(_tank_node([player.id, enemy.id][index]) != models[index], "a new model of tank %d" % index)
+			models[index] = _tank_node([player.id, enemy.id][index])
+			_check_shift([player.id, enemy.id][index], driven, "right after the change of tank %d" % index)
+		await _pass_tick()
+		driven += float(SPEED) / TILE if not commands.is_empty() else 0.0
+		for id: int in [player.id, enemy.id]:
+			_check_shift(id, driven, "after the change of tank %d" % id)
+	await _close()
+
+
+func test_tracks_begin_anew_in_a_new_battle() -> void:
+	var command: Dictionary[int, TankCommand] = {0: TankCommand.new(Direction.UP, false)}
+	start(Vector2i(4, 20) * HALF, Direction.UP)
+	_open(DIORAMA)
+	await _play(command, 7)
+	# Another place with the same id is no driving.
+	start(Vector2i(4, 10) * HALF, Direction.UP)
+	view.show_simulation(simulation)
+	check_eq((view.get("_tracks") as Dictionary).keys(), [0], "only the new tank")
+	_check_shift(0, 0.0, "a new tank")
+	await _play(command, 2)
+	await _pass_tick()
+	_check_shift(0, 2.0 * SPEED / TILE, "from the start")
+	simulation.tanks.clear()
+	view.refresh()
+	check((view.get("_tracks") as Dictionary).is_empty(), "nothing is left of a tank that is gone")
+	await _close()
+
+
+## Without ticks, as in a pause, there is nothing between two ticks either.
+func test_tracks_stand_without_ticks() -> void:
+	start(Vector2i(4, 20) * HALF, Direction.UP)
+	_open(DIORAMA)
+	await _play({0: TankCommand.new(Direction.UP, false)}, 7)
+	await tree.physics_frame
+	for frame: int in 10:
+		await _end_of_frame()
+		_check_shift(0, 7.0 * SPEED / TILE, "frame %d" % frame)
+	await _close()
+
+
+## Materials without tracks do not mind.
+func test_tracks_in_theme_without_them() -> void:
+	start(Vector2i(4, 20) * HALF, Direction.UP)
+	_open(PLACEHOLDER)
+	await _play({0: TankCommand.new(Direction.UP, false)}, 7)
+	await _pass_tick()
+	_check_shift(0, 7.0 * SPEED / TILE, "set all the same")
+	await _close()
+
+
 func _finish_warm_up() -> void:
 	for frame: int in 3:
 		await tree.process_frame
@@ -721,6 +883,50 @@ func _finish_warm_up() -> void:
 func _step() -> void:
 	wait(1)
 	view.refresh()
+
+
+## Ticks of the battle, each in a tick of the engine, up to the end of the first frame after the last one.
+func _play(commands: Dictionary[int, TankCommand], ticks: int = 1) -> void:
+	for tick: int in ticks:
+		await tree.physics_frame
+		simulation.tick(commands)
+		view.refresh()
+	await _end_of_frame()
+
+
+## A tick of the engine without one of the battle: everything has arrived where it belongs.
+func _pass_tick() -> void:
+	await tree.physics_frame
+	await _end_of_frame()
+
+
+## After `_process` of all nodes. Timers come after them.
+func _end_of_frame() -> void:
+	await tree.create_timer(0.0).timeout
+
+
+func _tank_node(id: int) -> Node3D:
+	return (view.get("_tanks") as Dictionary[int, Node3D])[id]
+
+
+## How far the tracks have run, for every mesh of the tank.
+func _shifts(id: int) -> Array[float]:
+	var meshes: Array[Node] = _tank_node(id).find_children("*", "MeshInstance3D", true, false)
+	check(not meshes.is_empty(), "the tank has meshes")
+	var result: Array[float] = []
+	for mesh: MeshInstance3D in meshes:
+		# null if nothing was set and the material does not know it.
+		var shift: Variant = mesh.get_instance_shader_parameter(&"track_shift")
+		result.append(shift if shift != null else 0.0)
+	return result
+
+
+## `driven` in tiles since the start.
+func _check_shift(id: int, driven: float, title: String) -> void:
+	for value: float in _shifts(id):
+		check(value >= 0.0 and value < TankTracks.WRAP, "%f is within the length: %s" % [value, title])
+		var error: float = fposmod(value - driven + TankTracks.WRAP / 2.0, TankTracks.WRAP) - TankTracks.WRAP / 2.0
+		check(absf(error) < 0.0001, "%f after %f tiles: %s" % [value, driven, title])
 
 
 ## A bullet hits the base from the right.
