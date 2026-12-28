@@ -102,7 +102,11 @@ func test_ten_seconds_and_then_the_buttons() -> void:
 	await _wait_ticks(15)
 	check_eq([_ceremony().is_running, _buttons().is_visible_in_tree(), _selected()], [false, true, "PlayAgain"], "then they are there")
 	check_eq([_timeline().current_animation, _timeline().is_playing()], [&"calm", true], "it goes on calmly")
-	check(_ceremony().can_choose and not (_part("PlayAgain") as Button).disabled, "and work at once")
+	# Whoever wants to skip may come a moment too late.
+	await _tap(KEY_ENTER)
+	check_eq([main.state, _ceremony().can_choose], [Main.State.OUTCOME, false], "a late skip chooses nothing")
+	await tree.create_timer(Ceremony.BUTTON_LOCK_SECONDS, true, false, true).timeout
+	check(_ceremony().can_choose and not (_part("PlayAgain") as Button).disabled, "they work after half a second")
 	await _tap(KEY_D)
 	check_eq(_selected(), "MainMenu", "by the keyboard")
 	await _wait_ticks(620)
@@ -168,12 +172,12 @@ func test_skip() -> void:
 		await _tap(KEY_R)
 		check_eq([main.state, main.simulation == game], [Main.State.OUTCOME, true], "nothing is pressed by it: " + way)
 		check_eq(_playing(), ["mus_campaign_won.wav", false], "the melody goes on alone: " + way)
-		await tree.create_timer(Ceremony.SKIP_LOCK_SECONDS, true, false, true).timeout
+		await tree.create_timer(Ceremony.BUTTON_LOCK_SECONDS, true, false, true).timeout
 		check(_ceremony().can_choose, "half a second later: " + way)
 		await _tap(KEY_ENTER)
 		check_eq(main.state, Main.State.OPENING, "they work: " + way)
 		_skip_opening()
-	check_eq(Ceremony.SKIP_LOCK_SECONDS, 0.5, "half a second")
+	check_eq(Ceremony.BUTTON_LOCK_SECONDS, 0.5, "half a second")
 	await _close()
 
 

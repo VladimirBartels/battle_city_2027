@@ -144,8 +144,8 @@ What it shows and says: decided by the user, the times and keys: O.
 - It lasts 10 seconds: a podium, fireworks and a melody of its own. Picture and sound begin in the moment of the victory. The battlefield and the scores above it are gone meanwhile.
 - The tank of the player with more points stands on the first place, the other one on the second. With equal points both stand on the first, player 1 on the left. A player alone stands there alone. The tanks look as they did at the end; whoever was out has a tank without stars.
 - Every player's name and score stand in front of the tank, there is no sum of both. The caption says "You win!", "Computer wins!", with a friend "Anna wins!", "Draw!", and for a single player "Campaign complete!". With a friend everybody is "You" on the own computer.
-- Then "Play again", which is selected and starts at stage 1, and "Main menu" appear. `R` starts a new game only from then on.
-- `Enter`, `Space`, `Esc`, a click or a touch goes to the end at once. This counts only after the first second and with a new press, because the player may still be shooting. The buttons then work after half a second. The fireworks fall silent, the melody goes on.
+- Then "Play again", which is selected and starts at stage 1, and "Main menu" appear. They and `R` for a new game work half a second later, so that a late press to skip chooses nothing.
+- `Enter`, `Space`, `Esc`, a click or a touch goes to the end at once. This counts only after the first second and with a new press, because the player may still be shooting. The fireworks fall silent, the melody goes on.
 - While the window has no focus everything waits, as in the opening of a stage. With a friend it goes on.
 - With a friend each of the two watches and skips the own ceremony. If one has chosen or left before that of the other is over, the other one sees nothing of it until then; whoever has chosen sees a sign that says so.
 

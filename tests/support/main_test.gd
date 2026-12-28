@@ -57,6 +57,7 @@ func _win() -> void:
 func _end_ceremony() -> void:
 	(main.get_node("Ceremony/Scene/%Timeline") as AnimationPlayer).advance(10.0)
 	await _wait_for_input()
+	await tree.create_timer(Ceremony.BUTTON_LOCK_SECONDS, true, false, true).timeout
 	check((main.get_node("Ceremony") as Ceremony).can_choose, "the ceremony is over")
 
 

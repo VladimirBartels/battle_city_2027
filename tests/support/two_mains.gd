@@ -164,8 +164,10 @@ func _end_at_once(change: Callable) -> void:
 	await _until(func() -> bool: return _states() == [Main.State.OUTCOME, Main.State.OUTCOME])
 
 
-## Of a ceremony that has just begun: its last picture is there and the buttons work.
+## Of a ceremony that has just begun: its last picture is there and the buttons work, or the choice of the friend has
+## already begun the next game.
 func _end_ceremony(index: int) -> void:
 	(mains[index].get_node("Ceremony/Scene/%Timeline") as AnimationPlayer).advance(10.0)
 	await _wait(3)
+	await tree.create_timer(Ceremony.BUTTON_LOCK_SECONDS, true, false, true).timeout
 	check(not (mains[index].get_node("Ceremony") as Ceremony).is_running, "the ceremony is over")

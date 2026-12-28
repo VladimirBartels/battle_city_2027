@@ -12,8 +12,8 @@ signal main_menu_chosen
 const PLACES: Array[String] = ["First", "Second", "FirstLeft", "FirstRight"]
 ## A player who is still shooting must not skip it, in seconds of the timeline.
 const SKIP_AFTER: float = 1.0
-## For so long after a skip the buttons do not work.
-const SKIP_LOCK_SECONDS: float = 0.5
+## For so long after the end the buttons do not work: the press may be meant for the skip.
+const BUTTON_LOCK_SECONDS: float = 0.5
 ## The loop after the end.
 const CALM: StringName = &"calm"
 
@@ -85,7 +85,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	_timeline.seek(_timeline.current_animation_length, true)
 	_finish()
-	lock(SKIP_LOCK_SECONDS)
 	skipped.emit()
 
 
@@ -111,6 +110,7 @@ func _finish() -> void:
 	is_running = false
 	_timeline.play(CALM)
 	_show_with(_play_again)
+	lock(BUTTON_LOCK_SECONDS)
 
 
 # What is inside a 3D scene does not hide with this window.
