@@ -3,6 +3,7 @@
 # driven by bots, without windows. Succeeds if both had the same battle in every tick. It takes some minutes, depending
 # on how often the bots lose. Options for the relay come first, those for the copies after `--`, see
 # tests/processes/friend_player.gd: tools/test_two_copies.sh --delay=50 -- --wins=2
+# A level of difficulty for each copy: tools/test_two_copies.sh -- --wins=5 --level=hard --friend-level=easy
 #
 # With --relay=<address> it uses that relay instead of a local one, always at real speed: a relay on the internet limits
 # the messages and counts them. After a deployment: tools/test_two_copies.sh --relay=wss://... -- --wins=2 --rest=25

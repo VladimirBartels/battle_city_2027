@@ -130,7 +130,7 @@ func _create() -> void:
 	_code.open()
 	var generator: RandomNumberGenerator = RandomNumberGenerator.new()
 	generator.randomize()
-	_game = FriendGame.new(RelayLink.new(_relay_address), 0, _fingerprint, generator.seed, _settings.tank_name)
+	_game = FriendGame.new(RelayLink.new(_relay_address), 0, _fingerprint, generator.seed, _settings.level, _settings.tank_name)
 
 
 func _ask_code() -> void:
@@ -141,7 +141,7 @@ func _ask_code() -> void:
 
 func _enter_room(code: String) -> void:
 	_drop_game()
-	_game = FriendGame.new(RelayLink.new(_relay_address, code), 1, _fingerprint, 0, _settings.tank_name)
+	_game = FriendGame.new(RelayLink.new(_relay_address, code), 1, _fingerprint, 0, _settings.level, _settings.tank_name)
 
 
 func _drop_game() -> void:

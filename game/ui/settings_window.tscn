@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://game/ui/settings_window.gd" id="script"]
-[ext_resource type="PackedScene" path="res://game/ui/volume_sliders.tscn" id="volumes"]
 [ext_resource type="Theme" path="res://game/assets/ui/diorama_ui.tres" id="theme"]
 
 [node name="SettingsWindow" type="Control"]
@@ -37,7 +36,7 @@ layout_mode = 2
 
 [node name="Items" type="VBoxContainer" parent="Center/Plate"]
 layout_mode = 2
-custom_minimum_size = Vector2(520, 0)
+custom_minimum_size = Vector2(620, 0)
 theme_override_constants/separation = 0
 
 [node name="Title" type="Label" parent="Center/Plate/Items"]
@@ -46,8 +45,73 @@ theme_type_variation = &"HeadingLabel"
 text = "Settings"
 horizontal_alignment = 1
 
-[node name="Volumes" parent="Center/Plate/Items" instance=ExtResource("volumes")]
+[node name="Sounds" type="HBoxContainer" parent="Center/Plate/Items"]
 layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Name" type="Label" parent="Center/Plate/Items/Sounds"]
+layout_mode = 2
+custom_minimum_size = Vector2(135, 0)
+text = "Sounds"
+
+[node name="Slider" type="HSlider" parent="Center/Plate/Items/Sounds"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 10.0
+value = 10.0
+
+[node name="Value" type="Label" parent="Center/Plate/Items/Sounds"]
+layout_mode = 2
+custom_minimum_size = Vector2(120, 0)
+text = "10"
+horizontal_alignment = 1
+
+[node name="Music" type="HBoxContainer" parent="Center/Plate/Items"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Name" type="Label" parent="Center/Plate/Items/Music"]
+layout_mode = 2
+custom_minimum_size = Vector2(135, 0)
+text = "Music"
+
+[node name="Slider" type="HSlider" parent="Center/Plate/Items/Music"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 10.0
+value = 10.0
+
+[node name="Value" type="Label" parent="Center/Plate/Items/Music"]
+layout_mode = 2
+custom_minimum_size = Vector2(120, 0)
+text = "10"
+horizontal_alignment = 1
+
+[node name="Level" type="HBoxContainer" parent="Center/Plate/Items"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Name" type="Label" parent="Center/Plate/Items/Level"]
+layout_mode = 2
+custom_minimum_size = Vector2(135, 0)
+text = "Difficulty"
+
+[node name="Slider" type="HSlider" parent="Center/Plate/Items/Level"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 2.0
+value = 1.0
+tick_count = 3
+ticks_on_borders = true
+
+[node name="Value" type="Label" parent="Center/Plate/Items/Level"]
+layout_mode = 2
+custom_minimum_size = Vector2(120, 0)
+text = "Medium"
+horizontal_alignment = 1
 
 [node name="Back" type="Button" parent="Center/Plate/Items"]
 layout_mode = 2

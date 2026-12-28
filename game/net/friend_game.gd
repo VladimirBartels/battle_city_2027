@@ -58,6 +58,8 @@ var ending: Ending = Ending.NONE
 var player_index: int
 ## Of both tanks, in the order of the players. The friend's is known as soon as the game is PLAYING.
 var names: Array[String] = [TankName.or_default("", 0), TankName.or_default("", 1)]
+## Of difficulty. That of the player who created the game counts for both. Known when the game is PLAYING.
+var level: Difficulty.Level
 ## Whether the friend was there and has the same version: only then its name is known.
 var has_met: bool = false
 ## For `BattleCommands`, in the order of the players.
@@ -120,13 +122,16 @@ var _skips: int = 0
 var _next_skip: int = 0
 
 
-## `fingerprint`: of the rules, see `RulesFingerprint`. `game_seed`: from the player with index 0, the other one's is
-## not used. `tank_name`: of the player who sits here, may be empty.
-func _init(link: FriendLink, index: int, fingerprint: PackedByteArray, game_seed: int, tank_name: String = "") -> void:
+## `fingerprint`: of the rules, see `RulesFingerprint`. `game_seed` and `own_level`: from the player with index 0, those
+## of the other one are not used. `tank_name`: of the player who sits here, may be empty.
+func _init(
+	link: FriendLink, index: int, fingerprint: PackedByteArray, game_seed: int, own_level: Difficulty.Level, tank_name: String = ""
+) -> void:
 	_link = link
 	player_index = index
 	_fingerprint = fingerprint
 	_game_seed = game_seed
+	level = own_level
 	_tank_name = TankName.clean(tank_name)
 	names[index] = TankName.or_default(_tank_name, index)
 
@@ -146,7 +151,7 @@ func poll(now_msec: int) -> void:
 	if step < Step.GREETING and _link.state == FriendLink.State.READY:
 		step = Step.GREETING
 		_heard_msec = now_msec
-		_send(FriendMessage.hello(_fingerprint, _game_seed, _tank_name))
+		_send(FriendMessage.hello(_fingerprint, _game_seed, level, _tank_name))
 	_receive()
 	_work_off_inbox()
 	if step == Step.MEASURING and player_index == 0:
@@ -470,6 +475,8 @@ func _accept_hello(message: FriendMessage) -> bool:
 		_finish(Ending.OTHER_VERSION)
 		return true
 	_seeds.seed = _game_seed if player_index == 0 else message.game_seed
+	if player_index != 0:
+		level = message.level
 	names[1 - player_index] = TankName.or_default(message.tank_name, 1 - player_index)
 	has_met = true
 	step = Step.MEASURING

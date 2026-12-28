@@ -5,10 +5,10 @@ const RULES: PackedByteArray = [1, 2, 3, 4, 5, 6, 7, 8]
 
 
 func test_what_is_written_is_read() -> void:
-	var hello: FriendMessage = FriendMessage.read(FriendMessage.hello(RULES, -(1 << 62), "Анна-1"))
+	var hello: FriendMessage = FriendMessage.read(FriendMessage.hello(RULES, -(1 << 62), Difficulty.Level.HARD, "Анна-1"))
 	check_eq(
-		[hello.type, hello.protocol, hello.fingerprint, hello.game_seed, hello.tank_name],
-		[FriendMessage.Type.HELLO, FriendMessage.PROTOCOL, RULES, -(1 << 62), "Анна-1"], "greeting"
+		[hello.type, hello.protocol, hello.fingerprint, hello.game_seed, hello.level, hello.tank_name],
+		[FriendMessage.Type.HELLO, FriendMessage.PROTOCOL, RULES, -(1 << 62), Difficulty.Level.HARD, "Анна-1"], "greeting"
 	)
 	var plain: FriendMessage = FriendMessage.read(FriendMessage.commands_from(1, 2, 3, [4]))
 	check_eq([plain.game_round, plain.tick, plain.reserve, plain.commands, plain.check_tick], [1, 2, 3, PackedByteArray([4]), -1], "commands")
@@ -46,7 +46,7 @@ func test_wrong_sizes_and_values() -> void:
 	var many: PackedByteArray = []
 	many.resize(FriendMessage.MAX_COMMANDS + 1)
 	var good: Array[PackedByteArray] = [
-		FriendMessage.hello(RULES, 1, "Anna"), FriendMessage.commands_from(1, 2, 3, [1, 2, 3]),
+		FriendMessage.hello(RULES, 1, Difficulty.Level.MEDIUM, "Anna"), FriendMessage.commands_from(1, 2, 3, [1, 2, 3]),
 		FriendMessage.commands_from(1, 2, 3, [1, 2, 3], 60, 5), FriendMessage.round_end(1, 2, 3), FriendMessage.choice(1, 1),
 		FriendMessage.alive(), FriendMessage.end(1), FriendMessage.probe(1), FriendMessage.start(6),
 	]
@@ -88,6 +88,18 @@ func test_random_bytes() -> void:
 	check(true, "no error")
 
 
+func test_level_in_the_greeting() -> void:
+	for level: Difficulty.Level in Difficulty.TITLES:
+		check_eq(FriendMessage.read(FriendMessage.hello(RULES, 1, level, "Anna")).level, level, Difficulty.TITLES[level])
+	var bytes: PackedByteArray = FriendMessage.hello(RULES, 1, Difficulty.Level.MEDIUM, "Anna")
+	for value: int in range(Difficulty.Level.size(), 256):
+		bytes[FriendMessage.HELLO_LEVEL] = value
+		check(FriendMessage.read(bytes) == null, "level %d is garbage" % value)
+	# All versions must be able to read this much.
+	check_eq(bytes.slice(0, 5), PackedByteArray([1, 66, 67, FriendMessage.PROTOCOL, 0]), "start of the greeting")
+	check(FriendMessage.hello(RULES, 1, Difficulty.Level.HARD, "A".repeat(12)).size() <= 256, "the relay takes the longest one")
+
+
 ## What is not allowed is left out. An older copy of the game allows more, and it must still be able to play with us.
 func test_names_from_outside() -> void:
 	for case: Array in [
@@ -95,14 +107,14 @@ func test_names_from_outside() -> void:
 		[[0x200b], ""], [[0x1f600], ""], [[32, 65], "A"], [[65, 32, 32, 66], "A B"], [[65, 0x301, 0x301, 0x301], "A\u0301\u0301"],
 		[[0x301], ""], [[0x3164, 0x3164], ""], [[65, 0x115f], "A"],
 	]:
-		var bytes: PackedByteArray = FriendMessage.hello(RULES, 1, "")
+		var bytes: PackedByteArray = FriendMessage.hello(RULES, 1, Difficulty.Level.MEDIUM, "")
 		for code: int in case[0]:
 			bytes.resize(bytes.size() + 4)
 			bytes.encode_u32(bytes.size() - 4, code)
 		var message: FriendMessage = FriendMessage.read(bytes)
 		check(message != null and message.tank_name == case[1], "%s is read as '%s'" % [case[0], message.tank_name if message != null else "nothing"])
-	check(FriendMessage.read(FriendMessage.hello(RULES, 1, "A".repeat(12))) != null, "12 letters")
-	check(FriendMessage.read(FriendMessage.hello(RULES, 1, "A".repeat(13))) == null, "13 letters")
+	check(FriendMessage.read(FriendMessage.hello(RULES, 1, Difficulty.Level.MEDIUM, "A".repeat(12))) != null, "12 letters")
+	check(FriendMessage.read(FriendMessage.hello(RULES, 1, Difficulty.Level.MEDIUM, "A".repeat(13))) == null, "13 letters")
 
 
 ## The first copies given to friends end the game when a name is not clean by their rule: no name of ours may break it.
@@ -157,9 +169,12 @@ func test_clean_names() -> void:
 func test_fingerprint_covers_all_rules() -> void:
 	var balance: Balance = (load("res://game/data/balance.tres") as Balance).duplicate_deep(Resource.DEEP_DUPLICATE_ALL)
 	var stages: Array[Stage] = [(load("res://game/data/stages/stage_01.tres") as Stage).duplicate(true)]
-	var before: PackedByteArray = RulesFingerprint.of(balance, stages)
+	var levels: Array[Difficulty] = []
+	for title: String in Difficulty.TITLES.values():
+		levels.append((load("res://game/data/difficulty_%s.tres" % title.to_lower()) as Difficulty).duplicate(true))
+	var before: PackedByteArray = RulesFingerprint.of(balance, levels, stages)
 	check_eq(before.size(), 8, "size")
-	check_eq(RulesFingerprint.of(load("res://game/data/balance.tres") as Balance, stages), before, "the same values")
+	check_eq(RulesFingerprint.of(load("res://game/data/balance.tres") as Balance, levels, stages), before, "the same values")
 	var checked: int = 0
 	for resource: Resource in [balance, balance.enemy_behavior, balance.partner_behavior, balance.enemies[3], stages[0]]:
 		for property: Dictionary in resource.get_property_list():
@@ -181,10 +196,18 @@ func test_fingerprint_covers_all_rules() -> void:
 			if other == value:
 				continue
 			resource.set(name, other)
-			check(RulesFingerprint.of(balance, stages) != before, "%s does not count" % name)
+			check(RulesFingerprint.of(balance, levels, stages) != before, "%s does not count" % name)
 			resource.set(name, value)
 			checked += 1
 	check(checked > 40, "%d values" % checked)
-	check_eq(RulesFingerprint.of(balance, stages), before, "all back")
+	for level: Difficulty in levels:
+		for path: String in level.changes.keys():
+			level.changes[path] += 1
+			check(RulesFingerprint.of(balance, levels, stages) != before, "%s of a level does not count" % path)
+			level.changes[path] -= 1
+		level.changes["extra_life_score"] = 1
+		check(RulesFingerprint.of(balance, levels, stages) != before, "one more value of a level")
+		level.changes.erase("extra_life_score")
+	check_eq(RulesFingerprint.of(balance, levels, stages), before, "all back")
 	stages.append(stages[0])
-	check(RulesFingerprint.of(balance, stages) != before, "one more stage")
+	check(RulesFingerprint.of(balance, levels, stages) != before, "one more stage")

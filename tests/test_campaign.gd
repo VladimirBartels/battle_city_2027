@@ -442,7 +442,7 @@ func _choose(button: String) -> void:
 
 func _check_opening(stage_number: int) -> void:
 	check_eq([main.state, _windows()], [Main.State.OPENING, ["Opening"]], "opening of stage %d" % stage_number)
-	check_eq((main.get_node("Opening/Center/Plate/Title") as Label).text, "Stage %d" % stage_number, "name")
+	check_eq((main.get_node("Opening/Center/Plate/Items/Title") as Label).text, "Stage %d" % stage_number, "name")
 
 
 ## Everything that can be read in the outcome window.

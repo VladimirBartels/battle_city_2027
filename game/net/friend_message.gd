@@ -3,8 +3,8 @@ extends RefCounted
 ## What two copies of the game tell each other, as bytes. Everything that arrives is untrusted: `read` gives null for a
 ## message that is not exactly as described here. Numbers are little-endian.
 ##
-## HELLO:    type, "BC", protocol (2), fingerprint of the rules (8), seed of the game (8), name of the tank as code
-##           points (4 each)
+## HELLO:    type, "BC", protocol (2), fingerprint of the rules (8), seed of the game (8), level of difficulty (1), name
+##           of the tank as code points (4 each)
 ## PROBE:    type, number (1). The creator of the game sends it, the friend sends the same back
 ## START:    type, delay in ticks (1). From the creator, after the last probe
 ## COMMANDS: type, round (4), first tick (4), reserve (1), then one byte per tick.
@@ -18,14 +18,15 @@ enum Type { HELLO = 1, COMMANDS, CHECKED_COMMANDS, ROUND_END, CHOICE, ALIVE, END
 
 ## To be raised with every change of the messages or of the rules in code. The start of HELLO up to this number must stay
 ## as it is in all versions: otherwise an old copy cannot tell a new one from garbage.
-const PROTOCOL: int = 3
+const PROTOCOL: int = 4
 const FINGERPRINT_SIZE: int = 8
 ## Most ticks in one message.
 const MAX_COMMANDS: int = 16
 
 const HELLO_START: int = 5
+const HELLO_LEVEL: int = HELLO_START + FINGERPRINT_SIZE + 8
 ## Without the name.
-const HELLO_SIZE: int = HELLO_START + FINGERPRINT_SIZE + 8
+const HELLO_SIZE: int = HELLO_LEVEL + 1
 const COMMANDS_START: int = 10
 const CHECK_SIZE: int = 8
 const NAME: Array[int] = [66, 67]
@@ -38,6 +39,7 @@ var type: Type
 var protocol: int = 0
 var fingerprint: PackedByteArray = []
 var game_seed: int = 0
+var level: Difficulty.Level = Difficulty.Level.MEDIUM
 ## Clean, see `TankName`. Empty without one.
 var tank_name: String = ""
 ## Rounds are described in `FriendGame`.
@@ -62,12 +64,13 @@ static func unpack_command(byte: int) -> TankCommand:
 	return TankCommand.new((byte & DIRECTION_BITS) - 1, byte & FIRE_BIT != 0)
 
 
-static func hello(rules: PackedByteArray, seed_of_game: int, name: String) -> PackedByteArray:
+static func hello(rules: PackedByteArray, seed_of_game: int, own_level: Difficulty.Level, name: String) -> PackedByteArray:
 	var bytes: PackedByteArray = [Type.HELLO, NAME[0], NAME[1], 0, 0]
 	bytes.encode_u16(3, PROTOCOL)
 	bytes.append_array(rules)
 	bytes.resize(HELLO_SIZE)
 	bytes.encode_s64(HELLO_START + FINGERPRINT_SIZE, seed_of_game)
+	bytes[HELLO_LEVEL] = own_level
 	for code: int in TankName.to_code_points(name):
 		bytes.resize(bytes.size() + 4)
 		bytes.encode_u32(bytes.size() - 4, code)
@@ -133,6 +136,9 @@ static func read(bytes: PackedByteArray) -> FriendMessage:
 			if message.protocol == PROTOCOL:
 				if size < HELLO_SIZE or size > HELLO_SIZE + TankName.MAX_LENGTH * 4 or (size - HELLO_SIZE) % 4 != 0:
 					return null
+				if bytes[HELLO_LEVEL] >= Difficulty.Level.size():
+					return null
+				message.level = bytes[HELLO_LEVEL] as Difficulty.Level
 				var codes: PackedInt64Array = []
 				for place: int in range(HELLO_SIZE, size, 4):
 					codes.append(bytes.decode_u32(place))

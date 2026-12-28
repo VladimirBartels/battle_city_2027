@@ -29,7 +29,10 @@ const WINDOW_HALVES: Dictionary[String, WindowLayout.Half] = {
 const NAME_HEIGHT: float = 1.0
 
 @export var campaign: Campaign
+## What all levels of difficulty have in common. In a battle `_level_balance` counts.
 @export var balance: Balance
+## By `Difficulty.Level`.
+@export var levels: Array[Difficulty]
 ## Tests put their own file here.
 @export var settings_path: String = GameSettings.DEFAULT_PATH
 
@@ -57,6 +60,11 @@ var _settings: GameSettings
 var _keyboard: KeyboardSource = KeyboardSource.new()
 ## Chosen in the main menu and kept for every new game until the next choice there.
 var _with_computer: bool = false
+## Of the game in progress. It comes from the settings when a game is chosen in the main menu, with a friend from the
+## creator.
+var _level: Difficulty.Level = Difficulty.Level.MEDIUM
+## The balance of that level, for everything in a battle. Made anew for every new game.
+var _level_balance: Balance
 ## The game with a friend, null in every other one. What the players choose then counts for both and comes from here.
 var _friend: FriendGame = null
 var _commands: BattleCommands
@@ -95,7 +103,7 @@ func _ready() -> void:
 	_main_menu.settings_chosen.connect(_open_settings)
 	_main_menu.quit_chosen.connect(get_tree().quit)
 	_settings_window.back_chosen.connect(_open_main_menu)
-	_lobby.set_up(_settings, RulesFingerprint.of(balance, _stages), _find_relay())
+	_lobby.set_up(_settings, RulesFingerprint.of(balance, levels, _stages), _find_relay())
 	_lobby.game_ready.connect(_join_friend)
 	_lobby.closed.connect(_on_lobby_closed)
 	_leave_window.leave_chosen.connect(_leave_game)
@@ -251,6 +259,7 @@ func _show_over_menu(window: Control) -> void:
 func _join_friend(game: FriendGame) -> void:
 	_friend = game
 	_with_computer = false
+	_level = game.level
 	if game.is_slow():
 		_notice.show_text("Slow connection: tanks react %.1f s late" % (game.delay / float(Engine.physics_ticks_per_second)))
 
@@ -347,11 +356,13 @@ func _leave_game() -> void:
 
 func _start_chosen_game(with_computer: bool) -> void:
 	_with_computer = with_computer
+	_level = _settings.level
 	_start_game()
 
 
-# With the same players as before.
+# With the same players and on the same level as before.
 func _start_game() -> void:
+	_level_balance = levels[_level].make_balance(balance)
 	_open_stage(0, [])
 
 
@@ -374,8 +385,8 @@ func _open_stage(index: int, carried: Array[PlayerProgress], base_lives: int = 0
 	battle_seed = generator.seed
 	var bonus_generator: RandomNumberGenerator = RandomNumberGenerator.new()
 	bonus_generator.seed = battle_seed + 1
-	simulation = Simulation.new(_stages[index], balance, bonus_generator, _player_count(), carried, base_lives)
-	_commands = BattleCommands.new(simulation, _make_sources(), balance.enemy_behavior, generator)
+	simulation = Simulation.new(_stages[index], _level_balance, bonus_generator, _player_count(), carried, base_lives)
+	_commands = BattleCommands.new(simulation, _make_sources(), _level_balance.enemy_behavior, generator)
 	_view.show_simulation(simulation)
 	var sound_generator: RandomNumberGenerator = RandomNumberGenerator.new()
 	sound_generator.seed = battle_seed + 2
@@ -387,7 +398,7 @@ func _open_stage(index: int, carried: Array[PlayerProgress], base_lives: int = 0
 	var name_places: Array[Vector3] = []
 	for player: Player in simulation.players:
 		name_places.append(GameView.to_world(player.spawn + Vector2i.ONE * Field.HALF_TILE, NAME_HEIGHT))
-	_opening.open(index + 1, _tank_names(), name_places)
+	_opening.open(index + 1, _level, _tank_names(), name_places)
 
 
 # Only in a game with a friend.
@@ -409,7 +420,7 @@ func _make_sources() -> Array[CommandSource]:
 	if _with_computer:
 		var generator: RandomNumberGenerator = RandomNumberGenerator.new()
 		generator.seed = battle_seed + 3
-		sources.append(PartnerSource.new(simulation, 1, balance.partner_behavior, generator))
+		sources.append(PartnerSource.new(simulation, 1, _level_balance.partner_behavior, generator))
 	return sources
 
 

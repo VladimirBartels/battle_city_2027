@@ -56,6 +56,39 @@ func test_way_into_the_game() -> void:
 	await _close()
 
 
+## Whatever the friend has set, and that stays as it is.
+func test_level_of_the_creator_counts_for_both() -> void:
+	for levels: Array in [[Difficulty.Level.HARD, Difficulty.Level.EASY], [Difficulty.Level.EASY, Difficulty.Level.HARD]]:
+		await _open()
+		for index: int in 2:
+			mains[index].balance.base_lives = 3
+			mains[index].call("_open_settings")
+			(mains[index].get_node("SettingsWindow/Center/Plate/Items/Level/Slider") as HSlider).value = levels[index]
+			(mains[index].get_node("SettingsWindow/Center/Plate/Items/Back") as Button).pressed.emit()
+		await _meet()
+		_check_level(levels, "first stage")
+		await _skip_opening()
+		await _win()
+		_button(1, "Outcome/Center/Plate/Items/NextStage").pressed.emit()
+		await _until(func() -> bool: return _states() == [Main.State.OPENING, Main.State.OPENING])
+		_check_level(levels, "next stage")
+		await _skip_opening()
+		await _end_at_once(func(main: Main) -> void: main.simulation.field.base_alive = false)
+		_button(1, "Outcome/Center/Plate/Items/StageAgain").pressed.emit()
+		await _until(func() -> bool: return _states() == [Main.State.OPENING, Main.State.OPENING])
+		_check_level(levels, "stage again")
+		await _skip_opening()
+		_tap(1, KEY_P)
+		await _until(func() -> bool: return _states() == [Main.State.PAUSE, Main.State.PAUSE])
+		(mains[1].get_node("PauseMenu/Center/Plate/Items/NewGame") as ConfirmButton).confirmed.emit()
+		await _until(func() -> bool: return _states() == [Main.State.OPENING, Main.State.OPENING])
+		_check_level(levels, "new game")
+		mains[1].call("_leave_game")
+		_button(1, "OnePlayer").pressed.emit()
+		check_eq(mains[1].simulation.players[0].lives, {Difficulty.Level.EASY: 5, Difficulty.Level.HARD: 2}[levels[1]], "alone the own level counts again")
+		await _close()
+
+
 func test_pause_outcome_and_leaving() -> void:
 	await _open()
 	await _meet()
@@ -422,3 +455,18 @@ func _end_at_once(change: Callable) -> void:
 func _tags(index: int) -> Array:
 	return mains[index].get_node("Hud/Scores").get_children().map(func(tag: Node) -> Array:
 		return [(tag.get_node("Items/Name") as Label).text, (tag.get_node("Items/Number") as Label).text])
+
+
+## `levels`: in the settings of both. Every battle is on the first one.
+func _check_level(levels: Array, title: String) -> void:
+	title = "%s, %s" % [title, levels]
+	for index: int in 2:
+		var main: Main = mains[index]
+		check_eq((main.get_node("Opening/Center/Plate/Items/Level") as Label).text, "Difficulty: " + Difficulty.TITLES[levels[0]], "opening %d: %s" % [index, title])
+		var rules: Balance = main.simulation.get("_balance")
+		var behavior: EnemyBehavior = (main.get("_commands") as BattleCommands).get("_behavior")
+		check_eq(
+			[rules.start_lives, rules.enemy_interval, behavior.min_shot_interval, behavior.max_shot_interval],
+			{Difficulty.Level.EASY: [5, 270, 70, 250], Difficulty.Level.HARD: [2, 120, 30, 110]}[levels[0]], "values %d: %s" % [index, title]
+		)
+		check_eq(GameSettings.new(main.settings_path).level, levels[index], "own setting %d: %s" % [index, title])
