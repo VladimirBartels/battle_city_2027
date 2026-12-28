@@ -434,6 +434,8 @@ func test_level_out_of_range() -> void:
 		greeting[FriendMessage.HELLO_LEVEL] = Difficulty.Level.size()
 		(links[index] as MemoryLink).put(greeting)
 		_run(5)
+		# Otherwise the real greeting comes as a second one and ends the game as well.
+		check(not copies[index].game.has_met, "refused by copy %d" % index)
 		check_eq(_endings(), [FriendGame.Ending.BROKEN, FriendGame.Ending.BROKEN], "to copy %d" % index)
 		check_eq([copies[0].battles, copies[1].battles], [0, 0], "no battle")
 
