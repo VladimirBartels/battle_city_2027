@@ -399,7 +399,7 @@ func _spawn_bonus() -> void:
 			return tank.team == Tank.Team.ENEMY and tank.rect().intersects(area)))
 	if places.is_empty():
 		return
-	var type: Bonus.Type = _generator.randi_range(0, Bonus.Type.size() - 1) as Bonus.Type
+	var type: Bonus.Type = Bonus.draw_type(_balance.bonus_weights, _generator)
 	bonus = Bonus.new(_next_bonus_id, type, places[_generator.randi_range(0, places.size() - 1)])
 	_next_bonus_id += 1
 	_emit(GameEvent.Type.BONUS_SPAWNED, bonus.center()).bonus = bonus
