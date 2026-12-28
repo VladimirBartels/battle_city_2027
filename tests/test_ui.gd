@@ -106,13 +106,13 @@ func test_version_in_the_main_menu() -> void:
 	menu.free()
 
 
-func test_opening_shows_stage_and_level() -> void:
+func test_opening_shows_stage_length_and_level() -> void:
 	var opening: Opening = _open("res://game/ui/opening.tscn")
 	for level: Difficulty.Level in Difficulty.TITLES:
-		opening.open(level + 7, level)
+		opening.open(level + 7, 10 * (level + 1), level)
 		check_eq(
 			[_text(opening, "Center/Plate/Items/Title"), _text(opening, "Center/Plate/Items/Level")],
-			["Stage %d" % (level + 7), "Difficulty: " + ["Easy", "Medium", "Hard"][level]], "texts"
+			["Stage %d of %d" % [level + 7, 10 * (level + 1)], "Difficulty: " + ["Easy", "Medium", "Hard"][level]], "texts"
 		)
 	opening.free()
 

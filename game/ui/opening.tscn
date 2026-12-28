@@ -36,7 +36,7 @@ theme_override_constants/separation = 0
 [node name="Title" type="Label" parent="Center/Plate/Items"]
 layout_mode = 2
 theme_type_variation = &"HeadingLabel"
-text = "Stage 1"
+text = "Stage 1 of 20"
 horizontal_alignment = 1
 
 [node name="Level" type="Label" parent="Center/Plate/Items"]

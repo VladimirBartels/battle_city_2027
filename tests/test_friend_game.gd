@@ -400,7 +400,7 @@ func test_other_version_and_other_rules() -> void:
 	# Another protocol, whatever its greeting looks like.
 	for size: int in [5, 7, 200]:
 		_connect_two()
-		var greeting: PackedByteArray = FriendMessage.hello(PackedByteArray([1, 2, 3, 4, 5, 6, 7, 8]), 0, Difficulty.Level.MEDIUM, "")
+		var greeting: PackedByteArray = FriendMessage.hello(PackedByteArray([1, 2, 3, 4, 5, 6, 7, 8]), 0, Difficulty.Level.MEDIUM, 20, "")
 		greeting.encode_u16(3, FriendMessage.PROTOCOL + 1)
 		greeting.resize(size)
 		(links[0] as MemoryLink).put(greeting)
@@ -416,7 +416,7 @@ func test_names() -> void:
 	_connect_ends()
 	var games: Array[FriendGame] = []
 	for index: int in 2:
-		games.append(FriendGame.new(links[index], index, PackedByteArray([1, 2, 3, 4, 5, 6, 7, 8]), 5, Difficulty.Level.MEDIUM, " <b> " if index == 0 else ""))
+		games.append(FriendGame.new(links[index], index, PackedByteArray([1, 2, 3, 4, 5, 6, 7, 8]), 5, Difficulty.Level.MEDIUM, 20, " <b> " if index == 0 else ""))
 	for tick: int in 5:
 		for game: FriendGame in games:
 			game.poll(tick)
@@ -428,7 +428,7 @@ func test_seeds_come_from_the_creator() -> void:
 	_connect_ends()
 	var rules: PackedByteArray = PackedByteArray([1, 2, 3, 4, 5, 6, 7, 8])
 	var games: Array[FriendGame] = [
-		FriendGame.new(links[0], 0, rules, -5, Difficulty.Level.HARD), FriendGame.new(links[1], 1, rules, 999, Difficulty.Level.EASY),
+		FriendGame.new(links[0], 0, rules, -5, Difficulty.Level.HARD, 20), FriendGame.new(links[1], 1, rules, 999, Difficulty.Level.EASY, 20),
 	]
 	for tick: int in 5:
 		for game: FriendGame in games:
@@ -444,7 +444,7 @@ func test_level_comes_from_the_creator() -> void:
 	for creator: Difficulty.Level in Difficulty.TITLES:
 		for friend: Difficulty.Level in Difficulty.TITLES:
 			_connect_ends()
-			var games: Array[FriendGame] = [FriendGame.new(links[0], 0, rules, 5, creator), FriendGame.new(links[1], 1, rules, 0, friend)]
+			var games: Array[FriendGame] = [FriendGame.new(links[0], 0, rules, 5, creator, 20), FriendGame.new(links[1], 1, rules, 0, friend, 20)]
 			for tick: int in 200:
 				for game: FriendGame in games:
 					game.poll(tick * 16)
@@ -453,18 +453,35 @@ func test_level_comes_from_the_creator() -> void:
 			check(games.all(func(game: FriendGame) -> bool: return game.step == FriendGame.Step.PLAYING), "both begin")
 
 
-## From either side, and nobody begins a battle.
-func test_level_out_of_range() -> void:
-	for index: int in 2:
-		_connect_two()
-		var greeting: PackedByteArray = FriendMessage.hello(copies[0].game.get("_fingerprint"), 1, Difficulty.Level.MEDIUM, "")
-		greeting[FriendMessage.HELLO_LEVEL] = Difficulty.Level.size()
-		(links[index] as MemoryLink).put(greeting)
-		_run(5)
-		# Otherwise the real greeting comes as a second one and ends the game as well.
-		check(not copies[index].game.has_met, "refused by copy %d" % index)
-		check_eq(_endings(), [FriendGame.Ending.BROKEN, FriendGame.Ending.BROKEN], "to copy %d" % index)
-		check_eq([copies[0].battles, copies[1].battles], [0, 0], "no battle")
+func test_game_length_comes_from_the_creator() -> void:
+	var rules: PackedByteArray = PackedByteArray([1, 2, 3, 4, 5, 6, 7, 8])
+	for creator: int in [10, 20, 30]:
+		for friend: int in [10, 20, 30]:
+			_connect_ends()
+			var games: Array[FriendGame] = [
+				FriendGame.new(links[0], 0, rules, 5, Difficulty.Level.MEDIUM, creator), FriendGame.new(links[1], 1, rules, 0, Difficulty.Level.MEDIUM, friend),
+			]
+			for tick: int in 200:
+				for game: FriendGame in games:
+					game.poll(tick * 16)
+					if game.step == FriendGame.Step.PLAYING:
+						check_eq(game.game_length, creator, "known at the start: %d of %d and %d" % [game.player_index, creator, friend])
+			check(games.all(func(game: FriendGame) -> bool: return game.step == FriendGame.Step.PLAYING), "both begin")
+
+
+## The level or the length of the game, from either side, and nobody begins a battle.
+func test_greeting_out_of_range() -> void:
+	for wrong: Array in [[FriendMessage.HELLO_LEVEL, Difficulty.Level.size()], [FriendMessage.HELLO_LENGTH, 0], [FriendMessage.HELLO_LENGTH, 15], [FriendMessage.HELLO_LENGTH, 40]]:
+		for index: int in 2:
+			_connect_two()
+			var greeting: PackedByteArray = FriendMessage.hello(copies[0].game.get("_fingerprint"), 1, Difficulty.Level.MEDIUM, 20, "")
+			greeting[wrong[0]] = wrong[1]
+			(links[index] as MemoryLink).put(greeting)
+			_run(5)
+			# Otherwise the real greeting comes as a second one and ends the game as well.
+			check(not copies[index].game.has_met, "refused by copy %d: %s" % [index, wrong])
+			check_eq(_endings(), [FriendGame.Ending.BROKEN, FriendGame.Ending.BROKEN], "to copy %d: %s" % [index, wrong])
+			check_eq([copies[0].battles, copies[1].battles], [0, 0], "no battle: %s" % [wrong])
 
 
 ## Whatever comes from the other side: no error, no crash, and the game is stopped.
@@ -473,7 +490,7 @@ func test_garbage() -> void:
 	var wrong: Dictionary[String, Callable] = {
 		"nothing": func(_game: FriendGame) -> PackedByteArray: return [],
 		"unknown type": func(_game: FriendGame) -> PackedByteArray: return [99, 1, 2],
-		"a second greeting": func(game: FriendGame) -> PackedByteArray: return FriendMessage.hello(game.get("_fingerprint"), 1, Difficulty.Level.MEDIUM, ""),
+		"a second greeting": func(game: FriendGame) -> PackedByteArray: return FriendMessage.hello(game.get("_fingerprint"), 1, Difficulty.Level.MEDIUM, 20, ""),
 		"a tick left out": func(game: FriendGame) -> PackedByteArray: return _commands(game, 1),
 		"a tick twice": func(game: FriendGame) -> PackedByteArray: return _commands(game, -1),
 		"too far ahead": func(game: FriendGame) -> PackedByteArray: return _commands(game, 0, 16),

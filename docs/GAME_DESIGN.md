@@ -125,9 +125,10 @@ Wanted by the user, all O. The classic game has nothing of this.
 ## Campaign
 All O unless marked.
 
-- The game has 20 stages in a fixed order. Every stage has a map and a list of 20 enemies of its own. The terrain and the mix of enemies get harder from stage to stage, the balance values stay the same during a game.
+- There are 30 stages in a fixed order. Every stage has a map and a list of 20 enemies of its own. The terrain and the mix of enemies get harder from stage to stage, the balance values stay the same during a game.
+- A game has 10, 20 or 30 stages (decided by the user): the first ones of this order. The length is chosen in the settings, at first it is 20, and it is remembered between launches. It holds for all three ways to play and does not change during a game, also not with "New game" and "Play again". With a friend, the length of the one who creates the game counts for both, and the friend's own choice is not changed.
 - A new game always starts at stage 1. There is no choice of a stage and no saved progress.
-- Every stage opens with its name, "Stage 3", for 2 seconds. The map is visible behind it, the battle waits. The intro melody plays. While the window has no focus, this time stands still.
+- Every stage opens with its name and the length of the game, "Stage 3 of 10", for 2 seconds. The map is visible behind it, the battle waits. The intro melody plays. While the window has no focus, this time stands still.
 - After a victory the next stage follows. Every player keeps score, lives and the stars of the tank (K). Whoever waits for a new tank at that moment starts the next stage with a new tank without stars, the life is already lost. The points for extra lives are counted over the whole game, not per stage: a life already given is not given again.
 - A new stage begins like any battle: new terrain, no bonus on the field, no effects running, tanks at their spawn points with the short protection.
 - After the last enemy is destroyed, the battle goes on for 4 more seconds, with or without a bonus on the field (decided by the user). Everything still works during this time: bonuses, bullets in flight, also a bullet that hits the base. Then the stage is won.
@@ -136,7 +137,7 @@ All O unless marked.
 - The lives of the base are shown as small blue flags on a board to the left of the field, in its lower half, under the boards of the players.
 - The number of the stage is shown during the battle, small, in the strip above the field at the left edge.
 - After a defeat, the game is over. The next one starts at stage 1 with the lives of its level of difficulty, no points and no stars.
-- After the victory on stage 20 the game is won, and a ceremony takes the place of the outcome window (decided by the user).
+- After the victory on the last stage of the chosen length the game is won, and a ceremony takes the place of the outcome window (decided by the user).
 
 ### Ceremony
 What it shows and says: decided by the user, the times and keys: O.
@@ -186,7 +187,7 @@ Enemy reserve, on the right:
 ## Menu and pause
 All O.
 
-- The game starts in the main menu: the title, "1 player", "With computer", "With a friend", "Settings", "Quit". "Settings" opens a window with the volume of sounds and of music and with the level of difficulty, each with a slider. Behind it stands the battlefield before the battle: the map without tanks, nothing moves in the battle. The menu theme plays.
+- The game starts in the main menu: the title, "1 player", "With computer", "With a friend", "Settings", "Quit". "Settings" opens a window with the volume of sounds and of music, the level of difficulty and the length of a game, each with a slider. Behind it stands the battlefield before the battle: the map without tanks, nothing moves in the battle. The menu theme plays.
 - Both start a new game. The menu theme gives way to the intro of the stage.
 - `Esc`, `P` or the pause button on the screen pause the battle, `Esc` or `P` again continue it. The pause window shows the number of the stage and has "Continue", "New game" and "Main menu".
 - When the window loses focus, the battle is paused by itself. It never continues by itself: the player decides when.

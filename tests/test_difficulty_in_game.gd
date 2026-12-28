@@ -25,10 +25,10 @@ func test_first_start_is_medium() -> void:
 func test_choice_by_keys() -> void:
 	await _open(true, true)
 	main.call("_open_settings")
-	for name: String in ["Sounds", "Music", "Level", "Back"]:
+	for name: String in ["Sounds", "Music", "Level", "Length", "Back"]:
 		check_eq(_selected(), name, "down")
 		await _tap(KEY_DOWN)
-	for name: String in ["Level", "Music", "Level"]:
+	for name: String in ["Length", "Level", "Music", "Level"]:
 		await _tap(KEY_DOWN if _selected() == "Music" else KEY_UP)
 		check_eq(_selected(), name, "up and down")
 	for step: Array in [[KEY_RIGHT, "Hard", HARD], [KEY_D, "Hard", HARD], [KEY_A, "Medium", MEDIUM], [KEY_LEFT, "Easy", EASY], [KEY_LEFT, "Easy", EASY]]:
@@ -70,7 +70,7 @@ func test_rows_line_up() -> void:
 	main.call("_open_settings")
 	await _wait_for_input()
 	for part: String in ["Name", "Slider", "Value"]:
-		var areas: Array = ["Sounds", "Music", "Level"].map(func(row: String) -> Rect2: return (main.get_node(ROWS + row + "/" + part) as Control).get_global_rect())
+		var areas: Array = ["Sounds", "Music", "Level", "Length"].map(func(row: String) -> Rect2: return (main.get_node(ROWS + row + "/" + part) as Control).get_global_rect())
 		for area: Rect2 in areas:
 			check_eq([area.position.x, area.size.x], [areas[0].position.x, areas[0].size.x], part)
 	await _close()
