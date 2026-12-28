@@ -73,12 +73,14 @@ var _fresh_keys: Dictionary[Key, bool] = {}
 ## Until this time of the computer the pointer presses nothing.
 var _no_clicks_until_msec: int = 0
 
+@onready var _camera: Camera3D = $Camera
 @onready var _view: GameView = $View
 @onready var _audio: GameAudio = $Audio
 @onready var _hud: Hud = $Hud
 @onready var _main_menu: MainMenu = $MainMenu
 @onready var _pause_menu: PauseMenu = $PauseMenu
 @onready var _outcome: Outcome = $Outcome
+@onready var _ceremony: Ceremony = $Ceremony
 @onready var _opening: Opening = $Opening
 @onready var _settings_window: SettingsWindow = $SettingsWindow
 @onready var _lobby: FriendLobby = $FriendLobby
@@ -115,6 +117,9 @@ func _ready() -> void:
 	_outcome.stage_again_chosen.connect(_choose.bind(FriendGame.Choice.STAGE_AGAIN))
 	_outcome.play_again_chosen.connect(_choose.bind(FriendGame.Choice.NEW_GAME))
 	_outcome.main_menu_chosen.connect(_leave_game)
+	_ceremony.skipped.connect(_audio.fade_out_fireworks)
+	_ceremony.play_again_chosen.connect(_choose.bind(FriendGame.Choice.NEW_GAME))
+	_ceremony.main_menu_chosen.connect(_leave_game)
 	_show_menu()
 
 
@@ -170,7 +175,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_audio.is_muted = not _audio.is_muted
 		_notice.show_text("Sound off" if _audio.is_muted else "Sound on")
 	elif key == NEW_GAME_KEY and state == State.OUTCOME and _choice_after_outcome() == FriendGame.Choice.NEW_GAME:
-		_choose(FriendGame.Choice.NEW_GAME)
+		if not _ceremony.visible or _ceremony.can_choose:
+			_choose(FriendGame.Choice.NEW_GAME)
 	elif PAUSE_KEYS.has(key):
 		if state == State.BATTLE:
 			_ask_pause()
@@ -205,7 +211,21 @@ func _physics_process(_delta: float) -> void:
 		if _friend != null:
 			_friend.begin_choice([_choice_after_outcome()], _commands.state_hash())
 		_enter(State.OUTCOME)
-		_outcome.open(simulation, _stage_index + 1, _has_next_stage(), _friend.names if _friend != null else Outcome.NAMES)
+		if simulation.state == Simulation.State.WON and _is_last_stage():
+			_open_ceremony()
+		else:
+			_outcome.open(simulation, _stage_index + 1, _friend.names if _friend != null else Outcome.NAMES)
+
+
+# The camera and the battlefield come back in `_enter`.
+func _open_ceremony() -> void:
+	var own_index: int = _friend.player_index if _friend != null else 0
+	var names: Array[String] = (_friend.names if _friend != null else Outcome.NAMES).duplicate()
+	names[own_index] = Outcome.NAMES[0]
+	_view.hide()
+	_hud.hide()
+	_ceremony.open(_view.theme, simulation.players, names, own_index)
+	_update_clock()
 
 
 func _show_menu() -> void:
@@ -266,7 +286,11 @@ func _join_friend(game: FriendGame) -> void:
 
 # Returns whether the game goes on in this tick.
 func _follow_friend() -> bool:
+	_friend.holds_choice = _ceremony.is_running
 	_friend.poll(GameClock.msec())
+	if _ceremony.is_running:
+		# Whatever the friend has chosen, and even if the friend is gone: it is told afterwards.
+		return true
 	if _friend.step == FriendGame.Step.ENDED:
 		var ended: FriendGame = _friend
 		_show_menu()
@@ -295,12 +319,13 @@ func _advance_friend() -> bool:
 
 # A short wait is only a picture that stands still. In a longer one everything stands, and a sign says why.
 func _show_waiting(is_waiting: bool) -> void:
-	if is_waiting == _waiting_sign.visible:
+	var sign_of_waiting: WaitingSign = _ceremony.waiting_sign if _ceremony.visible else _waiting_sign
+	if is_waiting == sign_of_waiting.visible:
 		return
 	if is_waiting:
-		_waiting_sign.show_for(_friend.names[1 - _friend.player_index], state == State.BATTLE)
+		sign_of_waiting.show_for(_friend.names[1 - _friend.player_index], state == State.BATTLE)
 	else:
-		_waiting_sign.hide()
+		sign_of_waiting.hide()
 		_leave_window.hide()
 	_audio.is_held = is_waiting and state == State.BATTLE
 	_update_clock()
@@ -462,17 +487,19 @@ func _enter(new_state: State) -> void:
 	_waiting_sign.hide()
 	_audio.is_held = false
 	_audio.plays_without_focus = _friend != null
-	_update_clock()
+	_camera.make_current()
+	_view.show()
 	_hud.visible = state != State.MENU
 	_hud.can_pause = state == State.BATTLE
-	for window: Control in [_main_menu, _settings_window, _lobby, _pause_menu, _outcome, _opening, _leave_window]:
+	for window: Control in [_main_menu, _settings_window, _lobby, _pause_menu, _outcome, _ceremony, _opening, _leave_window]:
 		window.hide()
+	_update_clock()
 
 
 # Stops animations and the `TIME` of shaders. Ticks do not depend on it, `_physics_process` skips them.
 func _update_clock() -> void:
 	var is_waiting: bool = state == State.PAUSE or (state == State.BATTLE and _waiting_sign.visible)
-	if state == State.OPENING and not _has_focus and _friend == null:
+	if (state == State.OPENING or _ceremony.visible) and not _has_focus and _friend == null:
 		is_waiting = true
 	Engine.time_scale = 0.0 if is_waiting else 1.0
 

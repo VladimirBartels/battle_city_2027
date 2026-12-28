@@ -51,8 +51,8 @@ func test_new_games_keep_the_choice() -> void:
 		_skip_opening()
 		_win()
 		await _wait_for_input()
-		await _enable_buttons()
-		await _click(_item("Outcome", "PlayAgain"))
+		await _end_ceremony()
+		await _click(main.get_node("Ceremony/Scene/%PlayAgain") as Control)
 		_check_game(count, "Play again after the last stage")
 		await _close()
 
@@ -227,7 +227,7 @@ func test_time_after_the_last_enemy() -> void:
 
 func test_campaign_of_two() -> void:
 	await _open_game([PLAIN, PLAIN, PLAIN])
-	for number: int in [1, 2, 3]:
+	for number: int in [1, 2]:
 		_hold_partner()
 		for index: int in 2:
 			var player: Player = main.simulation.players[index]
@@ -237,17 +237,13 @@ func test_campaign_of_two() -> void:
 		_win()
 		await _wait_for_input()
 		check_eq(main.state, Main.State.OUTCOME, "stage %d" % number)
-		var text: String = "You: %d\nComputer: %d" % [number * 1000, number * 2000]
-		if number == 3:
-			text += "\nTotal: 9000"
-		check_eq(_score_text(), text, "scores of stage %d" % number)
+		check_eq(_score_text(), "You: %d\nComputer: %d" % [number * 1000, number * 2000], "scores of stage %d" % number)
 		await _enable_buttons()
-		if number < 3:
-			await _click(_item("Outcome", "NextStage"))
-			_check_game(2, "stage %d" % (number + 1))
-			var progress: Array = main.simulation.progress().map(func(one: PlayerProgress) -> Array: return [one.lives, one.score, one.stars])
-			check_eq(progress, [[3 + number, number * 1000, 0], [3 + number, number * 2000, number]], "carried over")
-			_skip_opening()
+		await _click(_item("Outcome", "NextStage"))
+		_check_game(2, "stage %d" % (number + 1))
+		var progress: Array = main.simulation.progress().map(func(one: PlayerProgress) -> Array: return [one.lives, one.score, one.stars])
+		check_eq(progress, [[3 + number, number * 1000, 0], [3 + number, number * 2000, number]], "carried over")
+		_skip_opening()
 	await _close()
 
 

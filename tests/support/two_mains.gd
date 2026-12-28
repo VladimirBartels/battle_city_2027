@@ -87,7 +87,7 @@ func _states() -> Array:
 func _windows(index: int) -> Array:
 	var result: Array = []
 	for path: String in [
-		"MainMenu", "SettingsWindow", "PauseMenu", "Outcome", "Opening", "LeaveWindow", "FriendLobby/FriendMenu", "FriendLobby/FriendCode",
+		"MainMenu", "SettingsWindow", "PauseMenu", "Outcome", "Ceremony", "Opening", "LeaveWindow", "FriendLobby/FriendMenu", "FriendLobby/FriendCode",
 		"FriendLobby/FriendJoin", "FriendLobby/MessageWindow",
 	]:
 		if (mains[index].get_node(path) as Control).is_visible_in_tree():
@@ -143,3 +143,31 @@ func _until(is_done: Callable) -> void:
 	var deadline: int = Time.get_ticks_msec() + 5000
 	while not is_done.call() and Time.get_ticks_msec() < deadline:
 		await _wait(1)
+
+
+func _win() -> void:
+	await _end_at_once(func(main: Main) -> void: (main.simulation.get("_waiting") as Array).clear())
+
+
+## In the same tick of the battle on both sides: the last enemies are gone before the next one arrives, for example.
+func _end_at_once(change: Callable) -> void:
+	var games: Array = mains.map(func(main: Main) -> FriendGame: return main.get("_friend"))
+	var end: int = maxi(games[0].get("_tick"), games[1].get("_tick")) + 3
+	var is_done: Array[bool] = [false, false]
+	while is_done.has(false):
+		for index: int in 2:
+			if not is_done[index] and games[index].get("_tick") >= end:
+				check_eq(games[index].get("_tick"), end, "the tick of the victory")
+				change.call(mains[index])
+				is_done[index] = true
+		await _wait(1)
+	await _until(func() -> bool: return _states() == [Main.State.OUTCOME, Main.State.OUTCOME])
+
+
+## Of a ceremony that has just begun: its last picture is there and the buttons work, or the choice of the friend has
+## already begun the next game.
+func _end_ceremony(index: int) -> void:
+	(mains[index].get_node("Ceremony/Scene/%Timeline") as AnimationPlayer).advance(10.0)
+	await _wait(3)
+	await tree.create_timer(Ceremony.BUTTON_LOCK_SECONDS, true, false, true).timeout
+	check(not (mains[index].get_node("Ceremony") as Ceremony).is_running, "the ceremony is over")

@@ -4,7 +4,10 @@ extends Node
 ## Also the menu theme and the sounds of the pause.
 
 const VICTORY_DELAY: float = 0.5
+## Also of a lost life of the base.
 const DEFEAT_DELAY: float = 1.2
+## When the ceremony is skipped, so that the fireworks do not end with a click.
+const FIREWORKS_FADE: float = 0.2
 ## After the sound of the bonus that gives the life.
 const LIFE_DELAY: float = 0.35
 ## A grenade destroys all enemies in one tick. Two explosions stand for all of them.
@@ -40,10 +43,14 @@ var is_held: bool = false:
 			_update_pause()
 
 var _simulation: Simulation
-## What a won stage sounds like.
-var _victory: AudioStream
+## A victory on it wins the whole game.
+var _is_last_stage: bool = false
 var _effects: EffectVoices = EffectVoices.new()
 var _music: AudioStreamPlayer = AudioStreamPlayer.new()
+## Of the ceremony. They start together with its music and wait together with it.
+var _fireworks: AudioStreamPlayer = AudioStreamPlayer.new()
+## Change of their volume per tick, 0 without a fade.
+var _fireworks_step: float = 0.0
 ## Not part of the battle, so a pause does not stop it.
 var _interface: AudioStreamPlayer = AudioStreamPlayer.new()
 ## By index in `Simulation.players`.
@@ -64,6 +71,8 @@ var _wall_left: int = 0
 func _init() -> void:
 	_music.bus = &"Music"
 	add_child(_music)
+	_fireworks.bus = &"SFX"
+	add_child(_fireworks)
 	_interface.bus = &"UI"
 	add_child(_interface)
 	add_child(_effects)
@@ -108,11 +117,11 @@ func resume() -> void:
 
 ## Silences everything and starts from scratch: for every new battle. `generator` chooses between variants
 ## of a sound: it must not be shared with the simulation or the enemies.
-## `is_last_stage`: a victory wins the whole game.
+## `is_last_stage`: a victory wins the whole game and begins the ceremony.
 func show_simulation(simulation: Simulation, generator: RandomNumberGenerator, is_last_stage: bool = false) -> void:
 	stop()
 	_simulation = simulation
-	_victory = sounds.campaign_won if is_last_stage else sounds.victory
+	_is_last_stage = is_last_stage
 	_effects.generator = generator
 	for engine: EngineLoop in _engines():
 		engine.free()
@@ -141,15 +150,22 @@ func stop() -> void:
 	is_held = false
 	_delayed.clear()
 	_music.stop()
+	_fireworks.stop()
 	_interface.stop()
 	_effects.stop()
 	for engine: EngineLoop in _engines():
 		engine.stop()
 
 
+## The ceremony is skipped: its music goes on without the fireworks.
+func fade_out_fireworks() -> void:
+	_fireworks_step = _fireworks.volume_linear / to_ticks(FIREWORKS_FADE)
+
+
 ## Called once after every simulation tick.
 func refresh() -> void:
 	_effects.advance()
+	_fade_fireworks()
 	_play_delayed()
 	_play_events()
 	_play_warnings()
@@ -170,9 +186,14 @@ func _play_events() -> void:
 			GameEvent.Type.STAGE_STARTED:
 				_play_music(sounds.stage_start)
 			GameEvent.Type.STAGE_WON:
-				_delay(VICTORY_DELAY, _play_music.bind(_victory))
-			GameEvent.Type.GAME_OVER, GameEvent.Type.STAGE_LOST:
+				if _is_last_stage:
+					_play_ceremony()
+				else:
+					_delay(VICTORY_DELAY, _play_music.bind(sounds.victory))
+			GameEvent.Type.GAME_OVER:
 				_delay(DEFEAT_DELAY, _play_music.bind(sounds.defeat))
+			GameEvent.Type.STAGE_LOST:
+				_delay(DEFEAT_DELAY, _play_music.bind(sounds.base_lost))
 			GameEvent.Type.TANK_SPAWNED:
 				if is_enemy:
 					_effects.play(sounds.enemy_spawn)
@@ -207,6 +228,8 @@ func _play_events() -> void:
 					_delay(LIFE_DELAY, _effects.play.bind(sounds.life_gained))
 				else:
 					_effects.play(sounds.life_gained)
+			GameEvent.Type.LIFE_TAKEN:
+				_effects.play(sounds.life_taken)
 	_play_enemy_explosions(enemy_explosions)
 
 
@@ -305,12 +328,30 @@ func _play_music(stream: AudioStream) -> void:
 	_update_pause()
 
 
-# Without focus the engines and the music wait, during a pause the effects as well. A player that is started later has
-# to be paused again.
+# In this very tick, in which its picture begins as well.
+func _play_ceremony() -> void:
+	_fireworks.stream = sounds.ceremony_fireworks
+	_fireworks.volume_linear = 1.0
+	_fireworks_step = 0.0
+	_fireworks.play()
+	_play_music(sounds.campaign_won)
+
+
+func _fade_fireworks() -> void:
+	if _fireworks_step > 0.0:
+		_fireworks.volume_linear = move_toward(_fireworks.volume_linear, 0.0, _fireworks_step)
+		if is_zero_approx(_fireworks.volume_linear):
+			_fireworks_step = 0.0
+			_fireworks.stop()
+
+
+# Without focus the engines, the music and the fireworks wait, during a pause the effects as well. A player that is
+# started later has to be paused again.
 func _update_pause() -> void:
 	var is_stopped: bool = _is_paused or is_held
 	var is_waiting: bool = is_stopped or not (_has_focus or plays_without_focus)
 	_music.stream_paused = is_waiting
+	_fireworks.stream_paused = is_waiting
 	for engine: EngineLoop in _engines():
 		engine.stream_paused = is_waiting
 	_effects.set_paused(is_stopped)

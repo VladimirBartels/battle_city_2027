@@ -255,6 +255,33 @@ func test_two_choices_at_once() -> void:
 			_check_same(title)
 
 
+## As long as the ceremony runs on one side. The other one waits, however long it takes, and leaving counts at once.
+func test_choice_that_comes_too_early() -> void:
+	for leaves: bool in [false, true]:
+		for early: int in 2:
+			_open_peaceful()
+			line.delay_msec = 40
+			_run(50)
+			_bring_to(BattleCopy.State.OUTCOME)
+			var late: BattleCopy = copies[1 - early]
+			late.game.holds_choice = true
+			copies[early].game.choose(copies[early].after_outcome())
+			_run(FriendGame.SILENCE_MSEC * 60 / 1000 * 2)
+			check(_are(BattleCopy.State.OUTCOME), "nothing begins")
+			check_eq(_endings(), [FriendGame.Ending.NONE, FriendGame.Ending.NONE], "nobody is lost")
+			check_eq([copies[early].game.is_waiting_long(), late.game.is_waiting_long()], [true, false], "only one waits")
+			if leaves:
+				copies[early].game.leave()
+				_run(10)
+				check_eq(_endings()[1 - early], FriendGame.Ending.LEFT, "told at once")
+				continue
+			late.game.holds_choice = false
+			_run(60)
+			check(_are(BattleCopy.State.BATTLE), "then both begin")
+			_run(100)
+			_check_same("copy %d was early" % early)
+
+
 func test_leaving_in_every_state() -> void:
 	for state: BattleCopy.State in [BattleCopy.State.BATTLE, BattleCopy.State.PAUSE, BattleCopy.State.OUTCOME]:
 		for who: int in 2:

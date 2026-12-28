@@ -34,6 +34,7 @@ The main session is the orchestrator: it splits work into tasks, delegates them 
 
 ## Git
 - One branch per task: `feat/…`, `fix/…`, `art/…`, `audio/…`, `chore/…`. Changes reach `main` only through a PR.
+- GitHub deletes a branch by itself after its PR is merged. The orchestrator then deletes the local copy, with `git branch -d`, and the worktrees that belong to it.
 - Only the orchestrator commits, pushes and opens PRs, and only with the user's consent. Review comments in a PR are posted by `reviewer`.
 - Every PR that changes the game raises the version in `project.godot`: a stage of the roadmap the second number (0.2.0 to 0.3.0), a smaller change or a fix the third (0.3.0 to 0.3.1). PRs with only documents or tools leave it. Copies with different versions cannot play together.
 

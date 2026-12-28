@@ -50,9 +50,9 @@ func _show_with(selected: Control) -> void:
 
 ## After `_show_with`, for a window that opens in the middle of a battle without the player's doing. The next shot must
 ## not press what is selected in it.
-func lock() -> void:
+func lock(seconds: float = LOCK_SECONDS) -> void:
 	_set_locked(true)
-	_lock.start(LOCK_SECONDS)
+	_lock.start(seconds)
 
 
 # Keys of the tank that were still pressed may have moved the selection.

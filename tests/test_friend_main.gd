@@ -111,6 +111,8 @@ func test_pause_outcome_and_leaving() -> void:
 		check_eq(main.get("_stage_index"), 1, "one stage farther, not two")
 	await _skip_opening()
 	await _win()
+	await _end_ceremony(0)
+	await _end_ceremony(1)
 	_tap(1, KEY_R)
 	await _until(func() -> bool: return _states() == [Main.State.OPENING, Main.State.OPENING])
 	check_eq(mains[0].get("_stage_index"), 0, "R after the last stage")
@@ -431,25 +433,6 @@ func _wait_seconds(seconds: float) -> void:
 
 func tank_place(index: int) -> Vector2i:
 	return mains[0].simulation.players[index].spawn
-
-
-func _win() -> void:
-	await _end_at_once(func(main: Main) -> void: (main.simulation.get("_waiting") as Array).clear())
-
-
-# In the same tick of the battle on both sides: the last enemies are gone before the next one arrives, for example.
-func _end_at_once(change: Callable) -> void:
-	var games: Array = mains.map(func(main: Main) -> FriendGame: return main.get("_friend"))
-	var end: int = maxi(games[0].get("_tick"), games[1].get("_tick")) + 3
-	var is_done: Array[bool] = [false, false]
-	while is_done.has(false):
-		for index: int in 2:
-			if not is_done[index] and games[index].get("_tick") >= end:
-				check_eq(games[index].get("_tick"), end, "the tick of the victory")
-				change.call(mains[index])
-				is_done[index] = true
-		await _wait(1)
-	await _until(func() -> bool: return _states() == [Main.State.OUTCOME, Main.State.OUTCOME])
 
 
 func _tags(index: int) -> Array:

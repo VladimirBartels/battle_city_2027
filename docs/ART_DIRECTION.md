@@ -79,6 +79,28 @@ The theme is `game/assets/ui/diorama_ui.tres`. It and its SVG pictures are gener
 - The font is the built-in one of Godot. Text is at least 30 units high, 15 pixels in the smallest window.
 - `title.svg` is the title with our own lettering: rounded painted letters and the year on the swallowtail flag. The title is a working one. To replace it, change `title()` in the generator, or use `TitleLabel` with plain text.
 
+## Ceremony
+`game/assets/ceremony/ceremony.tscn`, made by `tools/art/ceremony.py`, which `tools/art/build.py` runs. Whoever wins the last stage gets ten seconds in a toy theater in the evening: a stage of painted wood, an arch with bulbs, hanging stars, fireworks, and the winner on a podium.
+
+- The boards behind the tanks are light, cream and pale blue, so that both players stand out. The sky is dark for the fireworks. Petrol, protection green and violet do not appear.
+- The scene has its own light and camera. The camera uses `field_camera.gd`, so a certain part of the scene is visible in every window. If the two constants there change, change `HALF_HEIGHT` and `HALF_WIDTH` in the generator too. `Interface/Frame` keeps the same shape: a point in it always lies over the same place of the scene.
+- Fireworks, paper and bulbs are meshes with `burst.gdshader`. Their `progress` comes from the animation, so everything stops and skips together.
+- The bursts follow the sounds of `tools/audio/ceremony.py`: 4.0, 5.2, 6.4, 7.4, the salvo at 8.5, then four small ones in four places at 8.7, 8.9, 9.1 and 9.3 s. `ROCKETS` in the generator holds the times and places. Whoever changes one side changes the other.
+- The two buttons stand beside each other, an exception to the rule above, because the height belongs to the podium. The 100 units between them leave room for the pointers. Up and down move between them as well as left and right.
+
+Contract for the code, all names are unique in the scene:
+
+| Node | Meaning |
+|---|---|
+| `%Timeline` | `AnimationPlayer` with `ranked` (first and second place), `draw` (both on the first), `solo` (one tank), 10 s each, and the loop `calm` for afterwards. To skip: `seek(10.0, true)`, then `play("calm")`. Nothing plays by itself |
+| `%First`, `%Second` | Places for a tank model in `ranked`, in `solo` only `%First`. The model is added with its own transform left as it is |
+| `%FirstLeft`, `%FirstRight` | The same in `draw`, player 1 on the left |
+| `%Caption` | The sign above |
+| `%FirstName`, `%FirstScore`, and so on for every place | Name and score in front of the place |
+| `%Buttons`, `%PlayAgain`, `%MainMenu` | Hidden until 10.0 s |
+
+The animations show and hide the places, the signs and the buttons, and move the places. The code sets only the texts and the models. A name has to be fitted with `ShortName.fit` and one of the name labels, whose text has the usual size: the result also fits into the caption.
+
 ## Application icon
 `game/assets/ui/app_icon.png` (macOS shape on a transparent canvas) and `app_icon_full.png` (full opaque square for iOS) show the player's tank as a chunky toy on one tile of the stand, against the blue of the flag. `tools/art/icon.py` models and renders them in plain Python. It is part of `tools/art/build.py` and also runs alone, in about a minute.
 

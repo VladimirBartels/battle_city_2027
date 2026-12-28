@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Measures the finished sounds and renders a mixed battle from them.
+"""Measures the finished sounds, renders a mixed battle from them and compares the ceremony with its timeline.
 
-    python3 tools/audio/check.py [battle.wav]
+    python3 tools/audio/check.py [battle.wav [ceremony.wav]]
 
 The exit code is not 0 if a file or the mix breaks a limit. Whether it sounds good can only be judged by ear.
 """
@@ -10,6 +10,7 @@ import multiprocessing
 import random
 import sys
 
+import ceremony
 import music
 from build import AUDIO, OVERLAP, jobs
 from synth import RATE, add, db, filtered, loudness, powers, read_wav, samples, silence, to_db, write_wav
@@ -20,8 +21,14 @@ BANDS = (250, 500, 1000, 2000, 4000)
 # also sees may be level with the rest or a little below it, which is still above the masking threshold.
 WARNINGS = {"wall_warning", "freeze_end", "bonus_spawn", "bonus_lost", "life_gained", "explosion_player",
             "explosion_base"}
-EVENTS = {"shot_player", "shot_player_fast", "hit_armor", "bonus_taken", "enemy_spawn"}
+EVENTS = {"life_taken", "shot_player", "shot_player_fast", "hit_armor", "bonus_taken", "enemy_spawn"}
 LEADS = {**dict.fromkeys(WARNINGS, 6), **dict.fromkeys(EVENTS, -3)}
+
+MUSIC, FIREWORKS = "mus_campaign_won", "sfx_ceremony_fireworks"
+# How far, in seconds, an accent or a burst may be from its place, and two sounds of the ceremony from each other.
+TOLERANCE = 0.05
+# Any 0.4 s of the fireworks are at least this much quieter than the music, in LU.
+BEHIND = 3
 
 
 def level(value):
@@ -42,7 +49,7 @@ def load(name):
 
 
 def measure(name):
-    _, target, loop, is_music = jobs()[name]
+    _, target, loop, is_music, _ = jobs()[name]
     channels = load(name)
     x = channels[0]
     peak = max(abs(v) for c in channels for v in c)
@@ -79,7 +86,7 @@ def measure(name):
         note = "ends %.0f dB, starts at %.1f ms" % (level(edge), start)
         if edge > db(-60):
             problems.append("click")
-        if start > 5:
+        if start > 5 and name != FIREWORKS:  # they wait for the main accent
             problems.append("late")
     row = "%-26s %6.2f s  %d ch  peak %6.1f  loudness %6.1f  small speaker %6.1f  treble %5.1f  offset %.5f  %4d KB  %s" % (
         name, len(x) / RATE, len(channels), level(peak), loud, small, treble, offset,
@@ -123,7 +130,8 @@ def battle():
                      ("ice_slide", 9.0), ("bonus_spawn", 10.65),
                      ("bonus_taken", 12.4), ("bonus_clock", 12.4), ("life_gained", 14.1), ("explosion_player", 16.2),
                      ("player_spawn", 18.4), ("hit_protection", 19.0), ("freeze_end", 18.6), ("wall_warning", 20.4),
-                     ("wall_warning", 21.4), ("wall_warning", 22.4), ("bonus_spawn", 22.9), ("bonus_taken", 23.9),
+                     ("wall_warning", 21.4), ("wall_warning", 22.4), ("life_taken", 21.6), ("player_spawn", 21.6),
+                     ("bonus_spawn", 22.9), ("bonus_taken", 23.9),
                      ("bonus_grenade", 23.9), ("explosion_enemy_1", 23.9), ("explosion_enemy_2", 23.98),
                      ("explosion_base", 24.9),
                      ("mus_stage_start", 0), ("mus_defeat", 26.1)):
@@ -190,6 +198,66 @@ def check_battle(path):
     return problems
 
 
+def onset(channels, at):
+    """Where the power rises most around `at`, and by how much the tenth of a second after it is louder, in dB."""
+    window, hop, reach = 0.02, 0.001, 0.15
+    first = samples(max(0, at - reach - window))
+    last = samples(at + reach + window)
+    parts = [powers([0.0] * samples(window) * (at == 0) + c[first:last], window, hop) for c in channels]
+    power, step = [sum(p) for p in zip(*parts)], int(window / hop)
+    rises = [b - a for a, b in zip(power, power[step:])]
+    found = (first - samples(window) * (at == 0)) / RATE + window + rises.index(max(rises)) * hop
+    edge, tenth = samples(found), samples(0.1)
+    before, after = (sum(v * v for c in channels for v in c[max(0, a):a + tenth]) for a in (edge - tenth, edge))
+    return found, min(99, to_db(after) - to_db(before))
+
+
+def check_ceremony(path):
+    problems = []
+    tune, sparks = load(MUSIC), load(FIREWORKS)
+    for name, channels in ((MUSIC, tune), (FIREWORKS, sparks)):
+        if len(channels[0]) > samples(ceremony.END):
+            problems.append("%s is too long" % name)
+    print("\nCeremony")
+    # The bursts are found below the whistles and the crackle.
+    lows = [filtered(filtered(c, "low", 600), "low", 600) for c in sparks]
+    for name, channels, times, least in (("accent", tune, ceremony.ACCENTS, 3), ("burst", lows, ceremony.BURSTS, 9),
+                                         ("finale", lows, ceremony.FINALE, 1)):
+        for at in times:
+            found, step = onset(channels, at)
+            print("  %-7s at %4.1f s: found at %6.3f s, %5.1f dB up" % (name, at, found, step))
+            if abs(found - at) > TOLERANCE:
+                problems.append("%s at %.1f s is off its place" % (name, at))
+            if step < least:
+                problems.append("%s at %.1f s does not stand out" % (name, at))
+    # Every accent is stronger than the one before, half a second each.
+    strengths = [loudness([c[samples(at):samples(at + 0.5)] for c in tune], 0.4) for at in ceremony.ACCENTS]
+    print("  accents of the music: " + ", ".join("%.1f" % v for v in strengths) + " LUFS")
+    if strengths != sorted(strengths):
+        problems.append("the accents of the music do not grow")
+    gaps = []
+    for start in range(0, samples(ceremony.ACCENTS[-1] + 1.5) - samples(0.4) + 1, samples(0.1)):
+        a, b = (loudness([c[start:start + samples(0.4)] for c in x], None) for x in (tune, sparks))
+        gaps.append((a - b, start / RATE))
+    print("  the music leads the fireworks by at least %.1f LU, at %.1f s" % min(gaps))
+    if min(gaps)[0] < BEHIND:
+        problems.append("the fireworks cover the music")
+    # The two may start a moment apart.
+    peaks = []
+    for shift in (-TOLERANCE, -0.02, -0.01, 0, 0.01, 0.02, TOLERANCE):
+        total = [silence(max(len(tune[0]), len(sparks[0])) / RATE + 2 * TOLERANCE) for _ in tune]
+        for out, a, b in zip(total, tune, sparks):
+            add(add(out, a, TOLERANCE), b, TOLERANCE + shift)
+        peaks.append(max(abs(v) for c in total for v in c))
+        if path and shift == 0:
+            write_wav(path, total)
+    print("  peak of both together %.1f dB, at worst %.1f dB when they start up to %.2f s apart" % (
+        level(peaks[3]), level(max(peaks)), TOLERANCE))
+    if max(peaks) > db(-0.5):
+        problems.append("music and fireworks clip together")
+    return problems
+
+
 def main():
     failed = []
     with multiprocessing.Pool() as pool:
@@ -197,6 +265,7 @@ def main():
             print(row + ("  <-- " + ", ".join(problems) if problems else ""))
             failed += ["%s: %s" % (name, p) for p in problems]
     failed += check_battle(sys.argv[1] if len(sys.argv) > 1 else None)
+    failed += check_ceremony(sys.argv[2] if len(sys.argv) > 2 else None)
     print("\n" + ("\n".join(failed) if failed else "All limits are kept."))
     return 1 if failed else 0
 

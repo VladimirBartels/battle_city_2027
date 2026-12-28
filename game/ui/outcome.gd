@@ -1,6 +1,7 @@
 class_name Outcome
 extends MenuWindow
-## The end of a stage: victory or defeat with the reason and the score, a lost life of the base. Also the end of the whole campaign.
+## The end of a stage: victory or defeat with the reason and the score, a lost life of the base.
+## The victory on the last stage has a `Ceremony` instead.
 
 signal next_stage_chosen
 signal stage_again_chosen
@@ -34,15 +35,14 @@ func _ready() -> void:
 	_delay.timeout.connect(_set_enabled.bind(true))
 
 
-## `simulation` has ended. `has_next_stage`: the game goes on after it.
-func open(simulation: Simulation, stage_number: int, has_next_stage: bool, names: Array[String] = NAMES) -> void:
+## `simulation` has ended.
+func open(simulation: Simulation, stage_number: int, names: Array[String] = NAMES) -> void:
 	var is_won: bool = simulation.state == Simulation.State.WON
-	var is_complete: bool = is_won and not has_next_stage
 	var is_stage_again: bool = simulation.state == Simulation.State.BASE_LOST
 	_stage.text = "Stage %d" % stage_number
-	_score.text = _scores(simulation.players, is_complete, names.map(ShortName.fit.bind(_score)))
+	_score.text = _scores(simulation.players, names.map(ShortName.fit.bind(_score)))
 	if is_won:
-		_title.text = "Campaign complete" if is_complete else "Victory"
+		_title.text = "Victory"
 		_reason.text = "All enemies destroyed"
 	elif is_stage_again:
 		_title.text = "Base destroyed"
@@ -57,7 +57,7 @@ func open(simulation: Simulation, stage_number: int, has_next_stage: bool, names
 	_score.custom_minimum_size.y = 122.0 if is_stage_again else 0.0
 	for index: int in _flags.get_child_count():
 		(_flags.get_child(index) as TextureRect).self_modulate = Color.WHITE if index < simulation.base_lives else LOST_FLAG
-	var next: Button = _next_stage if has_next_stage else _stage_again if is_stage_again else _play_again
+	var next: Button = _next_stage if is_won else _stage_again if is_stage_again else _play_again
 	for button: Button in [_next_stage, _stage_again, _play_again]:
 		button.visible = button == next
 	_main_menu.asks = next != _play_again
@@ -66,17 +66,13 @@ func open(simulation: Simulation, stage_number: int, has_next_stage: bool, names
 	_show_with(next)
 
 
-# A single player needs no name. `is_complete`: also what all of them have together.
-static func _scores(players: Array[Player], is_complete: bool, names: Array) -> String:
+# A single player needs no name.
+static func _scores(players: Array[Player], names: Array) -> String:
 	if players.size() == 1:
-		return "%s: %d" % ["Total score" if is_complete else "Score", players[0].score]
+		return "Score: %d" % players[0].score
 	var lines: PackedStringArray = []
-	var sum: int = 0
 	for index: int in players.size():
 		lines.append("%s: %d" % [names[index], players[index].score])
-		sum += players[index].score
-	if is_complete:
-		lines.append("Total: %d" % sum)
 	return "\n".join(lines)
 
 

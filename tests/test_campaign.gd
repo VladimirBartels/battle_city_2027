@@ -43,13 +43,10 @@ func test_whole_campaign() -> void:
 	check(main.simulation.field.terrain_at(0, 24) != Field.Terrain.ICE, "the map of stage 3")
 	check_eq(_carried(), [3, 21000, 0], "no life for points that were counted before")
 	_skip_opening()
-	await _win_with(1, 30000, 3)
-	check_eq(
-		_texts(), ["Campaign complete", "Stage 3", "All enemies destroyed", "Total score: 30000", "Play again", "Main menu"],
-		"final window"
-	)
+	await _win_with(1, 30000, 3, "Ceremony")
 	check_eq(_played_after_outcome(), "mus_campaign_won.wav", "music of the whole game")
-	await _choose("PlayAgain")
+	await _end_ceremony()
+	await _click(main.get_node("Ceremony/Scene/%PlayAgain") as Control)
 	_check_opening(1)
 	check_eq(_carried(), [3, 0, 0], "a new game")
 	await _close()
@@ -57,8 +54,8 @@ func test_whole_campaign() -> void:
 
 func test_campaign_of_one_stage() -> void:
 	await _open_campaign([PLAIN])
-	await _win_with(3, 100, 0)
-	check_eq(_texts()[0], "Campaign complete", "the first stage is the last one")
+	await _win_with(3, 100, 0, "Ceremony")
+	await _end_ceremony()
 	await _tap(KEY_R)
 	_check_opening(1)
 	await _close()
@@ -231,6 +228,9 @@ func test_r_only_after_the_end_of_the_game() -> void:
 	_win()
 	await _wait_for_input()
 	await _tap(KEY_R)
+	check(main.simulation != battle and main.state == Main.State.OUTCOME, "not in the ceremony")
+	await _end_ceremony()
+	await _tap(KEY_R)
 	_check_opening(1)
 	await _close()
 
@@ -300,8 +300,9 @@ func test_question_after_a_victory() -> void:
 	await _tap(KEY_ENTER)
 	_check_opening(2)
 	_skip_opening()
-	await _win_with(5, 3000, 1)
-	await _choose("MainMenu")
+	await _win_with(5, 3000, 1, "Ceremony")
+	await _end_ceremony()
+	await _click(main.get_node("Ceremony/Scene/%MainMenu") as Control)
 	check_eq(main.state, Main.State.MENU, "after the last stage there is nothing to lose")
 	check(main.simulation.field.terrain_at(0, 24) == Field.Terrain.ICE, "stage 1 behind the menu")
 	(main.get_node("MainMenu/Center/Lines/Plate/Items/OnePlayer") as Button).pressed.emit()
@@ -412,14 +413,14 @@ func _open_campaign(paths: Array[String]) -> void:
 	await tree.physics_frame
 
 
-func _win_with(lives: int, score: int, stars: int) -> void:
+func _win_with(lives: int, score: int, stars: int, window: String = "Outcome") -> void:
 	var player: Player = main.simulation.players[0]
 	player.lives = lives
 	player.score = score
 	player.tank.stars = stars
 	_win()
 	await _wait_for_input()
-	check_eq([main.state, _windows()], [Main.State.OUTCOME, ["Outcome"]], "the stage is won")
+	check_eq([main.state, _windows()], [Main.State.OUTCOME, [window]], "the stage is won")
 
 
 ## Half a second of the outcome.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Generates the diorama theme: models and effects (.glb files and their scenes), the wood texture, the interface
-and the application icon, which takes about a minute.
+"""Generates the diorama theme: models and effects (.glb files and their scenes), the ceremony after
+the last stage, the wood texture, the interface and the application icon, which takes about a minute.
 
     python3 tools/art/build.py
 
@@ -15,6 +15,7 @@ import struct
 import zlib
 
 import bonuses
+import ceremony
 import effects
 import icon
 import interface
@@ -30,8 +31,9 @@ MATERIALS = {
     "Brick": "brick.tres", "Steel": "steel.tres", "Water": "water.tres", "Ice": "ice.tres", "Tree": "forest.tres",
     "Glow": GLOW, "Ground": "ground.tres", "Floor": "ground.tres", "Wood": "wood.tres", "Brass": "steel.tres",
     "Burst": "burst.tres", "Plates": "burst.tres", "Outline": "burst.tres", "Stand": "burst.tres", "Bubble": "protection.tres",
+    "Sky": "burst.tres", "Planks": "wood.tres",
 }
-NO_SHADOW = {"Water", "Ice", "Glow", "Ground", "Floor", "Burst", "Plates", "Outline", "Stand", "Bubble", "Frost", "Star"}
+NO_SHADOW = {"Water", "Ice", "Glow", "Ground", "Floor", "Burst", "Plates", "Outline", "Stand", "Bubble", "Frost", "Star", "Sky", "Planks", "Scenery", "HangingA", "HangingB"}
 MODEL_IMPORT = """[remap]
 
 importer="scene"
@@ -213,6 +215,23 @@ def write_beside_the_field(folder):
     (folder / "player_boards.tscn").write_text("\n".join(["[gd_scene format=3]", '\n[node name="PlayerBoards" type="Node3D"]'] + places) + "\n")
 
 
+def write_ceremony(folder):
+    """The set, the fireworks and the confetti, and the scene that puts them together and moves them."""
+    folder.mkdir(parents=True, exist_ok=True)
+
+    def write(name, meshes, **options):
+        path = folder / (name + ".glb")
+        write_glb(path, meshes)
+        write_import(path, MODEL_IMPORT)
+        write_scene(path, meshes, **options)
+        report(name, meshes)
+
+    write("ceremony_set", ceremony.set_meshes(), places=ceremony.set_places(), hidden={"Draw", "Solo"})
+    for name, (make, reach, height) in ceremony.EFFECTS.items():
+        write(name, make(), box=(reach, height))
+    (folder / "ceremony.tscn").write_text(ceremony.scene(resource_path(folder)))
+
+
 def report(name, meshes):
     print("%-24s %5d triangles" % (name, sum(len(m.triangles) for m in meshes.values())))
 
@@ -236,6 +255,7 @@ def main():
         report(name, meshes)
     write_beside_the_field(environment)
     write_effects(ASSETS / "vfx")
+    write_ceremony(ASSETS / "ceremony")
     write_wood(environment / "wood.png")
     interface.write(ASSETS / "ui", resource_path, write_import)
     for path in icon.write(ASSETS / "ui"):

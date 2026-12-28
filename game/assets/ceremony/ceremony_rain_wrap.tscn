@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/assets/ceremony/ceremony_rain_wrap.glb" id="model"]
+[ext_resource type="Material" path="res://game/assets/materials/burst.tres" id="burst"]
+
+[node name="CeremonyRainWrap" instance=ExtResource("model")]
+
+[node name="Burst" parent="." index="0"]
+material_override = ExtResource("burst")
+cast_shadow = 0
+custom_aabb = AABB(-9.5, 0, -9.5, 19, 7.6, 19)
+instance_shader_parameters/progress = 0.0

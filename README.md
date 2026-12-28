@@ -1,6 +1,6 @@
 # Battle City 2027
 
-A 3D game based on the mechanics of classic tank arcades. Godot 4, GDScript. A campaign of 20 stages is playable from the first to the last, on three levels of difficulty, with bonuses and score, the "Diorama" models and effects, and sound. There is no music during the battle, only at its start and end.
+A 3D game based on the mechanics of classic tank arcades. Godot 4, GDScript. A campaign of 20 stages is playable from the first to the last, on three levels of difficulty, with bonuses and score, the "Diorama" models and effects, and sound. There is no music during the battle, only at its start and end. Whoever wins the last stage gets a ceremony with fireworks.
 
 ## Running the game
 You need Godot 4.8. From the project root:

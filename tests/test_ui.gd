@@ -64,8 +64,7 @@ func test_outcome_says_why() -> void:
 	start(Vector2i(0, 24) * HALF, Direction.UP)
 	simulation.state = Simulation.State.WON
 	simulation.players[0].score = 1300
-	_check_outcome(outcome, "Victory", "All enemies destroyed", true)
-	_check_outcome(outcome, "Campaign complete", "All enemies destroyed", false, "Total score")
+	_check_outcome(outcome, "Victory", "All enemies destroyed")
 	simulation.state = Simulation.State.GAME_OVER
 	_check_outcome(outcome, "Defeat", "No lives left")
 	simulation.field.base_alive = false
@@ -73,14 +72,11 @@ func test_outcome_says_why() -> void:
 	start(Vector2i(0, 24) * HALF, Direction.UP, 0, 2)
 	simulation.state = Simulation.State.WON
 	simulation.players[1].score = 700
-	outcome.open(simulation, 3, true)
-	check_eq(_text(outcome, "Center/Plate/Items/Score"), "You: 0\nComputer: 700", "scores of two players")
 	simulation.players[0].score = 1300
-	outcome.open(simulation, 10, false)
-	check_eq(_text(outcome, "Center/Plate/Items/Score"), "You: 1300\nComputer: 700\nTotal: 2000", "with the sum after the last stage")
-	simulation.state = Simulation.State.GAME_OVER
-	outcome.open(simulation, 10, false)
-	check_eq(_text(outcome, "Center/Plate/Items/Score"), "You: 1300\nComputer: 700", "no sum after a defeat")
+	for state: Simulation.State in [Simulation.State.WON, Simulation.State.GAME_OVER]:
+		simulation.state = state
+		outcome.open(simulation, 10)
+		check_eq(_text(outcome, "Center/Plate/Items/Score"), "You: 1300\nComputer: 700", "scores of two players")
 	outcome.free()
 
 
@@ -132,7 +128,7 @@ func test_very_wide_names() -> void:
 				start(Vector2i(0, 24) * HALF, Direction.UP, 0, 2)
 				simulation.state = Simulation.State.WON
 				simulation.players[0].score = 123400
-				(window as Outcome).open(simulation, 10, false, [wide, wide] as Array[String])
+				(window as Outcome).open(simulation, 10, [wide, wide] as Array[String])
 			elif window is WaitingSign:
 				(window as WaitingSign).show_for(wide, true)
 				check(_text(window, "Plate/Text").ends_with("… Esc: leave"), "the end of the sign is there")
@@ -206,16 +202,16 @@ func _places(scores: Control) -> Array:
 	return ([scores] + scores.find_children("*", "Control", true, false)).map(func(control: Control) -> Rect2: return control.get_global_rect())
 
 
-func _check_outcome(outcome: Outcome, title: String, reason: String, has_next_stage: bool = false, score: String = "Score") -> void:
-	outcome.open(simulation, 3, has_next_stage)
+func _check_outcome(outcome: Outcome, title: String, reason: String) -> void:
+	outcome.open(simulation, 3)
 	check(outcome.visible, "visible: " + reason)
 	check_eq(_text(outcome, "Center/Plate/Items/Title"), title, "title")
 	check_eq(_text(outcome, "Center/Plate/Items/Reason"), reason, "reason")
-	check_eq(_text(outcome, "Center/Plate/Items/Score"), score + ": 1300", "score")
+	check_eq(_text(outcome, "Center/Plate/Items/Score"), "Score: 1300", "score")
 	check_eq(_text(outcome, "Center/Plate/Items/Stage"), "Stage 3", "stage")
 	for button: String in ["NextStage", "PlayAgain"]:
 		var is_shown: bool = (outcome.get_node("Center/Plate/Items/" + button) as Control).visible
-		check_eq(is_shown, (button == "NextStage") == has_next_stage, "%s after %s" % [button, title])
+		check_eq(is_shown, (button == "NextStage") == (title == "Victory"), "%s after %s" % [button, title])
 
 
 func _open(path: String) -> Node:
