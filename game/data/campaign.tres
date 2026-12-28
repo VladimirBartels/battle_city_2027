@@ -24,5 +24,15 @@ stage_paths = Array[String]([
 "res://game/data/stages/stage_17.tres",
 "res://game/data/stages/stage_18.tres",
 "res://game/data/stages/stage_19.tres",
-"res://game/data/stages/stage_20.tres"
+"res://game/data/stages/stage_20.tres",
+"res://game/data/stages/stage_21.tres",
+"res://game/data/stages/stage_22.tres",
+"res://game/data/stages/stage_23.tres",
+"res://game/data/stages/stage_24.tres",
+"res://game/data/stages/stage_25.tres",
+"res://game/data/stages/stage_26.tres",
+"res://game/data/stages/stage_27.tres",
+"res://game/data/stages/stage_28.tres",
+"res://game/data/stages/stage_29.tres",
+"res://game/data/stages/stage_30.tres"
 ])

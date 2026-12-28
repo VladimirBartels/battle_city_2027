@@ -5,9 +5,9 @@
 #
 #   tools/measure_stages.sh [--stages=11-20] [--seeds=40] [--level=easy|medium|hard]
 #
-# The default of 10 seeds takes about a minute for 20 stages. It is enough for the rows of five stages (about 7 points
-# of error), but not for one stage (about 15). To design a stage, measure only that one with --seeds=40. Without --level
-# it is medium.
+# The default of 10 seeds takes about a minute and a half for all 30 stages. It is enough for the rows of five stages
+# (about 7 points of error), but not for one stage (about 15). To design a stage, measure only that one with --seeds=40.
+# Without --level it is medium.
 #
 # won, base, lives, limit: share of battles won, lost by the base, lost by lives, not over after 10 minutes.
 # lost: lives lost by all players in a battle. seconds: of the game, for a battle.

@@ -7,11 +7,14 @@ const FOLDER: String = "res://game/data/stages"
 const MIN_DIFFERENCE: int = Stage.SIZE * Stage.SIZE / 5
 ## Armored tanks take four hits each. More of them would be a test of patience.
 const MAX_ARMORED: int = 8
+## The same after stage `LAST_EARLY_STAGE`, where nearly all enemies are rapid-fire or armored.
+const MAX_ARMORED_LATE: int = 10
+const LAST_EARLY_STAGE: int = 20
 
 
 func test_stages_are_numbered_without_gaps() -> void:
 	var names: PackedStringArray = _names()
-	check(names.size() >= 20, "twenty stages, found %d" % names.size())
+	check(names.size() >= 30, "thirty stages, found %d" % names.size())
 	for index: int in names.size():
 		check_eq(names[index], "stage_%02d.tres" % (index + 1), "name of file %d" % (index + 1))
 
@@ -40,7 +43,9 @@ func test_enemies() -> void:
 		check_eq(enemies.length(), Stage.ENEMY_COUNT, "%s: number of enemies" % name)
 		for symbol: String in Stage.ENEMY_SYMBOLS:
 			check(enemies.contains(symbol), "%s: enemy type %s takes part" % [name, symbol])
-		check(enemies.count("A") <= MAX_ARMORED, "%s: too many armored tanks" % name)
+		var number: int = name.trim_prefix("stage_").to_int()
+		var limit: int = MAX_ARMORED if number <= LAST_EARLY_STAGE else MAX_ARMORED_LATE
+		check(enemies.count("A") <= limit, "%s: too many armored tanks" % name)
 		var strong: int = enemies.count("R") + enemies.count("A")
 		check(strong >= previous, "%s: fewer rapid-fire and armored tanks than in the stage before" % name)
 		previous = strong
