@@ -131,12 +131,23 @@ All O unless marked.
 - After a victory the next stage follows. Every player keeps score, lives and the stars of the tank (K). Whoever waits for a new tank at that moment starts the next stage with a new tank without stars, the life is already lost. The points for extra lives are counted over the whole game, not per stage: a life already given is not given again.
 - A new stage begins like any battle: new terrain, no bonus on the field, no effects running, tanks at their spawn points with the short protection.
 - After the last enemy is destroyed, the battle goes on for 4 more seconds, with or without a bonus on the field (decided by the user). Everything still works during this time: bonuses, bullets in flight, also a bullet that hits the base. Then the stage is won.
-- The base has 3 lives for the whole game (decided by the user). Nothing gives them back. When the base is destroyed and has lives left, a window says "Base destroyed", and the same stage starts again with its opening. Every player gets back score, lives and stars from the start of this stage. Points and lives earned meanwhile are gone.
+- The base has 3 lives for the whole game (decided by the user). Nothing gives them back. When the base is destroyed and has lives left, a window says "Base destroyed", a short melody of its own plays (O), and the same stage starts again with its opening. Every player gets back score, lives and stars from the start of this stage. Points and lives earned meanwhile are gone.
 - The game is over when the base is destroyed without a life left, or when no player has a life left. If both happen in one tick, it is over.
 - The lives of the base are shown as small blue flags on a board to the left of the field, in its lower half, under the boards of the players.
 - The number of the stage is shown during the battle, small, in the strip above the field at the left edge.
 - After a defeat, the game is over. The next one starts at stage 1 with the lives of its level of difficulty, no points and no stars.
-- After the victory on stage 20 the game is won: a final window shows the total score, with a melody of its own instead of the one for a won stage.
+- After the victory on stage 20 the game is won, and a ceremony takes the place of the outcome window (decided by the user).
+
+### Ceremony
+What it shows and says: decided by the user, the times and keys: O.
+
+- It lasts 10 seconds: a podium, fireworks and a melody of its own. Picture and sound begin in the moment of the victory. The battlefield and the scores above it are gone meanwhile.
+- The tank of the player with more points stands on the first place, the other one on the second. With equal points both stand on the first, player 1 on the left. A player alone stands there alone. The tanks look as they did at the end; whoever was out has a tank without stars.
+- Every player's name and score stand in front of the tank, there is no sum of both. The caption says "You win!", "Computer wins!", with a friend "Anna wins!", "Draw!", and for a single player "Campaign complete!". With a friend everybody is "You" on the own computer.
+- Then "Play again", which is selected and starts at stage 1, and "Main menu" appear. `R` starts a new game only from then on.
+- `Enter`, `Space`, `Esc`, a click or a touch goes to the end at once. This counts only after the first second and with a new press, because the player may still be shooting. The buttons then work after half a second. The fireworks fall silent, the melody goes on.
+- While the window has no focus everything waits, as in the opening of a stage. With a friend it goes on.
+- With a friend each of the two watches and skips the own ceremony. If one has chosen or left before that of the other is over, the other one sees nothing of it until then; whoever has chosen sees a sign that says so.
 
 ## Levels of difficulty
 Decided by the user, the numbers of the enemies and of the partner on Easy: O.
@@ -180,7 +191,7 @@ All O.
 - `Esc`, `P` or the pause button on the screen pause the battle, `Esc` or `P` again continue it. The pause window shows the number of the stage and has "Continue", "New game" and "Main menu".
 - When the window loses focus, the battle is paused by itself. It never continues by itself: the player decides when.
 - During a pause the battle stands completely still and its sounds wait. It goes on exactly where it stopped. Keys held when the pause began do not count afterwards until they are pressed again.
-- The outcome window shows the number of the stage and the score, after a lost base with lives left the lives of the base instead of the score. After a victory it offers "Next stage", after a lost base with lives left "Play stage again", after a defeat and after the last stage "Play again", which starts at stage 1, and always "Main menu". Its buttons work after 1 second, and a key held since the battle does not press them: a player who is still shooting must not skip the result. There is no pause after the outcome.
+- The outcome window shows the number of the stage and the score, after a lost base with lives left the lives of the base instead of the score. After a victory it offers "Next stage", after a lost base with lives left "Play stage again", after a defeat "Play again", which starts at stage 1, and always "Main menu". Its buttons work after 1 second, and a key held since the battle does not press them: a player who is still shooting must not skip the result. There is no pause after the outcome. After the last stage there is the ceremony instead, see "Campaign".
 - `R` starts a new game after a defeat and after the last stage. It does nothing elsewhere: a slip during a battle must not cost the whole game.
 - `M` switches all sound off and on everywhere. This is not remembered after the game is closed.
 - Volumes go from 0 to 10, where 10 is the loudness of the files and 0 is silence. They work at once and are remembered between launches. "Sounds" covers the battle and the interface, "Music" the melodies.
@@ -201,10 +212,10 @@ All O unless marked. The second player is played by the computer, called the par
 - Up to 6 enemies are on the field at once instead of 4 (K). This does not change when one of the two is out.
 - A bullet that hits an ally does no harm and takes no star. It stops, and the ally cannot move or shoot for 1 second (K, length O). Protection helps against it. A tank that is already stopped in this way is not stopped anew before the time is over. Bullets of the two fly through each other.
 - A bonus belongs to the one who takes it: star, life and helmet to that tank only. Grenade, clock and shovel work for both.
-- A player who is out presses the fire key to take a life from the partner, if the partner has at least 2 (decided by the user). This is possible 5 seconds after the last tank was lost. A small sign counts these seconds down and then says how to take the life (decided by the user). Nobody is asked. The player comes back after the usual delay, without stars. A computer that is out does not take a life from the human by itself (O).
+- A player who is out presses the fire key to take a life from the partner, if the partner has at least 2 (decided by the user). This is possible 5 seconds after the last tank was lost. A small sign counts these seconds down and then says how to take the life (decided by the user). Nobody is asked. The player comes back after the usual delay, without stars. A computer that is out does not take a life from the human by itself (O). A short sound tells that a life was taken (O).
 - If only one is out, the other goes on alone; a human who is out watches and can still pause or leave.
 - Whoever is out when the stage is won comes back on the next stage with 1 life, without stars and with the score kept.
-- The outcome window shows the scores of both, "You" and "Computer", and after the last stage also the sum of both.
+- The outcome window shows the scores of both, "You" and "Computer".
 
 How the partner plays:
 - It is a defender (decided by the user). Its place is the lower half of the field, around the base; attacking is the human's part. It takes a position between the base and the enemies, meets those that come near, and shoots from there at what gets into its line.

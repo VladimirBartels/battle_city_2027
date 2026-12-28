@@ -105,5 +105,6 @@ func test_view_shows_diorama_at_origin() -> void:
 	check_eq(view.global_transform, Transform3D.IDENTITY, "place of the view")
 	# Light and sky come from the theme only.
 	check_eq(main.find_children("*", "WorldEnvironment", true, false).size(), 1, "one sky")
-	check_eq(main.find_children("*", "DirectionalLight3D", true, false).size(), 1, "one sun")
+	var suns: Array = main.find_children("*", "DirectionalLight3D", true, false)
+	check_eq(suns.filter(func(sun: Node3D) -> bool: return sun.is_visible_in_tree()).size(), 1, "one sun, that of the ceremony is off")
 	await _close()

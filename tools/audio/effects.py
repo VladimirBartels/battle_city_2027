@@ -284,6 +284,23 @@ def life_gained(rng):
     return out
 
 
+def life_taken(rng):
+    """The last leap of `life_gained`, a fourth, passed from one player to the other: it falls away high up as a bell,
+    slides down, and rises again an octave lower on a toy horn."""
+    out = silence(0.92)
+    for note, at in ((F6, 0), (C6, 0.09)):
+        add(out, bell(note, 0.08), at, 0.75)
+        add(out, chip(note, 0.25, 0.05), at, 0.35)
+    slide = tone("triangle", [(0, C6), (0.2, C5)], 0.2, 5)
+    add(out, shape(slide, [(0, 0), (0.03, 0.8), (0.15, 1), (0.2, 0)]), 0.17, 0.4)
+    for note, at, length in ((C5, 0.37, 0.1), (F5, 0.49, 0.36)):
+        for voice, level in ((note, 0.6), (note * 1.5 if note == C5 else note * 1.25, 0.35)):
+            horn = filtered(tone("pulse", voice, length, 9), "low", 3000)
+            add(out, shape(horn, [(0, 0), (0.006, 1), (length * 0.4, 0.75), (length, 0)]), at, level)
+        add(out, strike(bar(note, 0.6, 0.04), 0.25), at, 0.7)
+    return out
+
+
 # --- Pause -----------------------------------------------------------------------------------------------------------
 
 def _two_notes(first, second):
@@ -372,7 +389,7 @@ ALL = {
     "bonus_spawn": (bonus_spawn, -16.5, 1), "bonus_taken": (bonus_taken, -18.5, 1), "bonus_star": (bonus_star, -17, 1),
     "bonus_grenade": (bonus_grenade, -16, 1), "bonus_clock": (bonus_clock, -17, 1), "bonus_shovel": (bonus_shovel, -17, 1),
     "bonus_tank": (bonus_tank, -17.5, 1), "bonus_helmet": (bonus_helmet, -17.5, 1), "life_gained": (life_gained, -15.5, 1),
-    "bonus_lost": (bonus_lost, -15.5, 1),
+    "bonus_lost": (bonus_lost, -15.5, 1), "life_taken": (life_taken, -16, 1),
     "pause": (pause, -20, 1), "resume": (resume, -20, 1), "ice_slide": (ice_slide, -25, 1),
 }
 # Loops, by average loudness.

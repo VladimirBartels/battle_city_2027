@@ -357,8 +357,8 @@ func test_windows_fit() -> void:
 			if window is Outcome:
 				# The window shows one of them at a time.
 				(window.get_node("Center/Plate/Items/PlayAgain") as Control).hide()
-				(window.get_node("Center/Plate/Items/Title") as Label).text = "Campaign complete"
-				(window.get_node("Center/Plate/Items/Score") as Label).text = "You: 123400\nComputer: 123400\nTotal: 246800"
+				(window.get_node("Center/Plate/Items/Title") as Label).text = "Base destroyed"
+				(window.get_node("Center/Plate/Items/Score") as Label).text = "You: 123400\nComputer: 123400"
 			elif window is FriendCode or window is FriendJoin:
 				(window.get_node("Center/Plate/Items/Status") as Label).text = FriendCode.HINT
 			elif window is MessageWindow:

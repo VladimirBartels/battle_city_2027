@@ -53,6 +53,13 @@ func _win() -> void:
 	main.simulation.tanks = main.simulation.tanks.filter(func(tank: Tank) -> bool: return tank.team == Tank.Team.PLAYER)
 
 
+## Of a ceremony that has just begun: its last picture is there and the buttons work.
+func _end_ceremony() -> void:
+	(main.get_node("Ceremony/Scene/%Timeline") as AnimationPlayer).advance(10.0)
+	await _wait_for_input()
+	check((main.get_node("Ceremony") as Ceremony).can_choose, "the ceremony is over")
+
+
 ## After the question of a `ConfirmButton`, until it accepts a press.
 func _wait_for_lock() -> void:
 	await tree.create_timer(ConfirmButton.LOCK_MSEC / 1000.0 + 0.05, true, false, true).timeout
@@ -158,7 +165,7 @@ func _scores() -> Array:
 
 func _windows() -> Array[String]:
 	var result: Array[String] = []
-	for name: String in ["MainMenu", "SettingsWindow", "FriendLobby", "PauseMenu", "Outcome", "Opening"]:
+	for name: String in ["MainMenu", "SettingsWindow", "FriendLobby", "PauseMenu", "Outcome", "Ceremony", "Opening"]:
 		if (main.get_node(name) as Control).visible:
 			result.append(name)
 	return result

@@ -68,6 +68,8 @@ var sources: Array[GivenSource] = [GivenSource.new(), GivenSource.new()]
 var delay: int = MIN_DELAY
 ## Whether the player who sits here has asked for the last pause.
 var has_paused: bool = false
+## The player who sits here is not ready for a choice of the friend. Until then the friend waits for the answer.
+var holds_choice: bool = false
 ## Of the room, once it is known.
 var code: String:
 	get:
@@ -446,6 +448,8 @@ func _is_early(message: FriendMessage) -> bool:
 			if is_of_next_battle:
 				return _their_choice >= 0
 			return _is_battle and message.game_round == _round and _tick <= message.tick
+		FriendMessage.Type.CHOICE:
+			return holds_choice
 	return false
 
 

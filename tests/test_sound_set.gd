@@ -6,6 +6,7 @@ const ENGINES: Array[String] = [
 	"engine_player_idle", "engine_player_drive", "engine_enemy", "engine_enemy_fast", "engine_enemy_armored",
 ]
 const INTERFACE: Array[String] = ["pause", "resume"]
+const CEREMONY: Array[String] = ["ceremony_fireworks"]
 const LIMITS: Dictionary[String, int] = {"hit_brick": 3, "hit_steel": 2, "shot_enemy": 2, "explosion_enemy": 2}
 const NOT_IMPORTANT: Array[String] = [
 	"player_spawn", "enemy_spawn", "ice_slide", "explosion_enemy", "shot_enemy", "hit_brick", "hit_steel", "hit_border",
@@ -27,7 +28,7 @@ func test_every_file_is_in_its_place() -> void:
 				check_eq(variants[index].resource_path, FOLDER + "sfx_%s%s.wav" % [field, suffix], field)
 				used.append(variants[index].resource_path.get_file())
 		elif value is AudioStream:
-			var prefix: String = "sfx_" if ENGINES.has(field) or INTERFACE.has(field) else "mus_"
+			var prefix: String = "sfx_" if (ENGINES + INTERFACE + CEREMONY).has(field) else "mus_"
 			check_eq((value as AudioStream).resource_path, FOLDER + prefix + field + ".wav", field)
 			used.append((value as AudioStream).resource_path.get_file())
 		else:

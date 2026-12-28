@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/ui/ceremony.gd" id="script"]
+[ext_resource type="PackedScene" path="res://game/assets/ceremony/ceremony.tscn" id="scene"]
+[ext_resource type="PackedScene" path="res://game/ui/waiting_sign.tscn" id="waiting"]
+
+[node name="Ceremony" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("script")
+
+[node name="Scene" parent="." instance=ExtResource("scene")]
+
+[node name="Frame" type="AspectRatioContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+ratio = 1.25
+
+[node name="Area" type="Control" parent="Frame"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="WaitingSign" parent="Frame/Area" instance=ExtResource("waiting")]
+layout_mode = 1
+anchor_bottom = 0.325

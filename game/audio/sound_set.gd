@@ -9,9 +9,16 @@ extends Resource
 @export var menu: AudioStream
 @export var stage_start: AudioStream
 @export var victory: AudioStream
-## Instead of `victory` after the last stage.
+## Instead of `victory` after the last stage: the music of the ceremony, with accents at 0, 2, 4 and 8.5 s.
 @export var campaign_won: AudioStream
 @export var defeat: AudioStream
+## Instead of `defeat` when the base is destroyed, but has lives left.
+@export var base_lost: AudioStream
+
+@export_group("Ceremony")
+## One file for the whole ceremony, started together with `campaign_won`. Bursts at 4, 5.2, 6.4, 7.4 and 8.5 s, the
+## last one opens the finale, which goes on until 9.3 s.
+@export var ceremony_fireworks: AudioStream
 
 ## Seamless loops.
 @export_group("Engines")
@@ -57,6 +64,8 @@ extends Resource
 ## An enemy took the bonus, whatever its kind. Instead of the sounds above.
 @export var bonus_lost: SoundEffect
 @export var life_gained: SoundEffect
+## A player who is out takes a spare life of the partner.
+@export var life_taken: SoundEffect
 ## The enemies, or the players, are about to move again.
 @export var freeze_end: SoundEffect
 ## The steel wall around the base is about to turn into brick, or a missing one to come back.

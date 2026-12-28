@@ -373,6 +373,7 @@ func _take_lives(commands: Dictionary[int, TankCommand]) -> void:
 			_find_giver().lives -= 1
 			player.lives = 1
 			player.respawn_left = _balance.respawn_delay
+			_emit(GameEvent.Type.LIFE_TAKEN, player.spawn + Vector2i.ONE * Field.HALF_TILE)
 		player.holds_fire = fires
 
 

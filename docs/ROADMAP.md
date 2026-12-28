@@ -56,7 +56,14 @@
   - Easy: 5 lives at the start, enemies shoot less often and arrive more slowly, the partner is more active
   - Hard: 2 lives at the start, enemies shoot more often and arrive faster, the partner plays as on medium
   - In a game with a friend, the level of the one who creates the game counts for both (decided by the user)
-- [ ] **Two short sounds**, noticed on the way: one of its own for a lost base with lives left (now the melody of a defeat), and one for taking a life of the partner (now silent)
+- [x] **13. Ceremony and two sounds**
+  - **A ceremony after the last stage** (wanted by the user): winning the whole game deserves more than a window with the score. It lasts about 10 seconds
+    - Music: a new, more solemn melody instead of the present `mus_campaign_won`, as long as the ceremony
+    - Picture: a festive scene with fireworks and a podium
+    - Award (wanted by the user): the tank with the most points stands on the first place of the podium, with a caption that this tank has won. The scores are part of the scene, there is no separate window with them afterwards
+    - The other tank stands on the second place. With equal points both stand on the first, with a caption for a draw. A player alone stands there alone, with a caption that only congratulates. The caption names the player: "You", "Computer" or the name of the friend's tank
+    - "Play again" and "Main menu" appear in the scene when it is over, a key brings them earlier (agreed with the user)
+  - **Two short sounds**, noticed on the way: one of its own for a lost base with lives left (now the melody of a defeat), and one for taking a life of the partner (now silent)
 - [ ] **Later**: second human player on the same device, visual theme D (realistic)
 
 ## Optional

@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/assets/ceremony/ceremony_set.glb" id="model"]
+[ext_resource type="Material" path="res://game/assets/materials/burst.tres" id="burst"]
+[ext_resource type="Material" path="res://game/assets/materials/toy_paint.tres" id="toy_paint"]
+[ext_resource type="Material" path="res://game/assets/materials/wood.tres" id="wood"]
+
+[node name="CeremonySet" instance=ExtResource("model")]
+
+[node name="Sky" parent="." index="0"]
+material_override = ExtResource("burst")
+cast_shadow = 0
+
+[node name="Planks" parent="." index="1"]
+material_override = ExtResource("wood")
+cast_shadow = 0
+
+[node name="Scenery" parent="." index="2"]
+material_override = ExtResource("toy_paint")
+cast_shadow = 0
+
+[node name="Stage" parent="." index="3"]
+material_override = ExtResource("toy_paint")
+
+[node name="Arch" parent="." index="4"]
+material_override = ExtResource("toy_paint")
+
+[node name="HangingA" parent="." index="5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 17, 0)
+material_override = ExtResource("toy_paint")
+cast_shadow = 0
+
+[node name="HangingB" parent="." index="6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 17, 0)
+material_override = ExtResource("toy_paint")
+cast_shadow = 0
+
+[node name="FlagLeft" parent="." index="7"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.68, 0, -0.9)
+material_override = ExtResource("toy_paint")
+
+[node name="FlagRight" parent="." index="8"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.68, 0, -0.9)
+material_override = ExtResource("toy_paint")
+
+[node name="Ranked" parent="." index="9"]
+material_override = ExtResource("toy_paint")
+
+[node name="Draw" parent="." index="10"]
+material_override = ExtResource("toy_paint")
+visible = false
+
+[node name="Solo" parent="." index="11"]
+material_override = ExtResource("toy_paint")
+visible = false

@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/assets/ceremony/ceremony_landing.glb" id="model"]
+[ext_resource type="Material" path="res://game/assets/materials/burst.tres" id="burst"]
+
+[node name="CeremonyLanding" instance=ExtResource("model")]
+
+[node name="Burst" parent="." index="0"]
+material_override = ExtResource("burst")
+cast_shadow = 0
+custom_aabb = AABB(-2, 0, -2, 4, 1.6, 4)
+instance_shader_parameters/progress = 0.0

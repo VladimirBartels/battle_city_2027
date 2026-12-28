@@ -17,14 +17,17 @@ func test_start_of_battle() -> void:
 
 
 func test_victory_and_defeat_come_later() -> void:
-	for case: Array in [[Simulation.State.WON, 30, "victory"], [Simulation.State.GAME_OVER, 72, "defeat"]]:
+	for case: Array in [
+		[Simulation.State.WON, 30, "victory"], [Simulation.State.GAME_OVER, 72, "defeat"], [Simulation.State.BASE_LOST, 72, "base_lost"],
+	]:
 		balance.enemy_limit = 0
 		start(FAR, Direction.UP)
 		_open()
-		if case[0] == Simulation.State.GAME_OVER:
-			simulation.field.base_alive = false
-		else:
+		if case[0] == Simulation.State.WON:
 			send_no_more()
+		else:
+			simulation.base_lives = 1 if case[0] == Simulation.State.GAME_OVER else 2
+			simulation.field.base_alive = false
 		_step()
 		check_eq(simulation.state, case[0], "outcome")
 		for tick: int in case[1] - 1:
@@ -45,22 +48,71 @@ func test_victory_of_the_whole_game() -> void:
 			send_no_more()
 		else:
 			simulation.field.base_alive = false
-		for tick: int in 31 if is_won else 73:
-			check_eq(_music(), "stage_start", "not yet in tick %d" % tick)
-			_step()
-		check_eq(_music(), "campaign_won" if is_won else "defeat", "after its delay")
+			_steps(72)
+			check_eq([_music(), _fireworks().playing], ["stage_start", false], "not yet")
+		_step()
+		check_eq(_music(), "campaign_won" if is_won else "defeat", "at once, or a defeat after its delay")
+		check_eq(_fireworks().playing, is_won, "fireworks start in the same tick, and only for the victory")
 		for tick: int in 120:
 			_step()
 			check_eq(_music(), "campaign_won" if is_won else "defeat", "nothing after it")
 		# Out of the window, to the menu or into a new game.
 		if is_won:
 			audio.show_menu()
-			check_eq(_music(), "menu", "gone")
+			check_eq([_music(), _fireworks().playing], ["menu", false], "gone")
 		start(FAR, Direction.UP)
 		audio.show_simulation(simulation, make_generator())
 		send_no_more()
 		_steps(31)
-		check_eq(_music(), "victory", "a stage before the last one")
+		check_eq([_music(), _fireworks().playing], ["victory", false], "a stage before the last one")
+		_close()
+
+
+## Music and fireworks wait together, and a skip ends only the fireworks, without a click.
+func test_fireworks_of_the_ceremony() -> void:
+	balance.enemy_limit = 0
+	for by_skip: bool in [false, true]:
+		start(FAR, Direction.UP)
+		_open()
+		audio.show_simulation(simulation, make_generator(), true)
+		send_no_more()
+		_step()
+		check_eq([_name_of(_fireworks().stream), _fireworks().volume_linear], ["ceremony_fireworks", 1.0], "file and volume")
+		audio.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+		_check_paused(true, "without focus")
+		check(_fireworks().stream_paused, "the fireworks as well")
+		audio.plays_without_focus = true
+		check(not _fireworks().stream_paused, "with a friend they go on")
+		audio.plays_without_focus = false
+		audio.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
+		check(not _fireworks().stream_paused, "with focus")
+		if by_skip:
+			audio.fade_out_fireworks()
+			_step()
+			check(_fireworks().playing and _fireworks().volume_linear > 0.8, "fades out: %s" % _fireworks().volume_linear)
+			_steps(12)
+			check(not _fireworks().playing, "and ends")
+			check_eq(_music(), "campaign_won", "the melody goes on")
+		start(FAR, Direction.UP)
+		audio.show_simulation(simulation, make_generator())
+		_steps(3)
+		check(not _fireworks().playing, "gone in a new battle")
+		_close()
+
+
+## By the first and by the second player: a human, the computer or a friend, the sound does not know.
+func test_life_taken() -> void:
+	balance.enemy_limit = 0
+	for index: int in 2:
+		start(FAR, Direction.UP, 0, 2)
+		_open()
+		var player: Player = simulation.players[index]
+		player.lives = 1
+		simulation.call("_destroy", player.tank)
+		_steps(balance.take_life_delay + 1)
+		check_eq(_heard(), [], "out")
+		_tick({Simulation.waiting_id(index): TankCommand.new(Direction.NONE, true)})
+		check_eq(_heard(), ["life_taken"], "player %d" % index)
 		_close()
 
 
@@ -851,6 +903,10 @@ func _music() -> String:
 	# A paused player does not count as playing.
 	check(music.playing or music.stream_paused, "music plays")
 	return _name_of(music.stream)
+
+
+func _fireworks() -> AudioStreamPlayer:
+	return audio.get("_fireworks")
 
 
 func _interface() -> String:

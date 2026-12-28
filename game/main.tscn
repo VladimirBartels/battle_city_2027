@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" path="res://game/ui/main_menu.tscn" id="main_menu"]
 [ext_resource type="PackedScene" path="res://game/ui/pause_menu.tscn" id="pause_menu"]
 [ext_resource type="PackedScene" path="res://game/ui/outcome.tscn" id="outcome"]
+[ext_resource type="PackedScene" path="res://game/ui/ceremony.tscn" id="ceremony"]
 [ext_resource type="PackedScene" path="res://game/ui/opening.tscn" id="opening"]
 [ext_resource type="PackedScene" path="res://game/ui/notice.tscn" id="notice"]
 [ext_resource type="PackedScene" path="res://game/ui/settings_window.tscn" id="settings_window"]
@@ -53,6 +54,8 @@ sounds = ExtResource("sounds")
 [node name="PauseMenu" parent="." instance=ExtResource("pause_menu")]
 
 [node name="Outcome" parent="." instance=ExtResource("outcome")]
+
+[node name="Ceremony" parent="." instance=ExtResource("ceremony")]
 
 [node name="Opening" parent="." instance=ExtResource("opening")]
 
