@@ -234,7 +234,8 @@ func test_start_of_every_stage() -> void:
 func test_stays_in_its_part_on_every_stage() -> void:
 	var paths: PackedStringArray = (load("res://game/data/campaign.tres") as Campaign).stage_paths
 	for index: int in paths.size():
-		_check_time_above(paths[index], [index + 1], 2400, 15 if index == 9 else 5)
+		# Several battles: in a single one the partner may be led away for longer, about once in a hundred.
+		_check_time_above(paths[index], [index + 1, index + 21, index + 41], 2400, 15 if index == 9 else 3)
 
 
 ## On easy it has more of the field, but it must not leave the base any more than that.

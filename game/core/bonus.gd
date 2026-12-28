@@ -23,6 +23,19 @@ func rect() -> Rect2i:
 	return Rect2i(position, Vector2i.ONE * Field.TILE)
 
 
+## `weights` by `Type`. One draw of `generator`.
+static func draw_type(weights: PackedInt32Array, generator: RandomNumberGenerator) -> Type:
+	var total: int = 0
+	for weight: int in weights:
+		total += weight
+	var left: int = generator.randi_range(0, total - 1)
+	var type: int = 0
+	while left >= weights[type]:
+		left -= weights[type]
+		type += 1
+	return type as Type
+
+
 ## Places at half-tile steps where a tank fits and which can be reached from one of `starts`. Brick does not
 ## block the way, because it can be shot away. Other tanks are ignored. Row by row, whatever the order of `starts`.
 static func find_places(field: Field, starts: Array[Vector2i]) -> Array[Vector2i]:

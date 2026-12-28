@@ -77,6 +77,25 @@ func test_time_of_shaders_stops() -> void:
 	check_eq(Engine.time_scale, 1.0, "the scene is gone")
 
 
+## With the ticks and frames of the real game.
+func test_tracks_stand_still() -> void:
+	await _open()
+	_press(KEY_W)
+	await _wait_ticks(20)
+	await _tap(KEY_P)
+	var tank: Tank = main.simulation.tanks[0]
+	var driven: int = main.simulation.players[0].spawn.y - tank.position.y
+	check(driven > 5 * tank.speed, "it has driven")
+	var model: Node3D = (main.get_node("View").get("_tanks") as Dictionary)[tank.id]
+	var mesh: MeshInstance3D = model.find_children("*", "MeshInstance3D", true, false)[0]
+	for frame: int in 10:
+		await tree.process_frame
+		var shift: float = mesh.get_instance_shader_parameter(TankTracks.PARAMETER)
+		check(is_equal_approx(shift, fposmod(float(driven) / Field.TILE, TankTracks.WRAP)), "%f after %d units, frame %d" % [shift, driven, frame])
+	_press(KEY_W, false)
+	await _close()
+
+
 ## The same commands with and without pauses give the same battle.
 func test_battle_with_pauses_is_the_same() -> void:
 	await _open(false)

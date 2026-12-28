@@ -64,12 +64,15 @@
     - The other tank stands on the second place. With equal points both stand on the first, with a caption for a draw. A player alone stands there alone, with a caption that only congratulates. The caption names the player: "You", "Computer" or the name of the friend's tank
     - "Play again" and "Main menu" appear in the scene when it is over, a key brings them earlier (agreed with the user)
   - **Two short sounds**, noticed on the way: one of its own for a lost base with lives left (now the melody of a defeat), and one for taking a life of the partner (now silent)
+- [x] **14. Moving tracks and more stars** (wanted by the user)
+  - The tracks of a tank visibly run while it drives, and stand still when it stands
+  - The star appears 25% more often, the other five bonuses share the rest equally
+  - Four enemies of a stage bring a bonus instead of three
 - [ ] **Later**: second human player on the same device, visual theme D (realistic)
 
 ## Optional
 Wanted by the user, without a date or a fixed order. Each one is decided separately before it starts.
 
-- [ ] **Moving tracks**: the tracks of a tank visibly run while it drives, and stand still when it stands
 - [ ] **iOS version**: touch controls, safe areas, icon, export preset. Needs Xcode and the iOS export templates
 - [ ] **Test on an iPhone**: speed, heat and battery, sound, readability on the small screen, touch controls. Needs the iOS version. A free Apple account is enough for the user's own device
 - [ ] **App Store for macOS and iOS**: needs a paid Apple Developer account, a public name of its own (open question 1), signing and sandbox, store texts and pictures, privacy details, and a check of Apple's rules. For iOS the test on an iPhone comes first

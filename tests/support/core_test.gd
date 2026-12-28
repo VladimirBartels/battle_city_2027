@@ -169,6 +169,7 @@ static func _make_balance() -> Balance:
 	result.bonus_points = 500
 	result.extra_life_score = 20000
 	result.flashing_enemies = [4, 11, 18]
+	result.bonus_weights = [1, 1, 1, 1, 1, 1]
 	result.clock_time = 40
 	result.shovel_time = 50
 	result.helmet_time = 30

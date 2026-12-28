@@ -36,7 +36,7 @@ Sliding (O): if the center of the tank is on ice and the player releases the dir
 - The stage lists its 20 enemies in order of appearance. They use the three spawn points in turn, with a set interval between them (O).
 - Behavior (O): an enemy drives straight and picks a new direction when it is blocked and from time to time at half-tile borders. In front of brick, the base or a player's tank it stays for a while and shoots. The choice is random with a preference for heading towards the base. It shoots at random intervals. The same seed always gives the same battle.
 - Up to 4 enemies on the field at once in a single-player game, three spawn points at the top (K).
-- Tanks number 4, 11 and 18 flash, and hitting one creates a bonus. An old bonus disappears when the next flashing tank appears (C).
+- Tanks number 3, 8, 13 and 18 flash, and hitting one creates a bonus (decided by the user; in the classic game three do: 4, 11 and 18). An old bonus disappears when the next flashing tank appears (C).
 
 ## Shooting and collisions
 - A tank can have one bullet in flight, a player with the second star can have two (K, second bullet C).
@@ -82,7 +82,7 @@ Duration of the clock, shovel and helmet: O.
 
 Details (all O):
 - The first hit on a flashing tank creates the bonus, even if the tank survives, and the tank stops flashing. A flashing tank destroyed by a grenade leaves no bonus.
-- The kind of bonus is random, all six are equally likely. It appears at a random half-tile position where a tank fits and which a player can reach. The same seed gives the same bonuses.
+- The kind of bonus is random. The star comes in 25 of 120 cases, a quarter more often than one in six (decided by the user), each of the other five in 19 of 120. It appears at a random half-tile position where a tank fits and which a player can reach. The same seed gives the same bonuses.
 - A bonus never appears on brick, only the way to it may lead through brick. A bonus created while another one is on the field replaces it.
 - There is at most one bonus on the field. It stays until it is picked up or the next flashing tank appears. A bonus created in the same tick as that tank arrives stays.
 - Players pick up a bonus by touching it with their tank, and so do enemies, see "Bonuses taken by enemies". If both touch it in the same tick, the player gets it.

@@ -2,6 +2,9 @@ shader_type spatial;
 render_mode unshaded, shadows_disabled, depth_draw_never;
 
 // A see-through coat: the protection bubble, and the `material_overlay` of a tank that flashes or is frozen.
+// It moves the cleats like the material under it, so that it lies on them.
+
+#include "res://game/assets/materials/tracks.gdshaderinc"
 
 uniform vec3 color : source_color = vec3(1.0);
 uniform vec3 top_color : source_color = vec3(1.0);
@@ -18,6 +21,7 @@ uniform float period = 0.0;
 varying float up;
 
 void vertex() {
+	run_track(VERTEX, NORMAL, UV2, CUSTOM0);
 	up = normalize(mat3(MODEL_MATRIX) * NORMAL).y;
 }
 

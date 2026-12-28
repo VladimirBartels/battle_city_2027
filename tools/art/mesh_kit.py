@@ -87,7 +87,8 @@ class Mesh:
         self.points, self.normals, self.colors, self.uvs, self.triangles = [], [], [], [], []
         self.parts = []
         self.unshaded = set()
-        # Effects only: eight more numbers and a second UV set per vertex, see effects.py.
+        # Numbers for a shader that moves vertices, the same even count for each: UV2 first, then CUSTOM0 and CUSTOM1.
+        # See effects.py and `tracks` in tanks.py.
         self.motion = []
 
     def add(self, points, normals, triangles, color, at=(0, 0, 0), turn=None, uv=(0.0, 0.0), solid=True):
@@ -299,7 +300,7 @@ def write_glb(path, meshes):
         }
         if mesh.motion:
             # Godot reads sets 2 and 3 as CUSTOM0, 4 and 5 as CUSTOM1.
-            for k in range(5):
+            for k in range(len(mesh.motion[0]) // 2):
                 attributes["TEXCOORD_%d" % (k + 1)] = store(
                     b"".join(struct.pack("<2f", *key[4][2 * k:2 * k + 2]) for key in order), 5126, "VEC2", count, 34962)
         index = store(struct.pack("<%dH" % len(indices), *indices), 5123, "SCALAR", len(indices), 34963)

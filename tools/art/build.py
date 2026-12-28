@@ -25,7 +25,7 @@ import tanks
 from mesh_kit import write_glb
 
 ASSETS = pathlib.Path(__file__).resolve().parents[2] / "game" / "assets"
-PAINT, GLOW = "toy_paint.tres", "glow.tres"
+PAINT, TANK_PAINT, GLOW = "toy_paint.tres", "tank_paint.tres", "glow.tres"
 # Mesh name -> material. Everything else is painted.
 MATERIALS = {
     "Brick": "brick.tres", "Steel": "steel.tres", "Water": "water.tres", "Ice": "ice.tres", "Tree": "forest.tres",
@@ -105,11 +105,11 @@ def animation(length, tracks, loop=False):
     return lines + ['\n[sub_resource type="AnimationLibrary" id="library"]', "_data = {", '&"play": SubResource("animation")', "}"]
 
 
-def write_scene(model, meshes, motion=None, in_physics=False, box=None, extra=(), resources=(), hidden=(), places=()):
+def write_scene(model, meshes, motion=None, in_physics=False, box=None, extra=(), resources=(), hidden=(), places=(), paint=PAINT):
     """`motion`: result of `animation`, played at once. `in_physics`: it moves nodes, which must happen in physics ticks.
     `extra`: lines with more nodes, `resources`: lines with what they need, `hidden`: names of meshes that start hidden,
-    `places`: names of meshes with their Transform3D."""
-    used = sorted({MATERIALS.get(name, PAINT) for name in meshes})
+    `places`: names of meshes with their Transform3D, `paint`: material of the meshes that are not in MATERIALS."""
+    used = sorted({MATERIALS.get(name, paint) for name in meshes})
     lines = ["[gd_scene format=3]\n", '[ext_resource type="PackedScene" path="%s" id="model"]' % resource_path(model)]
     lines += ['[ext_resource type="Material" path="res://game/assets/materials/%s" id="%s"]' % (m, m.split(".")[0]) for m in used]
     lines += resources
@@ -120,7 +120,7 @@ def write_scene(model, meshes, motion=None, in_physics=False, box=None, extra=()
         lines.append('\n[node name="%s" parent="." index="%d"]' % (name, index))
         if name in dict(places):
             lines.append("transform = " + dict(places)[name])
-        lines.append('material_override = ExtResource("%s")' % MATERIALS.get(name, PAINT).split(".")[0])
+        lines.append('material_override = ExtResource("%s")' % MATERIALS.get(name, paint).split(".")[0])
         if name in hidden:
             lines.append("visible = false")
         if name in NO_SHADOW:
@@ -245,7 +245,7 @@ def main():
         path = (environment if name in ("ground", "stand") else models) / (name + ".glb")
         write_glb(path, meshes)
         write_import(path, MODEL_IMPORT)
-        write_scene(path, meshes)
+        write_scene(path, meshes, paint=TANK_PAINT if name in tanks.ALL else PAINT)
         report(name, meshes)
     for name, make in bonuses.ALL.items():
         meshes, path = make(), models / (name + ".glb")

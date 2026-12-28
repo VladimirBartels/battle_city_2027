@@ -18,7 +18,7 @@ enum Type { HELLO = 1, COMMANDS, CHECKED_COMMANDS, ROUND_END, CHOICE, ALIVE, END
 
 ## To be raised with every change of the messages or of the rules in code. The start of HELLO up to this number must stay
 ## as it is in all versions: otherwise an old copy cannot tell a new one from garbage.
-const PROTOCOL: int = 4
+const PROTOCOL: int = 5
 const FINGERPRINT_SIZE: int = 8
 ## Most ticks in one message.
 const MAX_COMMANDS: int = 16

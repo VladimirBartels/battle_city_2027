@@ -3,6 +3,7 @@ extends "res://tests/support/core_test.gd"
 
 const PLACE: Vector2i = Vector2i(10, 10) * HALF
 const REAL_STAGE: String = "res://game/data/stages/stage_01.tres"
+const REAL_BALANCE: String = "res://game/data/balance.tres"
 
 
 func test_enemies_4_11_and_18_flash() -> void:
@@ -161,6 +162,24 @@ func test_places_and_types_on_many_seeds() -> void:
 	for type: int in counts:
 		check(counts[type] > 65 and counts[type] < 135, "type %d appears %d times of 600" % [type, counts[type]])
 	check(places.size() > allowed.size() / 2, "all over the field: %d places of %d" % [places.size(), allowed.size()])
+
+
+func test_shares_of_types_as_shipped() -> void:
+	balance.bonus_weights = (load(REAL_BALANCE) as Balance).bonus_weights
+	var counts: Array[int] = _count_types(0, 6000)
+	# 1250 stars, 950 of the others: a difference of 300. The usual error is about 30.
+	for type: int in counts.size():
+		var expected: int = 1250 if type == Bonus.Type.STAR else 950
+		check(absi(counts[type] - expected) < 100, "type %d appears %d times of 6000, expected %d" % [type, counts[type], expected])
+
+
+func test_shares_of_types_follow_balance() -> void:
+	balance.bonus_weights = [0, 3, 0, 0, 1, 0]
+	var counts: Array[int] = _count_types(1, 2000)
+	check_eq(counts.map(func(count: int) -> bool: return count > 0), [false, true, false, false, true, false], "only those with a weight")
+	check(absi(counts[Bonus.Type.GRENADE] - 1500) < 80, "%d grenades of 2000" % counts[Bonus.Type.GRENADE])
+	balance.bonus_weights = [0, 0, 0, 0, 0, 7]
+	check_eq(_count_types(2, 50), [0, 0, 0, 0, 0, 50] as Array[int], "the last one alone")
 
 
 func test_touch_is_enough_and_side_by_side_is_not() -> void:
@@ -594,8 +613,15 @@ func test_new_battle_has_no_bonus_effects() -> void:
 
 
 func test_balance_file() -> void:
-	var data: Balance = load("res://game/data/balance.tres")
-	check_eq(data.flashing_enemies, PackedInt32Array([4, 11, 18]), "flashing enemies")
+	var data: Balance = load(REAL_BALANCE)
+	check_eq(data.flashing_enemies, PackedInt32Array([3, 8, 13, 18]), "flashing enemies")
+	check_eq(data.bonus_weights.size(), Bonus.Type.size(), "a weight for every bonus")
+	var total: int = 0
+	for weight: int in data.bonus_weights:
+		check(weight > 0, "every bonus can come")
+		total += weight
+	# 1.25 times one sixth, without rounding.
+	check_eq(data.bonus_weights[Bonus.Type.STAR] * 24, total * 5, "a star comes a quarter more often than one in six")
 	check_eq([data.bonus_points, data.extra_life_score], [500, 20000], "points")
 	check_eq(data.enemies.map(func(stats: EnemyStats) -> int: return stats.points), [100, 200, 300, 400], "points by type")
 	check(data.clock_time > 0 and data.shovel_time > 0, "times are set")
@@ -612,6 +638,21 @@ func _add_flashing(position: Vector2i, type: Tank.EnemyType = Tank.EnemyType.BAS
 	var enemy: Tank = add_enemy(position, Direction.UP, type)
 	enemy.is_flashing = true
 	return enemy
+
+
+## How often each type comes in so many bonuses of one battle.
+func _count_types(generator_seed: int, count: int) -> Array[int]:
+	# A small room for the player: the place does not matter here, and looking for it takes time.
+	put("S", 6, 21, 6, 1)
+	put("S", 6, 21, 1, 5)
+	put("S", 11, 21, 1, 5)
+	_start_seeded(generator_seed, 1)
+	var result: Array[int] = []
+	result.resize(Bonus.Type.size())
+	for number: int in count:
+		simulation.call("_spawn_bonus")
+		result[simulation.bonus.type] += 1
+	return result
 
 
 func _put_bonus(type: Bonus.Type, position: Vector2i) -> void:
