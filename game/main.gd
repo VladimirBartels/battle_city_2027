@@ -497,7 +497,10 @@ func _enter(new_state: State) -> void:
 
 
 # Stops animations and the `TIME` of shaders. Ticks do not depend on it, `_physics_process` skips them.
+# On macOS the focus can change before `_ready`, when the nodes of the scene are not known yet. `_enter` sets the clock later.
 func _update_clock() -> void:
+	if not is_node_ready():
+		return
 	var is_waiting: bool = state == State.PAUSE or (state == State.BATTLE and _waiting_sign.visible)
 	if (state == State.OPENING or _ceremony.visible) and not _has_focus and _friend == null:
 		is_waiting = true

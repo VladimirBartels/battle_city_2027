@@ -196,6 +196,22 @@ func test_focus_loss_pauses() -> void:
 	await _close()
 
 
+## On macOS the window can get or lose the focus while the scene is still loading. Any script error fails the test.
+func test_focus_changes_before_ready() -> void:
+	for has_focus: bool in [true, false]:
+		var what: int = Node.NOTIFICATION_WM_WINDOW_FOCUS_IN if has_focus else FOCUS_OUT[0]
+		var on_entered: Callable = func(scene: Node) -> void:
+			check(not scene.is_node_ready(), "before it is ready")
+			scene.propagate_notification(what)
+		tree.root.child_entered_tree.connect(on_entered, CONNECT_ONE_SHOT)
+		await _open(true, true)
+		_check_state(Main.State.MENU, ["MainMenu"], "OnePlayer", "the menu opens")
+		check_eq(Engine.time_scale, 1.0, "the menu moves")
+		main.call("_start_game")
+		check_eq(Engine.time_scale, 1.0 if has_focus else 0.0, "the opening knows the focus")
+		await _close()
+
+
 func test_held_keys_do_not_reach_a_window() -> void:
 	await _open()
 	_press(KEY_S)
