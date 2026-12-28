@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Difficulty" format=3]
+
+[ext_resource type="Script" path="res://game/core/difficulty.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+changes = Dictionary[String, int]({
+"start_lives": 5,
+"enemy_interval": 270,
+"enemy_behavior:min_shot_interval": 70,
+"enemy_behavior:max_shot_interval": 250,
+"partner_behavior:reaction_time": 14,
+"partner_behavior:aim_time": 6,
+"partner_behavior:min_shot_interval": 15,
+"partner_behavior:max_shot_interval": 40,
+"partner_behavior:dodge_chance": 40,
+"partner_behavior:bonus_range": 12,
+"partner_behavior:home_row": 11
+})

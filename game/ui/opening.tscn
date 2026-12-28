@@ -28,10 +28,21 @@ mouse_filter = 2
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Title" type="Label" parent="Center/Plate"]
+[node name="Items" type="VBoxContainer" parent="Center/Plate"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Title" type="Label" parent="Center/Plate/Items"]
 layout_mode = 2
 theme_type_variation = &"HeadingLabel"
 text = "Stage 1"
+horizontal_alignment = 1
+
+[node name="Level" type="Label" parent="Center/Plate/Items"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 23
+text = "Difficulty: Medium"
 horizontal_alignment = 1
 
 [node name="Name1" type="Label" parent="."]

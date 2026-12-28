@@ -140,7 +140,7 @@ func test_pointer_and_keyboard_share_one_selection() -> void:
 	await _move(main.get_node("PauseMenu/Center/Plate/Items/NewGame") as Control)
 	main.call("_open_settings")
 	await _wait_for_input()
-	var slider: HSlider = main.get_node("SettingsWindow/Center/Plate/Items/Volumes/Music/Slider")
+	var slider: HSlider = main.get_node("SettingsWindow/Center/Plate/Items/Music/Slider")
 	await _move(slider)
 	check_eq(_selected(), "Music", "the pointer selects")
 	await _tap(KEY_UP)
@@ -377,7 +377,7 @@ func _check_state(state: Main.State, windows: Array[String], selected: String, t
 
 
 func _check_volumes(sounds: String, music: String) -> void:
-	var volumes: Node = main.get_node("SettingsWindow/Center/Plate/Items/Volumes")
+	var volumes: Node = main.get_node("SettingsWindow/Center/Plate/Items")
 	check_eq((volumes.get_node("Sounds/Value") as Label).text, sounds, "sounds")
 	check_eq((volumes.get_node("Music/Value") as Label).text, music, "music")
 	check_eq((volumes.get_node("Sounds/Slider") as HSlider).value, sounds.to_float(), "slider")

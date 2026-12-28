@@ -110,6 +110,17 @@ func test_version_in_the_main_menu() -> void:
 	menu.free()
 
 
+func test_opening_shows_stage_and_level() -> void:
+	var opening: Opening = _open("res://game/ui/opening.tscn")
+	for level: Difficulty.Level in Difficulty.TITLES:
+		opening.open(level + 7, level)
+		check_eq(
+			[_text(opening, "Center/Plate/Items/Title"), _text(opening, "Center/Plate/Items/Level")],
+			["Stage %d" % (level + 7), "Difficulty: " + ["Easy", "Medium", "Hard"][level]], "texts"
+		)
+	opening.free()
+
+
 func test_very_wide_names() -> void:
 	var wide: String = char(0x12219).repeat(12)
 	for screen: Vector2 in [Vector2(1280, 800), Vector2(1280, 960)]:
@@ -159,7 +170,7 @@ func test_scenes_use_the_theme() -> void:
 		"main_menu": {"Backdrop": "Backdrop", "Center/Lines/Plate/Items/OnePlayer": "PlayButton", "Center/Lines/Plate/Items/WithComputer": "PlayButton"},
 		"pause_menu": {"Backdrop": "Backdrop", "Center/Plate/Items/Title": "HeadingLabel", "Center/Plate/Items/Continue": "PlayButton"},
 		"outcome": {"Backdrop": "Backdrop", "Center/Plate/Items/Title": "HeadingLabel", "Center/Plate/Items/PlayAgain": "PlayButton", "Center/Plate/Items/NextStage": "PlayButton"},
-		"opening": {"Center/Plate/Title": "HeadingLabel"},
+		"opening": {"Center/Plate/Items/Title": "HeadingLabel"},
 		"hud": {"Pause": "IconButton"},
 		"notice": {"Plate": "NoticePanel"},
 	}

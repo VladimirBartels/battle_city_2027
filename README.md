@@ -1,6 +1,6 @@
 # Battle City 2027
 
-A 3D game based on the mechanics of classic tank arcades. Godot 4, GDScript. A campaign of 20 stages is playable from the first to the last, with bonuses and score, the "Diorama" models and effects, and sound. There is no music during the battle, only at its start and end.
+A 3D game based on the mechanics of classic tank arcades. Godot 4, GDScript. A campaign of 20 stages is playable from the first to the last, on three levels of difficulty, with bonuses and score, the "Diorama" models and effects, and sound. There is no music during the battle, only at its start and end.
 
 ## Running the game
 You need Godot 4.8. From the project root:
@@ -34,7 +34,7 @@ The result is `build/macos/Battle City 2027 v<version> preview.app`, which opens
 The app has only an ad-hoc signature: there is no Apple developer certificate behind it, and Apple has not notarized it. On another Mac, macOS (Gatekeeper) blocks a downloaded copy when it is opened. To play there, build the app from source on that Mac.
 
 ## How to play
-Destroy all 20 enemy tanks to win the stage. The next one follows, and you keep your score, your lives and the stars of your tank. The battle goes on for 4 seconds after the last enemy. The base has 3 lives for the whole game, shown as blue flags: when it is destroyed, even by your own bullet, the stage starts again with what you had at its beginning. You lose when the base has no lives left, or when you run out of your 3 lives, with a partner only when both of you have. After a defeat the game starts again from stage 1. An enemy bullet destroys your tank only when it has no stars left. Up to 4 enemies are on the field at once, 6 in a game with the computer:
+Destroy all 20 enemy tanks to win the stage. The next one follows, and you keep your score, your lives and the stars of your tank. The battle goes on for 4 seconds after the last enemy. The base has 3 lives for the whole game, shown as blue flags: when it is destroyed, even by your own bullet, the stage starts again with what you had at its beginning. You lose when the base has no lives left, or when you run out of your own lives, with a partner only when both of you have. After a defeat the game starts again from stage 1. An enemy bullet destroys your tank only when it has no stars left. Up to 4 enemies are on the field at once, 6 in a game with the computer:
 
 - almost white, a plain box: basic
 - light gray, an arrow with a wing: fast
@@ -58,6 +58,8 @@ An enemy that happens to drive over a bonus takes it away from you, with a falli
 - shovel: the wall around the base is gone for 10 seconds, it blinks before it comes back
 - tank: the enemy destroyed last comes back at the end
 - helmet: the enemy cannot be harmed for 5 seconds
+
+"Difficulty" in the settings sets the level for all kinds of game, at first Medium: 5 lives on Easy, 3 on Medium, 2 on Hard, and the enemies arrive and shoot more slowly or faster. In a game with a friend, the level of the one who creates the game counts for both.
 
 "With computer" in the menu gives you a partner that the computer drives. It has its own lives, stars and score. Your bullets do not harm each other, but a hit stops the other tank for a second. Grenade, clock and shovel help both, the other bonuses only the one who takes them. If one of you runs out of lives, the other goes on alone. Whoever is out can press Space to take a life from a partner who has at least 2, and otherwise comes back in the next stage with 1 life. The computer never takes one.
 

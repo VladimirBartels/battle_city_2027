@@ -1,7 +1,7 @@
 class_name Opening
 extends Control
-## The sign with the name of the stage before its battle. It takes no input. In a game with a friend every tank has its
-## name over it.
+## The sign with the name of the stage and the level of difficulty before the battle. It takes no input. In a game with a
+## friend every tank has its name over it.
 
 ## Between the names of two tanks that start side by side.
 const GAP: float = 12.0
@@ -10,12 +10,14 @@ const GAP: float = 12.0
 var _places: Array[Vector3] = []
 
 @onready var _names: Array[Label] = [$Name1, $Name2]
-@onready var _title: Label = $Center/Plate/Title
+@onready var _title: Label = $Center/Plate/Items/Title
+@onready var _level: Label = $Center/Plate/Items/Level
 
 
 ## `places`: over the tanks, in the order of the names. Without names nothing is there.
-func open(stage_number: int, names: Array[String] = [], places: Array[Vector3] = []) -> void:
+func open(stage_number: int, level: Difficulty.Level, names: Array[String] = [], places: Array[Vector3] = []) -> void:
 	_title.text = "Stage %d" % stage_number
+	_level.text = "Difficulty: %s" % Difficulty.TITLES[level]
 	_places = places.slice(0, names.size())
 	for index: int in _names.size():
 		_names[index].visible = index < names.size()

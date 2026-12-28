@@ -3,9 +3,11 @@ extends SceneTree
 ## connection allows. Started by tools/test_two_copies.sh, which compares what both of them print.
 ##
 ## Options after `--`: --relay=<address>, --code-file=<path>, --join (otherwise it creates the game), --seconds=<most>,
-## --real-time (60 ticks per second), --wins=<stages to win before it leaves, default the whole campaign>. Only in real
-## time: --rest=<seconds>, for so long the first pause and the first outcome stay open and the created room waits,
-## --stall=<ms>, for so long the program of the creator stands still once in a battle.
+## --real-time (60 ticks per second), --wins=<stages to win before it leaves, default the whole campaign>,
+## --level=<easy, medium or hard: what the creator has set>, --friend-level=<what the other one has set>. Without them it
+## is medium. A copy fails if it does not play on the level of the creator.
+## Only in real time: --rest=<seconds>, for so long the first pause and the first outcome stay open and the created room
+## waits, --stall=<ms>, for so long the program of the creator stands still once in a battle.
 
 const Main: GDScript = preload("res://game/main.gd")
 const BotSource: GDScript = preload("res://tests/support/bot_source.gd")
@@ -86,6 +88,8 @@ var _main: Main
 var _code_file: String
 var _joins: bool = false
 var _wins_wanted: int = 0
+## In the settings of the creator and of the one who joins.
+var _levels: Array[Difficulty.Level] = [Difficulty.Level.MEDIUM, Difficulty.Level.MEDIUM]
 var _wins: int = 0
 var _losses: int = 0
 var _pauses: int = 0
@@ -130,15 +134,26 @@ func _initialize() -> void:
 			_seconds = argument.trim_prefix("--seconds=").to_int()
 		elif argument.begins_with("--wins="):
 			_wins_wanted = argument.trim_prefix("--wins=").to_int()
+		elif argument.begins_with("--level=") or argument.begins_with("--friend-level="):
+			var title: String = argument.get_slice("=", 1).capitalize()
+			if not Difficulty.TITLES.values().has(title):
+				printerr("Unknown level: ", argument)
+				quit(1)
+				return
+			_levels[int(argument.begins_with("--friend-level="))] = Difficulty.TITLES.find_key(title)
 	_start.call_deferred()
 
 
 func _start() -> void:
 	_main = (load("res://game/main.tscn") as PackedScene).instantiate()
 	_main.settings_path = "user://friend_%s.cfg" % ("join" if _joins else "create")
-	# The same on both sides, otherwise there is no game.
+	GameSettings.new(_main.settings_path).level = _levels[int(_joins)]
+	# The same on both sides, otherwise there is no game. The lives of the levels are too few for the bots.
 	_main.balance = _main.balance.duplicate()
 	_main.balance.start_lives = LIVES
+	for index: int in _main.levels.size():
+		_main.levels[index] = _main.levels[index].duplicate(true)
+		_main.levels[index].changes.erase("start_lives")
 	if _wins_wanted == 0:
 		_wins_wanted = _main.campaign.stage_paths.size()
 	root.add_child(_main)
@@ -249,7 +264,12 @@ func _react() -> void:
 
 
 func _finish() -> void:
-	print("played: %d wins, %d losses, %d pauses, %d ticks, digest %d" % [_wins, _losses, _pauses, _ticks, _digest])
+	var level: Difficulty.Level = _main.get("_level")
+	print("played on %s: %d wins, %d losses, %d pauses, %d ticks, digest %d" % [
+		Difficulty.TITLES[level], _wins, _losses, _pauses, _ticks, _digest,
+	])
+	var own_level: Difficulty.Level = GameSettings.new(_main.settings_path).level
+	print("# level in the settings: ", Difficulty.TITLES[own_level])
 	_print_numbers()
 	if _joins:
 		print("# message: ", (_lobby("MessageWindow/Center/Plate/Items/Text") as Label).text)
@@ -257,7 +277,7 @@ func _finish() -> void:
 	_main = null
 	# The last words are still on their way.
 	await create_timer(0.5).timeout
-	quit(0 if _wins > 0 else 1)
+	quit(0 if _wins > 0 and level == _levels[0] and own_level == _levels[int(_joins)] else 1)
 
 
 func _print_numbers() -> void:

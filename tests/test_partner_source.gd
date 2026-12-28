@@ -237,6 +237,14 @@ func test_stays_in_its_part_on_every_stage() -> void:
 		_check_time_above(paths[index], [index + 1], 2400, 15 if index == 9 else 5)
 
 
+## On easy it has more of the field, but it must not leave the base any more than that.
+func test_partner_of_easy_is_a_defender_as_well() -> void:
+	shipped = (load("res://game/data/difficulty_easy.tres") as Difficulty).make_balance(shipped)
+	behavior = shipped.partner_behavior
+	test_start_of_every_stage()
+	test_stays_in_its_part_on_every_stage()
+
+
 ## Whole battles on stage 10, where water, steel and the wall of the base cut the lower half in two.
 func test_rarely_changes_the_side_of_a_divided_stage() -> void:
 	_check_time_above("res://game/data/stages/stage_10.tres", [2, 4, 7, 11], 6000, 15)

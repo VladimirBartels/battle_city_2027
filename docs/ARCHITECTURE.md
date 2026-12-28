@@ -33,7 +33,7 @@ Water, steel and the wall of the base can cut its part in two, as on stage 10. `
 
 It also leaves its part in two other cases. An enemy it has shot at near the border may be followed up to `border_range` above it, for `finish_time`. When no other player has lives left, the whole field is its part, and an enemy near the base (`danger_range`) comes before all others.
 
-It knows an enemy only after `reaction_time` and remembers one that went into the forest for `memory_time`. A bonus nearer to another player is left alone for `bonus_patience`. The numbers are the `PartnerBehavior` in `balance.tres`. `RouteMap` searches at most 60 places per tick, so a choice takes several ticks and none of them is long.
+It knows an enemy only after `reaction_time` and remembers one that went into the forest for `memory_time`. A bonus nearer to another player is left alone for `bonus_patience`. The numbers are the `PartnerBehavior` in `balance.tres`, some of them changed on the level Easy. `RouteMap` searches at most 60 places per tick, so a choice takes several ticks and none of them is long.
 
 The steps of a tick in `Simulation.tick`: taking a life of the partner, commands and turns, movement, shots, bullets, hits (a hit on a flashing enemy creates the bonus after all hits), timers, taking the bonus with its effect (players before enemies), respawning, arrival of an enemy, outcome. Without enemies the battle goes on for `Balance.victory_delay` before it is won. A tank destroyed in a tick therefore takes nothing in it, and an effect lasts for its full number of ticks after the one it was taken in.
 
@@ -51,7 +51,7 @@ game/
   view/      3D presentation, camera
   net/       a game with a friend: lockstep, messages, the way to the relay
   ui/        score during the battle, main menu, settings, a game with a friend, name of the stage, pause, outcome
-  data/      balance, maps and their order
+  data/      balance, levels of difficulty, maps and their order
   assets/    models, materials, vfx, environment, ui, audio, themes
 tests/       automated tests
 tools/       scripts to run, test and build; relay: the local relay; measure: battles of the bot; art, audio: asset generators
@@ -65,6 +65,7 @@ Folders are created together with their first content.
 - The origin is the top left corner of the field, columns run along +X, rows along +Z.
 - A tile is 1 × 1 m. Y is up, models face −Z, the pivot is at the center of the bottom.
 - A map is a Godot resource in text format, `game/data/stages/stage_01.tres`. Such resources are included in a build without extra export settings, plain `.txt` files are not.
+- A level of difficulty is a `Difficulty` resource, `game/data/difficulty_easy.tres` and so on. It lists only the values that differ from `balance.tres`, by their names; that of Medium is empty. `make_balance` gives a full `Balance` that shares nothing with the base one. `Main` makes it for every new game and uses it for the simulation, the enemies and the partner until the next one. Nothing in `core` asks for the level.
 - The order of the stages is the `Campaign` resource `game/data/campaign.tres`, a list of paths of any length. A new stage has to be added there: `tests/test_campaign.gd` compares the list with the files in `game/data/stages/`, in the order of their names. `Main` loads and checks all stages when the game starts.
 - The map field `rows` has 26 rows of 26 characters, one per half tile (`B` brick, `S` steel, `W` water, `F` forest, `I` ice, `E` base, `.` empty). The base takes up a 2 × 2 block. Spawn points are in the same resource: the lists `enemy_spawns` and `player_spawns` hold the top left corner of the tank in half tiles (column, row). The field `enemies` is a string with the 20 enemies in order of appearance, one character each (`B` basic, `F` fast, `R` rapid-fire, `A` armored). The loader rejects a map with a wrong size or character, with a number of enemies other than 20, without exactly one 2 × 2 base, without enemy or player spawn points, or with a point that is off the field, blocked or overlapping another one. Forest and ice do not block a point.
 - Coordinates in core are integers: a tile is 256 units, speeds are in units per tick. The result therefore does not depend on rounding. Smooth motion between ticks comes from Godot's built-in physics interpolation, and nodes move only in `_physics_process`.
@@ -98,10 +99,10 @@ Folders are created together with their first content.
 - A pause means no ticks and `Engine.time_scale = 0`. This stops animations and the `TIME` of shaders, so the whole picture stands still, water and trees as well. Whatever has to run in a pause must ignore the time scale, like the timer of `Notice`.
 - The windows in `game/ui/` are `Control` scenes with the theme on their root and `MenuWindow` as their base class. It keeps one selection for keyboard and pointer: the pointer selects only when it moves. A new window gets its first item selected.
 - `Main` holds back repeats of keys pressed before a window opened, and clicks and touches for 0.2 s after the window got its focus back and for 0.5 s after the main menu opened (`_ignore_clicks`). Only the press is held back: without it a button or a slider ignores the release. A button that is enabled later has to forget earlier presses, see `Outcome` and `Hud.can_pause`.
-- The windows of a game with a friend are in `FriendLobby`, the volumes in `SettingsWindow`. Both stand over the empty battlefield in the state `MENU`. `Esc` goes one step back.
+- The windows of a game with a friend are in `FriendLobby`, the volumes and the level of difficulty in `SettingsWindow`. Both stand over the empty battlefield in the state `MENU`. `Esc` goes one step back.
 - `Hud` shows a `ScoreTag` for every entry of `Simulation.players`, centered above the field, so there is none in the menu. The pictures of the tanks are the list `player_icons` of `hud.tscn`, by index of the player. The number has a fixed width for six digits, so that nothing moves when it grows.
 - Built-in `ui_*` actions move the selection. `Main` adds `W A S D` to them by physical key. `Esc`, `P`, `R` and `M` are read by physical key too.
-- `GameSettings` keeps the volumes in `user://settings.cfg` and saves every change. It reads the file itself, because `ConfigFile` reports a damaged file as an engine error. Tests set `settings_path` of the main scene to a file of their own: extend `tests/support/main_test.gd`. Its `_open` skips the opening of the stage.
+- `GameSettings` keeps the volumes, the level of difficulty and the name of the tank in `user://settings.cfg` and saves every change. It reads the file itself, because `ConfigFile` reports a damaged file as an engine error. Tests set `settings_path` of the main scene to a file of their own: extend `tests/support/main_test.gd`. Its `_open` skips the opening of the stage.
 
 ## A game with a friend
 Two copies of the game calculate the same battle and send each other only commands and choices. Core knows nothing about it.
@@ -113,7 +114,7 @@ Two copies of the game calculate the same battle and send each other only comman
 - **Choices.** `Main._choose` acts at once in a local game. With a friend it sends the choice, the other copy answers with its own one or with "nothing", and each copy applies the same result when it has both. If both chose, the later one in `FriendGame.Choice` counts: a new game before everything else. Leaving does not wait for an answer and ends the game for both.
 - **Seeds.** The creator sends one seed for the game. A generator with it gives the `battle_seed` of every battle on both sides.
 - **Checks.** `BattleCommands.state_hash()` covers the whole state: `state_numbers()` of the simulation, tanks, bullets, players and bonus, the generators, and the sources of the enemies. It is compared every 60 ticks and at the end of every round. A new variable in one of these classes has to be added there: `tests/test_state_hash.gd` finds a forgotten one.
-- **Versions.** The greeting carries `FriendMessage.PROTOCOL` and `RulesFingerprint`, a hash of the version, the balance and all stages. **The protocol number must be raised with every change of the messages, of the delay or of rules in code.**
+- **Versions.** The greeting carries `FriendMessage.PROTOCOL` and `RulesFingerprint`, a hash of the version, the balance, the levels of difficulty and all stages. **The protocol number must be raised with every change of the messages, of the delay or of rules in code.**
 - **Waiting.** After half a second a sign appears, and the picture and the sounds are held. There is no next tick then and so no pause: `Esc`, `P` and the pause button open the `LeaveWindow` instead, which closes by itself when the battle goes on. After 8 seconds without a word the friend is lost. A copy that has nothing to send says every 2 seconds that it is there.
 - **Untrusted input.** `FriendMessage.read` accepts only exact sizes and known values, `FriendGame` only what may come at this moment: the round, the next tick, a limited number of commands and of waiting messages, an allowed choice. Anything else ends the game. The name comes as code points and is checked by `TankName` again.
 - **Windows that open by themselves.** The friend can pause or leave while the other one is still shooting. `MenuWindow.lock()` keeps the buttons of such a window off for a second and then selects the first item again: the pause of the friend, the message at the end with the main menu after it, and the `LeaveWindow`. `Outcome` has a delay of its own. A pause that the player has asked for is not locked. Every new window that may open during a battle needs this as well.
@@ -125,7 +126,7 @@ Binary, little-endian, first byte is the type. The exact layout is in `game/net/
 
 | Message | Content | Bytes |
 |---|---|---|
-| HELLO | "BC", protocol, fingerprint, seed, name | 21 to 69 |
+| HELLO | "BC", protocol, fingerprint, seed, level, name | 22 to 70 |
 | PROBE | number | 2 |
 | START | delay in ticks | 2 |
 | COMMANDS | round, first tick, reserve, one byte per tick, usually 3 | 13 |
@@ -197,7 +198,7 @@ It imports changes and runs `tests/run_tests.gd` in four processes, each with a 
 - The tests do not wait in real time: `--fixed-fps` lets the frames follow each other at once, and timers go with them. Whatever is due after a real time in the game asks `GameClock.msec()`, which then follows the frames as well. Only real connections still need real time, see `_until` in `two_mains.gd`.
 - Small stages for tests are in `tests/data/`.
 - `tests/support/two_mains.gd` is the base of tests with two whole main scenes and a real local relay in one process. `tools/test_two_copies.sh` lets two processes play the whole campaign with bots and compares every tick. It is not part of `tools/test.sh`, because it takes minutes: run it after changes in `game/core/`, `game/input/` or `game/net/`.
-- `tools/measure_stages.sh` shows how hard the stages are: the bot of the tests plays battles with fixed seeds on every stage, alone and with the computer, faster than real time and in four processes. It prints the share of battles won, lost by the base and lost by lives, and those that never end. It checks nothing. Use it to compare stages or balance values before and after a change, with `--stages=11-20 --seeds=40` for fewer stages and a smaller error.
+- `tools/measure_stages.sh` shows how hard the stages are: the bot of the tests plays battles with fixed seeds on every stage, alone and with the computer, faster than real time and in four processes. It prints the share of battles won, lost by the base and lost by lives, and those that never end. It checks nothing. Use it to compare stages or balance values before and after a change, with `--stages=11-20 --seeds=40` for fewer stages and a smaller error, and `--level=easy` or `hard` for another level than Medium.
 - Tests live in `tests/**/test_*.gd`, extend `res://tests/support/base_test.gd` and use `check` and `check_eq`. Each `test_*` method gets a new instance and may use `await`.
 - The exit code is not 0 on: a failed check, a load or parse error, any engine or script error during a test (including `push_error`), an `await` longer than 10 seconds, an early exit, a `test_*.gd` file without `test_*` methods, no tests found.
 - Not detected: runtime errors in `_ready()` of autoload scripts, because they run before the tests; an infinite loop without `await` (the process hangs); leaks that Godot reports on exit; warnings.

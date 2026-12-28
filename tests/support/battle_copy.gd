@@ -28,7 +28,7 @@ var _carried: Array[PlayerProgress] = []
 func _init(link: FriendLink, index: int, p_stages: Array[Stage], p_balance: Balance, game_seed: int = 77) -> void:
 	stages = p_stages
 	balance = p_balance
-	game = FriendGame.new(link, index, RulesFingerprint.of(balance, stages), game_seed, ["Anna", "Björn"][index])
+	game = FriendGame.new(link, index, RulesFingerprint.of(balance, [], stages), game_seed, Difficulty.Level.MEDIUM, ["Anna", "Björn"][index])
 
 
 ## One tick of the engine.

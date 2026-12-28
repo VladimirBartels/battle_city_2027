@@ -2,8 +2,8 @@ extends SceneTree
 ## Plays battles without a picture and faster than real time, and prints one line for each. Started by
 ## tools/measure_stages.sh, which adds them up.
 ##
-## Options after `--`: --stages=<first>-<last> (default all), --seeds=<battles per stage and kind of game>,
-## --part=<number>/<count> to play only a part of the battles.
+## Options after `--`: --stages=<first>-<last> (default all), --level=<easy, medium or hard> (default medium),
+## --seeds=<battles per stage and kind of game>, --part=<number>/<count> to play only a part of the battles.
 ##
 ## Line: battle <stage> <alone or partner> <seed> <won, base, lives or limit> <lives lost by all players> <ticks>
 
@@ -14,7 +14,7 @@ const LIMIT_TICKS: int = 60 * 600
 
 func _initialize() -> void:
 	var campaign: Campaign = load("res://game/data/campaign.tres")
-	var balance: Balance = load("res://game/data/balance.tres")
+	var level: Difficulty.Level = Difficulty.Level.MEDIUM
 	var first: int = 1
 	var last: int = campaign.stage_paths.size()
 	var seeds: int = 1
@@ -25,6 +25,8 @@ func _initialize() -> void:
 		if argument.begins_with("--stages="):
 			first = maxi(1, value.get_slice("-", 0).to_int())
 			last = mini(last, value.get_slice("-", value.get_slice_count("-") - 1).to_int())
+		elif argument.begins_with("--level=") and Difficulty.TITLES.values().has(value.capitalize()):
+			level = Difficulty.TITLES.find_key(value.capitalize())
 		elif argument.begins_with("--seeds="):
 			seeds = value.to_int()
 		elif argument.begins_with("--part="):
@@ -34,6 +36,8 @@ func _initialize() -> void:
 			printerr("Unknown option: ", argument)
 			quit(1)
 			return
+	var difficulty: Difficulty = load("res://game/data/difficulty_%s.tres" % Difficulty.TITLES[level].to_lower())
+	var balance: Balance = difficulty.make_balance(load("res://game/data/balance.tres") as Balance)
 	var number: int = 0
 	for battle_seed: int in range(1, seeds + 1):
 		for index: int in range(first - 1, last):

@@ -57,6 +57,25 @@ func test_tank_name_is_remembered() -> void:
 	_remove()
 
 
+func test_level_is_remembered() -> void:
+	_remove()
+	check_eq(GameSettings.new(path).level, Difficulty.Level.MEDIUM, "without a file")
+	for level: Difficulty.Level in [Difficulty.Level.EASY, Difficulty.Level.HARD, Difficulty.Level.MEDIUM]:
+		var settings: GameSettings = GameSettings.new(path)
+		settings.level = level
+		check_eq(GameSettings.new(path).level, level, Difficulty.TITLES[level])
+	# A file of a version without levels.
+	const OLD: String = "[volume]\n\nsounds=3\nmusic=4\n\n[tank]\n\nname=\"65 110 110 97\"\n"
+	for line: String in ["", "level=", "level=3", "level=-1", "level=99", "level=1.5", "level=\"2\"", "level=null", "level=99999999999999999999", "[game"]:
+		_write((OLD + "\n[game]\n\n" + line if not line.is_empty() else OLD).to_utf8_buffer())
+		var settings: GameSettings = GameSettings.new(path)
+		check_eq([settings.level, settings.sounds, settings.music, settings.tank_name], [Difficulty.Level.MEDIUM, 3, 4, "Anna"], "file with '%s'" % line)
+		settings.level = Difficulty.Level.EASY
+		settings = GameSettings.new(path)
+		check_eq([settings.level, settings.sounds, settings.music, settings.tank_name], [Difficulty.Level.EASY, 3, 4, "Anna"], "saved over '%s'" % line)
+	_remove()
+
+
 func _write(bytes: PackedByteArray) -> void:
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	file.store_buffer(bytes)

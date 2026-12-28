@@ -116,7 +116,7 @@ Wanted by the user, all O. The classic game has nothing of this.
 - One falling sound of its own tells the player that an enemy took the bonus. What it does is seen: the red color, the hit on the player's tank, the ice, the missing wall, the model back in the reserve, the ring of protection.
 
 ## Lives and score
-- 3 lives at the start (K). An extra one for every 20,000 points (at 20,000: C, again at 40,000, 60,000 and so on: O, decided by the user). A sign with a red heart and "+1", larger and more colorful than the points, shows where it was earned, for a life from the tank bonus as well (O).
+- 3 lives at the start (K), 5 on Easy and 2 on Hard, see "Levels of difficulty". An extra one for every 20,000 points (at 20,000: C, again at 40,000, 60,000 and so on: O, decided by the user). A sign with a red heart and "+1", larger and more colorful than the points, shows where it was earned, for a life from the tank bonus as well (O).
 - Points for an enemy go to the player whose bullet destroyed it, even if that player's tank is already gone. Each player has their own score (O). It starts from zero in every game, and there is no saved record yet (O).
 - An enemy bullet that hits the player's tank takes one star from it (O, chosen by the user; in the classic game the tank is destroyed at once). The tank stays where it is and goes on with what the lower star level can do; bullets in flight do not change. Every bullet counts, two in one tick take two stars. There is no protection after such a hit.
 - A tank without stars is destroyed by a hit and takes a life with it. After a short delay the player reappears at their spawn point, or waits until it is free (O). The tank in play counts as one of the lives (O).
@@ -125,7 +125,7 @@ Wanted by the user, all O. The classic game has nothing of this.
 ## Campaign
 All O unless marked.
 
-- The game has 20 stages in a fixed order. Every stage has a map and a list of 20 enemies of its own. The terrain and the mix of enemies get harder from stage to stage, the values in `balance.tres` stay the same.
+- The game has 20 stages in a fixed order. Every stage has a map and a list of 20 enemies of its own. The terrain and the mix of enemies get harder from stage to stage, the balance values stay the same during a game.
 - A new game always starts at stage 1. There is no choice of a stage and no saved progress.
 - Every stage opens with its name, "Stage 3", for 2 seconds. The map is visible behind it, the battle waits. The intro melody plays. While the window has no focus, this time stands still.
 - After a victory the next stage follows. Every player keeps score, lives and the stars of the tank (K). Whoever waits for a new tank at that moment starts the next stage with a new tank without stars, the life is already lost. The points for extra lives are counted over the whole game, not per stage: a life already given is not given again.
@@ -135,8 +135,24 @@ All O unless marked.
 - The game is over when the base is destroyed without a life left, or when no player has a life left. If both happen in one tick, it is over.
 - The lives of the base are shown as small blue flags on a board to the left of the field, in its lower half, under the boards of the players.
 - The number of the stage is shown during the battle, small, in the strip above the field at the left edge.
-- After a defeat, the game is over. The next one starts at stage 1 with 3 lives, no points and no stars.
+- After a defeat, the game is over. The next one starts at stage 1 with the lives of its level of difficulty, no points and no stars.
 - After the victory on stage 20 the game is won: a final window shows the total score, with a melody of its own instead of the one for a won stage.
+
+## Levels of difficulty
+Decided by the user, the numbers of the enemies and of the partner on Easy: O.
+
+| | Easy | Medium | Hard |
+|---|---|---|---|
+| Lives of every player at the start | 5 | 3 | 2 |
+| Shortest time between two arrivals of enemies | 4.5 s | 3 s | 2 s |
+| Time between two shots of an enemy | 1.2 to 4.2 s | 0.75 to 2.75 s | 0.5 to 1.8 s |
+| Partner played by the computer | more active | normal | normal |
+
+- Medium is the balance without changes and the level at the first start of the game. Everything not in the table is the same on all levels: the stages, the lives of the base, the number, types and speed of the enemies, bonuses, extra lives.
+- On Easy the partner notices enemies earlier, shoots more often, defends itself against more bullets, goes farther for a bonus and covers one more row of the field. It stays a defender.
+- The level is chosen in the settings (decided by the user) and remembered between launches. It holds for all three ways to play and does not change during a game, also not with "New game" and "Play again".
+- With a friend, the level of the one who creates the game counts for both. The friend's own choice is not changed.
+- The sign with the name of the stage shows the level as well.
 
 ## Beside the field
 All O, the idea of a reserve is classic. The field stays in the center of the picture. Both sides belong to its upper half and mirror each other.
@@ -159,7 +175,7 @@ Enemy reserve, on the right:
 ## Menu and pause
 All O.
 
-- The game starts in the main menu: the title, "1 player", "With computer", "With a friend", "Settings", "Quit". "Settings" opens a window with the volume of sounds and of music. Behind it stands the battlefield before the battle: the map without tanks, nothing moves in the battle. The menu theme plays.
+- The game starts in the main menu: the title, "1 player", "With computer", "With a friend", "Settings", "Quit". "Settings" opens a window with the volume of sounds and of music and with the level of difficulty, each with a slider. Behind it stands the battlefield before the battle: the map without tanks, nothing moves in the battle. The menu theme plays.
 - Both start a new game. The menu theme gives way to the intro of the stage.
 - `Esc`, `P` or the pause button on the screen pause the battle, `Esc` or `P` again continue it. The pause window shows the number of the stage and has "Continue", "New game" and "Main menu".
 - When the window loses focus, the battle is paused by itself. It never continues by itself: the player decides when.
@@ -181,7 +197,7 @@ Tank and bullet speeds, spawn interval, respawn delay, pause between two shots, 
 All O unless marked. The second player is played by the computer, called the partner here. A second human can be added later: nothing but the source of the commands depends on who plays.
 
 - The main menu starts a game with "1 player" or "With computer". A new game after a defeat or from the pause window keeps this choice.
-- The partner starts at the place for player 2. Its tank is indigo (decided by the user), with the same four star levels as the player's. It has 3 lives, a score, stars and the extra life for points of its own. All rules for players hold for it as well.
+- The partner starts at the place for player 2. Its tank is indigo (decided by the user), with the same four star levels as the player's. It has as many lives as the player at the start, a score, stars and the extra life for points of its own. All rules for players hold for it as well.
 - Up to 6 enemies are on the field at once instead of 4 (K). This does not change when one of the two is out.
 - A bullet that hits an ally does no harm and takes no star. It stops, and the ally cannot move or shoot for 1 second (K, length O). Protection helps against it. A tank that is already stopped in this way is not stopped anew before the time is over. Bullets of the two fly through each other.
 - A bonus belongs to the one who takes it: star, life and helmet to that tank only. Grenade, clock and shovel work for both.

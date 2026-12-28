@@ -4,10 +4,12 @@ extends RefCounted
 ## Rules in code are not in it, for them there is `FriendMessage.PROTOCOL`.
 
 
-static func of(balance: Balance, stages: Array[Stage]) -> PackedByteArray:
+static func of(balance: Balance, levels: Array[Difficulty], stages: Array[Stage]) -> PackedByteArray:
 	var version: String = ProjectSettings.get_setting("application/config/version", "")
 	var parts: PackedStringArray = [version]
 	_describe(balance, parts)
+	for level: Difficulty in levels:
+		_describe(level, parts)
 	for stage: Stage in stages:
 		_describe(stage, parts)
 	return "\n".join(parts).sha256_buffer().slice(0, FriendMessage.FINGERPRINT_SIZE)
