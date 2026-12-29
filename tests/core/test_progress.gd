@@ -162,6 +162,38 @@ func test_no_lives_in_the_list() -> void:
 	check_eq([simulation.players[1].tank == null, simulation.tanks.size(), simulation.state], [true, 1, Simulation.State.PLAYING], "no tank")
 
 
+## By either cause, with fewer and with more lives than at the start of a game, and several times in a row.
+func test_fresh_tanks_after_a_lost_base() -> void:
+	balance.base_lives = 3
+	for start_lives: int in [5, 3, 2]:
+		balance.start_lives = start_lives
+		var carried: Array[PlayerProgress] = [PlayerProgress.new(1, 1300, 0), PlayerProgress.new(start_lives + 4, 19900, 3)]
+		simulation = Simulation.new(stage, balance, make_generator(), 2, carried)
+		for all_out: bool in [true, false]:
+			_set_player(0, 1, 5000)
+			_set_player(1, start_lives + 2, 30000)
+			simulation.players[1].tank.stars = 0 if all_out else 2
+			aim_at(simulation.players[0].tank)
+			if all_out:
+				simulation.players[1].lives = 1
+				aim_at(simulation.players[1].tank)
+			else:
+				add_bullet(Tank.Team.ENEMY, Vector2i(12, 25) * HALF, Direction.RIGHT)
+			for player: Player in simulation.players:
+				player.tank.protection_left = 0
+			wait(1)
+			var title: String = "%d lives, all out: %s" % [start_lives, all_out]
+			check_eq([simulation.state, simulation.are_all_out()], [Simulation.State.BASE_LOST, all_out], "lost: " + title)
+			simulation = Simulation.new(stage, balance, make_generator(), 2, simulation.progress_again(), simulation.base_lives)
+			check_eq(_summary(simulation), [[start_lives, 1300, 0], [start_lives, 19900, 0]], "as on stage 1, but for the score: " + title)
+			check_eq(simulation.tanks.size(), 2, "both have a tank: " + title)
+		check_eq(simulation.base_lives, 1, "two lives of the base")
+		# The life for these points went with them, so it is given again.
+		simulation.bonus = Bonus.new(0, Bonus.Type.HELMET, simulation.players[1].tank.position)
+		wait(1)
+		check_eq([simulation.players[1].score, simulation.players[1].lives], [20400, start_lives + 1], "a life for points")
+
+
 func _next() -> Simulation:
 	return Simulation.new(stage, balance, make_generator(), simulation.players.size(), simulation.progress())
 

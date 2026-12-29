@@ -48,17 +48,22 @@ func test_lost_base_over_the_net() -> void:
 	await _until(func() -> bool: return _states() == [Main.State.OUTCOME, Main.State.OUTCOME])
 	_button(0, "Outcome/Center/Plate/Items/NextStage").pressed.emit()
 	await _until(func() -> bool: return _states() == [Main.State.OPENING, Main.State.OPENING])
+	# First the base is hit, then both are out.
 	for left: int in [2, 1]:
+		var players: Array = [[1, 0, 0], [4, 1200, 2]] if left == 2 else [[3, 0, 0], [3, 1200, 0]]
 		for main: Main in mains:
-			check_eq(_progress(main), [[1, 0, 0], [4, 1200, 2], left + 1], "at the start")
+			check_eq(_progress(main), players + [left + 1], "at the start")
 		await _skip_opening()
 		await _at_once(func(main: Main) -> void:
 			main.simulation.players[0].score = 30000
 			_destroy_last(main, 1)
-			main.simulation.field.base_alive = false)
+			if left == 2:
+				main.simulation.field.base_alive = false
+			else:
+				_destroy_last(main, 0))
 		await _until(func() -> bool: return _states() == [Main.State.OUTCOME, Main.State.OUTCOME])
 		for main: Main in mains:
-			check_eq(main.simulation.state, Simulation.State.BASE_LOST, "base lost")
+			check_eq([main.simulation.state, main.simulation.are_all_out()], [Simulation.State.BASE_LOST, left == 1], "base lost")
 		_tap(0, KEY_R)
 		await _wait(20)
 		check_eq(_states(), [Main.State.OUTCOME, Main.State.OUTCOME], "R does nothing")
@@ -69,6 +74,8 @@ func test_lost_base_over_the_net() -> void:
 		check_eq(mains.map(func(main: Main) -> int: return main.get("_stage_index")), [1, 1], "same stage")
 		check_eq(mains[0].battle_seed, mains[1].battle_seed, "same seed")
 	await _skip_opening()
+	for main: Main in mains:
+		check_eq(_progress(main), [[3, 0, 0], [3, 1200, 0], 1], "fresh tanks again")
 	await _same_battle("after two lost bases")
 	await _at_once(func(main: Main) -> void: main.simulation.field.base_alive = false)
 	await _until(func() -> bool: return _states() == [Main.State.OUTCOME, Main.State.OUTCOME])

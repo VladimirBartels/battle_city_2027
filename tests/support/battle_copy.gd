@@ -22,8 +22,6 @@ var battles: int = 0
 
 var _bot: CommandSource
 
-var _carried: Array[PlayerProgress] = []
-
 
 func _init(link: FriendLink, index: int, p_stages: Array[Stage], p_balance: Balance, game_seed: int = 77) -> void:
 	stages = p_stages
@@ -40,7 +38,7 @@ func step(now_msec: int) -> void:
 		FriendGame.Choice.NEXT_STAGE:
 			_open(stage_index + 1, simulation.progress(), simulation.base_lives)
 		FriendGame.Choice.STAGE_AGAIN:
-			_open(stage_index, _carried, simulation.base_lives)
+			_open(stage_index, simulation.progress_again(), simulation.base_lives)
 		FriendGame.Choice.CONTINUE:
 			game.begin_battle()
 			state = State.BATTLE
@@ -73,7 +71,6 @@ func after_outcome() -> FriendGame.Choice:
 
 
 func _open(index: int, carried: Array[PlayerProgress], base_lives: int = 0) -> void:
-	_carried = carried
 	battles += 1
 	stage_index = index
 	game.begin_battle()

@@ -35,6 +35,16 @@ func _ready() -> void:
 	_delay.timeout.connect(_set_enabled.bind(true))
 
 
+# The fire key presses nothing here, however late: a player who is still shooting must not skip the result. The built-in
+# action of the buttons compares the character, the tank the place of the key.
+func _input(event: InputEvent) -> void:
+	var key_event: InputEventKey = event as InputEventKey
+	if key_event == null or not is_visible_in_tree():
+		return
+	if key_event.physical_keycode == KeyboardSource.FIRE_KEY or key_event.keycode == KeyboardSource.FIRE_KEY:
+		get_viewport().set_input_as_handled()
+
+
 ## `simulation` has ended.
 func open(simulation: Simulation, stage_number: int, names: Array[String] = NAMES) -> void:
 	var is_won: bool = simulation.state == Simulation.State.WON
@@ -46,12 +56,13 @@ func open(simulation: Simulation, stage_number: int, names: Array[String] = NAME
 		_reason.text = "All enemies destroyed"
 	elif is_stage_again:
 		_title.text = "Base destroyed"
+		_reason.text = "No tanks left to defend it"
 		# The points of this stage are gone, so there is no score to show.
 		_score.text = "Lives of the base left: %d" % simulation.base_lives
 	else:
 		_title.text = "Defeat"
-		_reason.text = "No lives left" if simulation.field.base_alive else "Base destroyed"
-	_reason.visible = not is_stage_again
+		_reason.text = "No lives left" if simulation.are_all_out() else "Base destroyed"
+	_reason.visible = not is_stage_again or simulation.are_all_out()
 	_flags.visible = is_stage_again
 	# Room for the flags above the text.
 	_score.custom_minimum_size.y = 122.0 if is_stage_again else 0.0

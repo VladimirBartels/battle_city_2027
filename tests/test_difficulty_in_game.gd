@@ -88,7 +88,9 @@ func test_level_lasts_for_the_whole_game() -> void:
 			_choose_game(with_computer)
 			_check_battle(level, 0, lives, with_computer, "first stage")
 			_skip_opening()
-			main.simulation.players[0].lives = 4
+			for player: Player in main.simulation.players:
+				player.lives = 4
+				player.tank.stars = 2
 			_win()
 			await _wait_ticks(3)
 			await _press_in_outcome("NextStage")
@@ -97,7 +99,9 @@ func test_level_lasts_for_the_whole_game() -> void:
 			main.simulation.field.base_alive = false
 			await _wait_ticks(3)
 			await _press_in_outcome("StageAgain")
-			_check_battle(level, 1, 4, with_computer, "stage again")
+			_check_battle(level, 1, lives, with_computer, "stage again")
+			for player: Player in main.simulation.players:
+				check_eq([player.lives, player.tank.stars], [lives, 0], "a tank as on stage 1")
 			_skip_opening()
 			await _tap(KEY_P)
 			(main.get_node("PauseMenu/Center/Plate/Items/NewGame") as ConfirmButton).confirmed.emit()

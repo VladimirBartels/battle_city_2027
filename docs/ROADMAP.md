@@ -72,6 +72,10 @@
   - Ten more original stages, 21 to 30, harder than 11 to 20
   - The length of a game is chosen in the settings: 10, 20 or 30 stages, always the first ones. 20 is the default
   - In a game with a friend, the length of the one who creates the game counts for both, like the level of difficulty
+- [x] **16. One way to lose** (wanted by the user after longer play)
+  - When no player has a life left, the base is destroyed as well and loses one of its 3 lives, instead of the end of the game at once
+  - After a lost base the stage starts again with tanks as on stage 1: the lives of the level of difficulty, no stars. This replaces the lives and stars from the start of the stage. The score still goes back to the start of the stage
+  - The fire key no longer presses a button in the outcome window
 - [ ] **Later**: second human player on the same device, visual theme D (realistic)
 
 ## Optional
