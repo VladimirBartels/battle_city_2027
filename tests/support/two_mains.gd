@@ -109,7 +109,9 @@ func _button(index: int, name: String) -> Button:
 
 ## Both screens are in one window, and Godot keeps only one selection per window. On two computers each has its own, so
 ## the screen that gets a key takes its selection back.
-func _press(index: int, key: Key, pressed: bool = true, unicode: int = 0) -> void:
+func _press(
+	index: int, key: Key, pressed: bool = true, unicode: int = 0, with_shift: bool = false
+) -> void:
 	if pressed and screens[index].gui_get_focus_owner() == null:
 		for window: MenuWindow in mains[index].find_children("*", "MenuWindow", true, false):
 			if window.is_visible_in_tree() and window.get("_selected_at_first") != null:
@@ -119,6 +121,17 @@ func _press(index: int, key: Key, pressed: bool = true, unicode: int = 0) -> voi
 	event.keycode = key
 	event.pressed = pressed
 	event.unicode = unicode
+	event.shift_pressed = with_shift
+	screens[index].push_input(event)
+
+
+## The right one.
+func _press_shift(index: int, pressed: bool) -> void:
+	var event: InputEventKey = InputEventKey.new()
+	event.physical_keycode = KEY_SHIFT
+	event.keycode = KEY_SHIFT
+	event.location = KEY_LOCATION_RIGHT
+	event.pressed = pressed
 	screens[index].push_input(event)
 
 

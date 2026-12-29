@@ -10,13 +10,19 @@ var _down: Dictionary[int, bool] = {}
 ## Turns a wrong press into the release it is. Needs every key event, also those that mean nothing to the game.
 func correct(event: InputEventKey) -> void:
 	if event.physical_keycode != KEY_SHIFT:
-		# A release may have been lost while the window had no focus.
 		if not event.shift_pressed:
 			_down.clear()
+	elif not event.pressed:
+		# On macOS none is down any more. Elsewhere the other one may be, but there no press is ever wrong.
+		_down.clear()
 	elif not event.echo:
-		if event.pressed and _down.has(event.location):
+		if _down.has(event.location):
 			event.pressed = false
-		if event.pressed:
-			_down[event.location] = true
-		else:
 			_down.erase(event.location)
+		else:
+			_down[event.location] = true
+
+
+## Needed when the window loses focus: key releases do not arrive then.
+func forget() -> void:
+	_down.clear()

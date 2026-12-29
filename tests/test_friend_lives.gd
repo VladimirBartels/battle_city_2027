@@ -35,6 +35,35 @@ func test_taking_a_life_over_the_net() -> void:
 			await _close()
 
 
+## Nothing of "2 players" stays: everybody has one tank and is "You".
+func test_after_a_game_of_two_at_one_computer() -> void:
+	for out: int in 2:
+		await _open([PLAIN])
+		for index: int in 2:
+			_button(index, "TwoPlayers").pressed.emit()
+		await _skip_opening()
+		for main: Main in mains:
+			check_eq(main.simulation.players.size(), 2, "a game of two")
+			main.call("_leave_game")
+		await _meet()
+		for index: int in 2:
+			var tags: Array = mains[index].get_node("Hud/Scores").get_children()
+			check_eq(tags.map(func(tag: Node) -> String: return (tag.get_node("Items/Name") as Label).text), NAMES, "names beside the scores")
+			check_eq((mains[index].get_node("Hud") as Hud).own_indices, [index] as Array[int], "one player here")
+		await _skip_opening()
+		await _at_once(func(main: Main) -> void: _destroy_last(main, out))
+		await _wait(5)
+		check_eq([_hint(out), _hint(1 - out)], ["Take a life in 5", ""], "one sign on the own side")
+		await _at_once(func(main: Main) -> void:
+			main.simulation.players[0].score = 900
+			(main.simulation.get("_waiting") as Array).clear())
+		await _until(func() -> bool: return _states() == [Main.State.OUTCOME, Main.State.OUTCOME])
+		var signs: Array = mains.map(func(main: Main) -> Array:
+			return ["Caption", "FirstName", "SecondName"].map(func(name: String) -> String: return (main.get_node("Ceremony/Scene/%" + name) as Label).text))
+		check_eq(signs, [["You win!", "You", NAMES[1]], [NAMES[0] + " wins!", NAMES[0], "You"]], "ceremony")
+		await _close()
+
+
 func test_lost_base_over_the_net() -> void:
 	await _open()
 	await _meet()

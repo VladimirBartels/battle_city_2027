@@ -205,6 +205,91 @@ func test_held_keys_are_released() -> void:
 	await _close()
 
 
+## The first press after it fires, also when no other key comes in between.
+func test_shift_and_focus() -> void:
+	for mode: String in ["OnePlayer", "TwoPlayers"]:
+		for case: String in ["released outside", "released later", "both released later", "in the opening"]:
+			var title: String = "%s, %s" % [mode, case]
+			await _open_menu()
+			(main.get_node(ITEMS + mode) as Button).pressed.emit()
+			if case != "in the opening":
+				_skip_opening()
+			_shift(R, true)
+			if case == "both released later":
+				_shift(L, true)
+			await _wait_for_input()
+			main.propagate_notification(FOCUS_OUT)
+			if case in ["released outside", "in the opening"]:
+				_shifts.clear()
+			main.propagate_notification(FOCUS_IN)
+			if case == "both released later":
+				_shift(R, false)
+				_shift(L, false)
+				await _wait_for_input()
+			_accept_clicks()
+			if case == "in the opening":
+				_skip_opening()
+			else:
+				check_eq(main.state, Main.State.PAUSE, "paused: " + title)
+				await _click(main.get_node("PauseMenu/Center/Plate/Items/Continue") as Control)
+			check_eq(main.state, Main.State.BATTLE, "goes on: " + title)
+			main.simulation.bullets.clear()
+			if case == "released later":
+				_shift(R, false)
+			await _wait_ticks(10)
+			check_eq(_shooters(), [], "nothing by itself: " + title)
+			_shift(R, true)
+			await _wait_for_input()
+			check_eq(_shooters(), [0 if mode == "OnePlayer" else 1], "the first press: " + title)
+			_shift(R, false)
+			await _close()
+
+
+## Player 2 may still be shooting while player 1 uses the windows.
+func test_windows_work_with_a_held_shift() -> void:
+	await _open_game([PLAIN, PLAIN])
+	_shift(R, true)
+	await _wait_for_input()
+	await _tap(KEY_P)
+	for step: Array in [[KEY_DOWN, "NewGame"], [KEY_S, "MainMenu"], [KEY_W, "NewGame"], [KEY_UP, "Continue"], [KEY_TAB, "MainMenu"]]:
+		await _tap(step[0])
+		check_eq(_selected(), step[1], "pause: " + OS.get_keycode_string(step[0]))
+	await _tap(KEY_UP)
+	await _tap(KEY_UP)
+	await _tap(KEY_ENTER)
+	check_eq(main.state, Main.State.BATTLE, "Enter continues")
+	# The Shift is known to be down all the time.
+	_shift(L, true)
+	_shift(R, false)
+	await _wait_ticks(2)
+	main.simulation.bullets.clear()
+	await _wait_ticks(10)
+	check_eq(_shooters(), [], "its release is one")
+	_shift(R, true)
+	_shift(L, false)
+	await _wait_for_input()
+	_win()
+	await _wait_for_input()
+	(main.get_node("Outcome/Delay") as Timer).timeout.emit()
+	await _tap(KEY_DOWN)
+	check_eq(_selected(), "MainMenu", "outcome: down")
+	await _tap(KEY_W)
+	await _tap(KEY_ENTER)
+	_check_game("outcome: Enter")
+	_skip_opening()
+	_win()
+	await _wait_for_input()
+	await _end_ceremony()
+	await _tap(KEY_RIGHT)
+	check_eq(_selected(), "MainMenu", "ceremony: right")
+	await _tap(KEY_A)
+	check_eq(_selected(), "PlayAgain", "ceremony: A")
+	await _tap(KEY_ENTER)
+	_check_game("ceremony: Enter")
+	_shift(R, false)
+	await _close()
+
+
 ## The sign is on the side of whoever is out, and only the own fire key takes the life.
 func test_player_who_is_out() -> void:
 	for out: int in 2:

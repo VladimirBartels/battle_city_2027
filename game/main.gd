@@ -144,6 +144,7 @@ func _exit_tree() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_has_focus = false
+		_shift_keys.forget()
 		_update_clock()
 		if _friend != null:
 			_release_keys()
@@ -166,6 +167,11 @@ func _input(event: InputEvent) -> void:
 		return
 	_shift_keys.correct(key_event)
 	var key: Key = key_event.physical_keycode
+	# With a Shift the arrows and Enter are no `ui_*` actions, and a player may still be shooting with it. The lobby needs
+	# it for its text fields, a battle for `KeyboardSource`, Tab for the way back.
+	var is_in_game_window: bool = state == State.PAUSE or state == State.OUTCOME or _leave_window.visible
+	if is_in_game_window and key != KEY_TAB:
+		key_event.shift_pressed = false
 	if not key_event.pressed:
 		_fresh_keys.erase(key)
 	elif not key_event.echo:
