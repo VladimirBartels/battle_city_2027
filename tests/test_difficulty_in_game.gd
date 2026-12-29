@@ -25,10 +25,10 @@ func test_first_start_is_medium() -> void:
 func test_choice_by_keys() -> void:
 	await _open(true, true)
 	main.call("_open_settings")
-	for name: String in ["Sounds", "Music", "Level", "Length", "Back"]:
+	for name: String in ["Sounds", "Music", "Level", "Length", "Controls", "Back"]:
 		check_eq(_selected(), name, "down")
 		await _tap(KEY_DOWN)
-	for name: String in ["Length", "Level", "Music", "Level"]:
+	for name: String in ["Controls", "Length", "Level", "Music", "Level"]:
 		await _tap(KEY_DOWN if _selected() == "Music" else KEY_UP)
 		check_eq(_selected(), name, "up and down")
 	for step: Array in [[KEY_RIGHT, "Hard", HARD], [KEY_D, "Hard", HARD], [KEY_A, "Medium", MEDIUM], [KEY_LEFT, "Easy", EASY], [KEY_LEFT, "Easy", EASY]]:

@@ -1,8 +1,9 @@
 class_name SettingsWindow
 extends MenuWindow
 ## What the player can set, opened from the main menu: the volumes, the level of difficulty and the length of a
-## game, one row each.
+## game, one row each, and the way to the `ControlsWindow`.
 
+signal controls_chosen
 signal back_chosen
 
 @onready var _sounds: HSlider = $Center/Plate/Items/Sounds/Slider
@@ -13,6 +14,7 @@ signal back_chosen
 @onready var _music_value: Label = $Center/Plate/Items/Music/Value
 @onready var _level_value: Label = $Center/Plate/Items/Level/Value
 @onready var _length_value: Label = $Center/Plate/Items/Length/Value
+@onready var _controls: Button = $Center/Plate/Items/Controls
 @onready var _back: Button = $Center/Plate/Items/Back
 
 var _settings: GameSettings
@@ -26,6 +28,7 @@ func _ready() -> void:
 	_length.max_value = Campaign.LENGTHS.size() - 1
 	for slider: HSlider in [_sounds, _music, _level, _length]:
 		slider.value_changed.connect(_on_value_changed)
+	_controls.pressed.connect(controls_chosen.emit)
 	_back.pressed.connect(back_chosen.emit)
 
 
@@ -37,6 +40,11 @@ func open(settings: GameSettings) -> void:
 	_length.set_value_no_signal(Campaign.LENGTHS.find(settings.game_length))
 	_show_values()
 	_show_with(_sounds)
+
+
+## Back from the `ControlsWindow`. Everything is still as it was.
+func reopen() -> void:
+	_show_with(_controls)
 
 
 func _on_value_changed(_value: float) -> void:

@@ -369,6 +369,54 @@ func test_leaving_while_waiting() -> void:
 	await _close()
 
 
+## Whoever still shoots with the Shift can use the window, but the text fields of the lobby need it for themselves.
+func test_windows_with_a_held_shift() -> void:
+	await _open()
+	_button(0, "WithFriend").pressed.emit()
+	var field: LineEdit = mains[0].get_node("FriendLobby/FriendMenu/Center/Plate/Items/TankName")
+	field.grab_focus()
+	field.caret_column = 4
+	_press(0, KEY_LEFT, true, 0, true)
+	_press(0, KEY_LEFT, false, 0, true)
+	check_eq(field.get_selected_text(), "a", "Shift and an arrow select in a text field")
+	_tap(0, KEY_ESCAPE)
+	await _meet()
+	await _skip_opening()
+	_press_shift(0, true)
+	tree.physics_frame.disconnect(relay.poll)
+	await _until(func() -> bool: return mains[0].get_node("WaitingSign").visible)
+	_press(0, KEY_ESCAPE, true, 0, true)
+	_press(0, KEY_ESCAPE, false, 0, true)
+	check_eq(_windows(0), ["LeaveWindow"], "Esc")
+	await _wait_seconds(MenuWindow.LOCK_SECONDS + 0.1)
+	for key: Key in [KEY_DOWN, KEY_ENTER]:
+		_press(0, key, true, 0, true)
+		_press(0, key, false, 0, true)
+	check_eq([_windows(0), mains[0].state], [["MainMenu"], Main.State.MENU], "Down and Enter leave")
+	_press_shift(0, false)
+	tree.physics_frame.connect(relay.poll)
+	await _until(func() -> bool: return mains[1].state == Main.State.MENU)
+	await _close()
+
+
+## Nobody pauses then, and the Shift was released outside.
+func test_shift_after_a_time_without_focus() -> void:
+	await _open()
+	await _meet()
+	await _skip_opening()
+	_press_shift(0, true)
+	await _wait(20)
+	mains[0].propagate_notification(FOCUS_OUT)
+	mains[0].propagate_notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
+	await _until(func() -> bool: return mains[0].simulation.bullets.is_empty())
+	check_eq(mains[0].simulation.bullets.size(), 0, "no more shots")
+	_press_shift(0, true)
+	await _until(func() -> bool: return not mains[0].simulation.bullets.is_empty())
+	check(not mains[0].simulation.bullets.is_empty(), "the first press fires")
+	_press_shift(0, false)
+	await _close()
+
+
 ## Both see it, and it goes by itself.
 func test_note_on_a_slow_connection() -> void:
 	for delay_msec: int in [0, 170]:

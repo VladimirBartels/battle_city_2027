@@ -50,7 +50,9 @@ func _start() -> void:
 		GameSettings.new(main.settings_path).tank_name = NAMES[int(_joins)]
 	root.add_child(main)
 	if _code_file.is_empty():
-		(main.get_node("MainMenu") as MainMenu).play_chosen.emit(_players.size() > 1)
+		(main.get_node("MainMenu") as MainMenu).play_chosen.emit(
+			MainMenu.Mode.WITH_COMPUTER if _players.size() > 1 else MainMenu.Mode.ONE_PLAYER
+		)
 	else:
 		main.call("_open_lobby")
 		(main.get_node("FriendLobby/FriendMenu/Center/Plate/Items/" + ("Join" if _joins else "Create")) as Button).pressed.emit()

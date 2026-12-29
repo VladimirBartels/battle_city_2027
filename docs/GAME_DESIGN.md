@@ -3,7 +3,7 @@
 Status of each value: **C** confirmed by the sources we found, **K** known from the classic game but not yet confirmed by a source, **O** our own value, tuned by playtesting.
 
 ## The game
-One player, alone, with a partner played by the computer, or with a friend on another computer; original maps, the full loop: start, battle, victory or defeat, score, replay. No map editor.
+One player alone or with a partner played by the computer, two players at one computer, or two on different computers; original maps, the full loop: start, battle, victory or defeat, score, replay. No map editor.
 
 ## Field
 - 13 × 13 tiles (C). The map is defined in half-tile steps and brick is stored in quarter-tile steps: a tile is 4 × 4 cells (K).
@@ -145,7 +145,7 @@ What it shows and says: decided by the user, the times and keys: O.
 
 - It lasts 10 seconds: a podium, fireworks and a melody of its own. Picture and sound begin in the moment of the victory. The battlefield and the scores above it are gone meanwhile.
 - The tank of the player with more points stands on the first place, the other one on the second. With equal points both stand on the first, player 1 on the left. A player alone stands there alone. The tanks look as they did at the end; whoever was out has a tank without stars.
-- Every player's name and score stand in front of the tank, there is no sum of both. The caption says "You win!", "Computer wins!", with a friend "Anna wins!", "Draw!", and for a single player "Campaign complete!". With a friend everybody is "You" on the own computer.
+- Every player's name and score stand in front of the tank, there is no sum of both. The caption says "You win!", "Computer wins!", with a friend "Anna wins!", with two players at one computer "Player 1 wins!" or "Player 2 wins!", "Draw!", and for a single player "Campaign complete!". With a friend everybody is "You" on the own computer. With the computer the human is "Player 1" on the sign in front of the tank, but the caption stays "You win!".
 - Then "Play again", which is selected and starts at stage 1, and "Main menu" appear. They and `R` for a new game work half a second later, so that a late press to skip chooses nothing.
 - `Enter`, `Space`, `Esc`, a click or a touch goes to the end at once. This counts only after the first second and with a new press, because the player may still be shooting. The fireworks fall silent, the melody goes on.
 - While the window has no focus everything waits, as in the opening of a stage. With a friend it goes on.
@@ -188,8 +188,8 @@ Enemy reserve, on the right:
 ## Menu and pause
 All O.
 
-- The game starts in the main menu: the title, "1 player", "With computer", "With a friend", "Settings", "Quit". "Settings" opens a window with the volume of sounds and of music, the level of difficulty and the length of a game, each with a slider. Behind it stands the battlefield before the battle: the map without tanks, nothing moves in the battle. The menu theme plays.
-- Both start a new game. The menu theme gives way to the intro of the stage.
+- The game starts in the main menu: the title, "1 player", "2 players", "With computer", "With a friend", "Settings", "Quit". "Settings" opens a window with the volume of sounds and of music, the level of difficulty and the length of a game, each with a slider, and with a button "Controls". This opens a window with the keys: Player 1 `W A S D` and `Space`, Player 2 arrows and right `Shift`, without a word about the kinds of game (decided by the user), and below them the keys for pause, sound and a new game. "Back" and `Esc` lead back to the settings. Behind the main menu stands the battlefield before the battle: the map without tanks, nothing moves in the battle. The menu theme plays.
+- "1 player", "2 players" and "With computer" start a new game at once. The menu theme gives way to the intro of the stage.
 - `Esc`, `P` or the pause button on the screen pause the battle, `Esc` or `P` again continue it. The pause window shows the number of the stage and has "Continue", "New game" and "Main menu".
 - When the window loses focus, the battle is paused by itself. It never continues by itself: the player decides when.
 - During a pause the battle stands completely still and its sounds wait. It goes on exactly where it stopped. Keys held when the pause began do not count afterwards until they are pressed again.
@@ -207,17 +207,17 @@ All O.
 Tank and bullet speeds, spawn interval, respawn delay, pause between two shots, length of the protection after respawning, enemy behavior probabilities, slide distance and bonus durations: O. All of them live in `game/data/`.
 
 ## Second player
-All O unless marked. The second player is played by the computer, called the partner here. A second human can be added later: nothing but the source of the commands depends on who plays.
+All O unless marked. The second player is the computer, called the partner here, a second human at the same computer, see "Two players at one computer", or a friend, see "Playing with a friend". Nothing in the battle but the source of the commands depends on who plays.
 
-- The main menu starts a game with "1 player" or "With computer". A new game after a defeat or from the pause window keeps this choice.
+- The main menu starts a game with "1 player", "2 players" or "With computer". A new game after a defeat or from the pause window keeps this choice.
 - The partner starts at the place for player 2. Its tank is indigo (decided by the user), with the same four star levels as the player's. It has as many lives as the player at the start, a score, stars and the extra life for points of its own. All rules for players hold for it as well.
 - Up to 6 enemies are on the field at once instead of 4 (K). This does not change when one of the two is out.
 - A bullet that hits an ally does no harm and takes no star. It stops, and the ally cannot move or shoot for 1 second (K, length O). Protection helps against it. A tank that is already stopped in this way is not stopped anew before the time is over. Bullets of the two fly through each other.
 - A bonus belongs to the one who takes it: star, life and helmet to that tank only. Grenade, clock and shovel work for both.
-- A player who is out presses the fire key to take a life from the partner, if the partner has at least 2 (decided by the user). This is possible 5 seconds after the last tank was lost. A small sign counts these seconds down and then says how to take the life (decided by the user). Nobody is asked. The player comes back after the usual delay, without stars. A computer that is out does not take a life from the human by itself (O). A short sound tells that a life was taken (O).
+- A player who is out presses the fire key to take a life from the partner, if the partner has at least 2 (decided by the user). This is possible 5 seconds after the last tank was lost. A small sign without a name counts these seconds down, "Take a life in 3", and then says "Fire to take a life" (text decided by the user). It stands at the bottom on the side of the player who is out: left for player 1, right for player 2 (decided by the user). With a friend everybody sees only the own sign. Nobody is asked. The player comes back after the usual delay, without stars. A computer that is out does not take a life from the human by itself (O). A short sound tells that a life was taken (O).
 - If only one is out, the other goes on alone; a human who is out watches and can still pause or leave.
 - Whoever is out when the stage is won comes back on the next stage with 1 life, without stars and with the score kept.
-- The outcome window shows the scores of both, "You" and "Computer".
+- The names of both stand beside their scores above the field (decided by the user): "Player 1" and "Computer", with two humans at one computer "Player 1" and "Player 2", with a friend the names of the tanks. The outcome window and the ceremony use the same names. A player alone has no name.
 
 How the partner plays:
 - It is a defender (decided by the user). Its place is the lower half of the field, around the base; attacking is the human's part. It takes a position between the base and the enemies, meets those that come near, and shoots from there at what gets into its line.
@@ -227,6 +227,23 @@ How the partner plays:
 - It does not shoot when its bullet would hit the human or the base first, does not shoot away the wall around the base, and gets out of the way when it blocks the human.
 - It is a helpful but not a perfect partner: it needs time to react, does not see tanks hidden in the forest, and knows nothing the human cannot see. The human should remain the more important player.
 - Its choices come from the seed of the battle: the same seed and the same commands of the human give the same battle.
+
+## Two players at one computer
+Wanted by the user. All O unless marked. All rules of "Second player" hold, the limit of 6 enemies as well.
+
+- "2 players" in the main menu starts it. Both share one keyboard, each has keys of their own (agreed with the user):
+
+| | Drive | Fire |
+|---|---|---|
+| Player 1, yellow tank, starts left of the base | `W A S D` | `Space` |
+| Player 2, indigo tank, starts right of the base | arrows | right `Shift`, or the key left of it (`/` on a US keyboard) |
+
+- The keys are read by their place, so the language of the keyboard does not matter. The left `Shift` does nothing. `Enter` is not a fire key, because it presses the buttons in the windows.
+- In all other games the one human at the computer can use the keys of both players: arrows or `W A S D` to drive, `Space`, right `Shift` or the key left of it to fire. So the window "Controls" is right for every kind of game.
+- The names are "Player 1" and "Player 2", nobody is "You". They stand only above the field, not over the tanks (decided by the user). The keys are explained in the settings, see "Menu and pause", and nowhere else (decided by the user).
+- Either of the two can take a life of the other, each with the own fire key only.
+- Pause, sound and all windows are shared: whoever presses first decides. Pausing or losing the focus lets go of the keys of both.
+- Some keyboards do not report many keys held at once. The game cannot change that. Gamepads may come later.
 
 ## Playing with a friend
 All O. Two humans on two computers, in the place of the partner played by the computer. The first version is only for testing with friends.

@@ -77,7 +77,7 @@ func test_outcome_says_why() -> void:
 	for state: Simulation.State in [Simulation.State.WON, Simulation.State.GAME_OVER]:
 		simulation.state = state
 		outcome.open(simulation, 10)
-		check_eq(_text(outcome, "Center/Plate/Items/Score"), "You: 1300\nComputer: 700", "scores of two players")
+		check_eq(_text(outcome, "Center/Plate/Items/Score"), "Player 1: 1300\nComputer: 700", "scores of two players")
 	outcome.free()
 
 
@@ -155,6 +155,50 @@ func test_opening_shows_stage_length_and_level() -> void:
 	opening.free()
 
 
+func test_controls_window_shows_all_keys() -> void:
+	# Its texts come from the layouts and not from the scene.
+	var layout: KeyLayout = KeyLayout.SHARED[0]
+	var names: Array[String] = [layout.drive_name, layout.fire_name]
+	for shown: Array[String] in [names, ["Some keys", "Another key"] as Array[String]]:
+		layout.drive_name = shown[0]
+		layout.fire_name = shown[1]
+		var window: ControlsWindow = _open("res://game/ui/controls_window.tscn")
+		var texts: Array = window.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+		check_eq(texts, [
+			"Controls", " ", "Drive", "Fire", "Player 1", shown[0], shown[1], "Player 2", "Arrows", "Right Shift",
+			"Pause", "Esc or P", "Sound on or off", "M", "New game after a defeat", "R",
+		], "all texts")
+		window.free()
+	layout.drive_name = names[0]
+	layout.fire_name = names[1]
+	check_eq(names, ["W A S D", "Space"] as Array[String], "of player 1")
+
+
+## At the logical sizes of 640 x 480, the default window and 21:9.
+func test_hints_on_both_sides() -> void:
+	for screen: Vector2 in [Vector2(1280, 960), Vector2(1280, 800), Vector2(1867, 800)]:
+		for out: int in 2:
+			var hud: Hud = _open("res://game/ui/hud.tscn")
+			hud.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			hud.size = screen
+			hud.own_indices = [0, 1]
+			start(Vector2i(0, 24) * HALF, Direction.UP, 0, 2)
+			simulation.players[out].lives = 0
+			# The shorter text comes last: the sign must not keep the width of the longer one.
+			for left: int in [0, 60]:
+				simulation.players[out].respawn_left = left
+				hud.refresh(simulation)
+				await tree.process_frame
+				var hint: Label = hud.get_node("Hint%d" % (out + 1))
+				var title: String = "player %d, %d ticks, %s" % [out + 1, left, screen]
+				check(hint.visible and not (hud.get_node("Hint%d" % (2 - out)) as Label).visible, "only one: " + title)
+				var area: Rect2 = hint.get_rect()
+				check_eq(screen.y - area.end.y, 16.0, "from the bottom: " + title)
+				check_eq(area.position.x if out == 0 else screen.x - area.end.x, 16.0, "from the side: " + title)
+				check_eq(area.size, hint.get_minimum_size(), "as wide as its text: " + title)
+			hud.free()
+
+
 func test_very_wide_names() -> void:
 	var wide: String = char(0x12219).repeat(12)
 	for screen: Vector2 in [Vector2(1280, 800), Vector2(1280, 960)]:
@@ -201,9 +245,10 @@ func test_no_quit_on_ios() -> void:
 ## The designer's theme finds its styles by these names, and is set in one place per scene.
 func test_scenes_use_the_theme() -> void:
 	var expected: Dictionary[String, Dictionary] = {
-		"main_menu": {"Backdrop": "Backdrop", "Center/Lines/Plate/Items/OnePlayer": "PlayButton", "Center/Lines/Plate/Items/WithComputer": "PlayButton"},
+		"main_menu": {"Backdrop": "Backdrop", "Center/Lines/Plate/Items/OnePlayer": "PlayButton", "Center/Lines/Plate/Items/TwoPlayers": "PlayButton", "Center/Lines/Plate/Items/WithComputer": "PlayButton"},
 		"pause_menu": {"Backdrop": "Backdrop", "Center/Plate/Items/Title": "HeadingLabel", "Center/Plate/Items/Continue": "PlayButton"},
 		"outcome": {"Backdrop": "Backdrop", "Center/Plate/Items/Title": "HeadingLabel", "Center/Plate/Items/PlayAgain": "PlayButton", "Center/Plate/Items/NextStage": "PlayButton"},
+		"controls_window": {"Backdrop": "Backdrop", "Center/Plate/Items/Title": "HeadingLabel"},
 		"opening": {"Center/Plate/Items/Title": "HeadingLabel"},
 		"hud": {"Pause": "IconButton"},
 		"notice": {"Plate": "NoticePanel"},

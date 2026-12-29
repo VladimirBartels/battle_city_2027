@@ -9,7 +9,9 @@ signal play_again_chosen
 signal main_menu_chosen
 
 ## Who plays, in the order of the players, unless `open` is told otherwise.
-const NAMES: Array[String] = ["You", "Computer"]
+const NAMES: Array[String] = ["Player 1", "Computer"]
+## Of two players at this computer.
+const SHARED_NAMES: Array[String] = ["Player 1", "Player 2"]
 ## The flag of a lost life of the base is only a shadow.
 const LOST_FLAG: Color = Color(0.0, 0.0, 0.0, 0.18)
 
@@ -36,12 +38,13 @@ func _ready() -> void:
 
 
 # The fire key presses nothing here, however late: a player who is still shooting must not skip the result. The built-in
-# action of the buttons compares the character, the tank the place of the key.
+# action of the buttons compares the character, the tank the place of the key. The other fire keys never press a button,
+# and `ShiftKeys` needs every event of the Shift.
 func _input(event: InputEvent) -> void:
 	var key_event: InputEventKey = event as InputEventKey
 	if key_event == null or not is_visible_in_tree():
 		return
-	if key_event.physical_keycode == KeyboardSource.FIRE_KEY or key_event.keycode == KeyboardSource.FIRE_KEY:
+	if key_event.physical_keycode == KEY_SPACE or key_event.keycode == KEY_SPACE:
 		get_viewport().set_input_as_handled()
 
 

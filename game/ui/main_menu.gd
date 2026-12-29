@@ -2,12 +2,16 @@ class_name MainMenu
 extends MenuWindow
 ## The first window of the game.
 
-signal play_chosen(with_computer: bool)
+signal play_chosen(mode: Mode)
 signal friend_chosen
 signal settings_chosen
 signal quit_chosen
 
+## Who plays in the games that this computer runs alone.
+enum Mode { ONE_PLAYER, TWO_PLAYERS, WITH_COMPUTER }
+
 @onready var _one_player: Button = $Center/Lines/Plate/Items/OnePlayer
+@onready var _two_players: Button = $Center/Lines/Plate/Items/TwoPlayers
 @onready var _with_computer: Button = $Center/Lines/Plate/Items/WithComputer
 @onready var _with_friend: Button = $Center/Lines/Plate/Items/WithFriend
 @onready var _settings: Button = $Center/Lines/Plate/Items/Row/Settings
@@ -17,8 +21,9 @@ signal quit_chosen
 
 func _ready() -> void:
 	super()
-	_one_player.pressed.connect(play_chosen.emit.bind(false))
-	_with_computer.pressed.connect(play_chosen.emit.bind(true))
+	_one_player.pressed.connect(play_chosen.emit.bind(Mode.ONE_PLAYER))
+	_two_players.pressed.connect(play_chosen.emit.bind(Mode.TWO_PLAYERS))
+	_with_computer.pressed.connect(play_chosen.emit.bind(Mode.WITH_COMPUTER))
 	_with_friend.pressed.connect(friend_chosen.emit)
 	_settings.pressed.connect(settings_chosen.emit)
 	_quit.pressed.connect(quit_chosen.emit)

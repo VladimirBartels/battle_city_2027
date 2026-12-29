@@ -12,10 +12,10 @@ func test_who_stands_where() -> void:
 	for case: Array in [
 		[[1500], [2], &"solo", "Campaign complete!", {"First": [0, "You", "1500"]}],
 		[[0], [-1], &"solo", "Campaign complete!", {"First": [0, "You", "0"]}],
-		[[900, 800], [3, 1], &"ranked", "You win!", {"First": [0, "You", "900"], "Second": [1, "Computer", "800"]}],
-		[[800, 900], [1, 3], &"ranked", "Computer wins!", {"First": [1, "Computer", "900"], "Second": [0, "You", "800"]}],
-		[[800, 900], [2, -1], &"ranked", "Computer wins!", {"First": [1, "Computer", "900"], "Second": [0, "You", "800"]}],
-		[[700, 700], [0, 2], &"draw", "Draw!", {"FirstLeft": [0, "You", "700"], "FirstRight": [1, "Computer", "700"]}],
+		[[900, 800], [3, 1], &"ranked", "You win!", {"First": [0, "Player 1", "900"], "Second": [1, "Computer", "800"]}],
+		[[800, 900], [1, 3], &"ranked", "Computer wins!", {"First": [1, "Computer", "900"], "Second": [0, "Player 1", "800"]}],
+		[[800, 900], [2, -1], &"ranked", "Computer wins!", {"First": [1, "Computer", "900"], "Second": [0, "Player 1", "800"]}],
+		[[700, 700], [0, 2], &"draw", "Draw!", {"FirstLeft": [0, "Player 1", "700"], "FirstRight": [1, "Computer", "700"]}],
 	]:
 		await _open_last((case[0] as Array).size() > 1)
 		_win_last(case[0], case[1])

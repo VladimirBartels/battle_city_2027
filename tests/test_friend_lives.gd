@@ -18,13 +18,14 @@ func test_taking_a_life_over_the_net() -> void:
 			await _wait(40)
 			_check_lives(peaceful, _both(out, 0, 3), "held since before")
 			if peaceful:
-				check_eq([_hint(out), _hint(1 - out)], ["Fire: take a life", ""], "the hint only for who is out")
+				check_eq([_hint(out), _hint(1 - out)], ["Fire to take a life", ""], "the hint only for who is out, on the own side")
 			_press(out, KEY_SPACE, false)
 			await _wait(20)
 			_tap(1 - out, KEY_SPACE)
 			await _wait(40)
 			_check_lives(peaceful, _both(out, 0, 3), "the other one's key takes nothing")
-			_tap(out, KEY_SPACE)
+			# Whoever is alone at a computer has the keys of both players.
+			_tap(out, [KEY_SPACE, KEY_SLASH][out])
 			await _wait(40)
 			_check_lives(peaceful, _both(out, 1, 2), "taken on both")
 			await _wait(200)
@@ -32,6 +33,35 @@ func test_taking_a_life_over_the_net() -> void:
 				check(main.simulation.players[out].tank != null or not peaceful, "a tank again")
 			await _same_battle("peaceful %s, out %d" % [peaceful, out])
 			await _close()
+
+
+## Nothing of "2 players" stays: everybody has one tank and is "You".
+func test_after_a_game_of_two_at_one_computer() -> void:
+	for out: int in 2:
+		await _open([PLAIN])
+		for index: int in 2:
+			_button(index, "TwoPlayers").pressed.emit()
+		await _skip_opening()
+		for main: Main in mains:
+			check_eq(main.simulation.players.size(), 2, "a game of two")
+			main.call("_leave_game")
+		await _meet()
+		for index: int in 2:
+			var tags: Array = mains[index].get_node("Hud/Scores").get_children()
+			check_eq(tags.map(func(tag: Node) -> String: return (tag.get_node("Items/Name") as Label).text), NAMES, "names beside the scores")
+			check_eq((mains[index].get_node("Hud") as Hud).own_indices, [index] as Array[int], "one player here")
+		await _skip_opening()
+		await _at_once(func(main: Main) -> void: _destroy_last(main, out))
+		await _wait(5)
+		check_eq([_hint(out), _hint(1 - out)], ["Take a life in 5", ""], "one sign on the own side")
+		await _at_once(func(main: Main) -> void:
+			main.simulation.players[0].score = 900
+			(main.simulation.get("_waiting") as Array).clear())
+		await _until(func() -> bool: return _states() == [Main.State.OUTCOME, Main.State.OUTCOME])
+		var signs: Array = mains.map(func(main: Main) -> Array:
+			return ["Caption", "FirstName", "SecondName"].map(func(name: String) -> String: return (main.get_node("Ceremony/Scene/%" + name) as Label).text))
+		check_eq(signs, [["You win!", "You", NAMES[1]], [NAMES[0] + " wins!", NAMES[0], "You"]], "ceremony")
+		await _close()
 
 
 func test_lost_base_over_the_net() -> void:
@@ -163,8 +193,10 @@ func _both(out: int, own: int, other: int) -> Array:
 	return [one, one]
 
 
+# On the screen of this player: the sign on the own side. There is never one on the other.
 func _hint(index: int) -> String:
-	var hint: Label = mains[index].get_node("Hud/Hint")
+	check(not (mains[index].get_node("Hud/Hint%d" % (2 - index)) as Label).is_visible_in_tree(), "nothing on the side of the other one")
+	var hint: Label = mains[index].get_node("Hud/Hint%d" % (index + 1))
 	return hint.text if hint.is_visible_in_tree() else ""
 
 

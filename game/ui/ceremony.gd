@@ -9,6 +9,8 @@ signal skipped
 signal play_again_chosen
 signal main_menu_chosen
 
+## The player who sits here, alone or in a game with a friend.
+const YOU: String = "You"
 const PLACES: Array[String] = ["First", "Second", "FirstLeft", "FirstRight"]
 ## A player who is still shooting must not skip it, in seconds of the timeline.
 const SKIP_AFTER: float = 1.0
@@ -46,7 +48,7 @@ func _ready() -> void:
 
 
 ## `players`: as they are at the end. `names`: in their order, what each of them is called on this computer.
-## `own_index`: of the player who sits here. `visual_theme` has the tanks.
+## `own_index`: of the player who sits here, -1 if nobody is "You". `visual_theme` has the tanks.
 func open(visual_theme: VisualTheme, players: Array[Player], names: Array[String], own_index: int) -> void:
 	var animation: StringName = &"solo"
 	var places: Array[String] = ["First"]
