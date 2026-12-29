@@ -32,6 +32,8 @@ var events: Array[GameEvent] = []
 
 var _stage: Stage
 var _balance: Balance
+## Scores of the players at the start of the battle, in their order.
+var _start_scores: Array[int] = []
 ## Chooses bonuses and nothing else.
 var _generator: RandomNumberGenerator
 var _next_tank_id: int = 0
@@ -79,6 +81,7 @@ func _init(
 			player.lives = carried[index].lives
 			player.score = carried[index].score
 			stars = carried[index].stars
+		_start_scores.append(player.score)
 		if player.lives > 0:
 			_spawn_player_tank(player, stars)
 
@@ -91,6 +94,20 @@ func progress() -> Array[PlayerProgress]:
 		var lives: int = player.lives if player.lives > 0 else _balance.comeback_lives
 		result.append(PlayerProgress.new(lives, player.score, stars))
 	return result
+
+
+## What the players begin the same stage with after a lost base, in their order: a tank as on stage 1, whatever they had.
+## The points of this battle are gone.
+func progress_again() -> Array[PlayerProgress]:
+	var result: Array[PlayerProgress] = []
+	for score: int in _start_scores:
+		result.append(PlayerProgress.new(_balance.start_lives, score, 0))
+	return result
+
+
+## Whether no player has a life left. The base does not outlast that.
+func are_all_out() -> bool:
+	return players.all(func(player: Player) -> bool: return player.lives == 0)
 
 
 ## Puts an enemy on the field outside of the arrival order. The place must be free.
@@ -149,7 +166,8 @@ func free_wall() -> Array[Vector2i]:
 
 
 ## The whole state as numbers, to compare two copies of a battle. Two battles on the same stage with the same balance and
-## the same numbers go on in the same way. What never changes in a battle and the events are not in it.
+## the same numbers go on in the same way, also into the battle after a lost base. What else never changes in a battle and
+## the events are not in it.
 func state_numbers() -> PackedInt64Array:
 	var numbers: PackedInt64Array = [
 		state, freeze_left, players_freeze_left, steel_wall_left, open_wall_left, hash(field.cells), int(field.base_alive),
@@ -157,7 +175,7 @@ func state_numbers() -> PackedInt64Array:
 		_victory_left, base_lives,
 	]
 	# Every list with its length, so that a number cannot move from one list to the next unseen.
-	for list: Array[int] in [_waiting, _destroyed, _flashing]:
+	for list: Array[int] in [_waiting, _destroyed, _flashing, _start_scores]:
 		numbers.append(list.size())
 		numbers.append_array(PackedInt64Array(list))
 	numbers.append(players.size())
@@ -294,10 +312,14 @@ func _move_bullets() -> void:
 	for tank: Tank in hit_allies:
 		_stop(tank)
 	if was_base_alive and not field.base_alive:
-		_emit(GameEvent.Type.BASE_DESTROYED, field.base_position + Vector2i.ONE * Field.HALF_TILE)
+		_report_base()
 	# After all hits: the place depends on the field, but must not depend on the order of bullets.
 	if brings_bonus:
 		_spawn_bonus()
+
+
+func _report_base() -> void:
+	_emit(GameEvent.Type.BASE_DESTROYED, field.base_position + Vector2i.ONE * Field.HALF_TILE)
 
 
 # Returns whether the hit brings a bonus.
@@ -525,15 +547,14 @@ func _bring_enemy(old_bonus: Bonus) -> void:
 
 # Defeat comes first: it wins over a victory in the same tick, and in the time after the last enemy.
 func _check_outcome() -> void:
+	# Nobody is left to defend the base.
+	if field.base_alive and are_all_out():
+		field.base_alive = false
+		_report_base()
 	if not field.base_alive:
 		base_lives -= 1
-	var are_all_out: bool = players.all(func(player: Player) -> bool: return player.lives == 0)
-	if not field.base_alive and base_lives > 0 and not are_all_out:
-		state = State.BASE_LOST
-		_emit(GameEvent.Type.STAGE_LOST)
-	elif not field.base_alive or are_all_out:
-		state = State.GAME_OVER
-		_emit(GameEvent.Type.GAME_OVER)
+		state = State.BASE_LOST if base_lives > 0 else State.GAME_OVER
+		_emit(GameEvent.Type.STAGE_LOST if base_lives > 0 else GameEvent.Type.GAME_OVER)
 	elif enemies_left() > 0:
 		_victory_left = _balance.victory_delay
 	elif _victory_left > 0:

@@ -127,8 +127,8 @@ func test_defeat_starts_from_the_beginning() -> void:
 		await _win_with(4, 25000, 3)
 		await _choose("NextStage")
 		_skip_opening()
+		main.simulation.base_lives = 1
 		if by_base:
-			main.simulation.base_lives = 1
 			main.simulation.field.base_alive = false
 		else:
 			main.simulation.players[0].lives = 0
@@ -152,7 +152,8 @@ func test_base_with_lives_left() -> void:
 	await _choose("NextStage")
 	_skip_opening()
 	for left: int in [2, 1]:
-		check_eq([_carried(), main.simulation.base_lives, _flags()], [[4, 19000, 2], left + 1, left + 1], "at the start")
+		var expected: Array = [4, 19000, 2] if left == 2 else [3, 19000, 0]
+		check_eq([_carried(), main.simulation.base_lives, _flags()], [expected, left + 1, left + 1], "at the start")
 		var player: Player = main.simulation.players[0]
 		player.score = 25000
 		player.lives = left
@@ -171,6 +172,82 @@ func test_base_with_lives_left() -> void:
 	check_eq([_texts()[0], _flags()], ["Defeat", 0], "the last life")
 	await _choose("PlayAgain")
 	check_eq([main.simulation.base_lives, _flags()], [3, 3], "a new game")
+	await _close()
+
+
+## Alone and with the computer, until the base has no life left.
+func test_all_out_with_base_lives_left() -> void:
+	for with_computer: bool in [false, true]:
+		await _open_campaign([PLAIN, ICE], 20, with_computer)
+		await _win_with(1, 19000, 2)
+		await _choose("NextStage")
+		_skip_opening()
+		for left: int in [2, 1, 0]:
+			for player: Player in main.simulation.players:
+				player.score += 500
+				player.lives = 1
+				main.simulation.call("_destroy", player.tank)
+			await _wait_for_input()
+			check_eq([main.state, _windows(), _flags()], [Main.State.OUTCOME, ["Outcome"], left], "a flag less")
+			if left == 0:
+				break
+			check_eq(
+				_texts(),
+				["Base destroyed", "Stage 2", "No tanks left to defend it", "Lives of the base left: %d" % left, "Play stage again", "Main menu"], "window"
+			)
+			await _choose("StageAgain")
+			_check_opening(2)
+			check_eq(_carried(), [3, 19000, 0], "as on stage 1, but for the score")
+			for player: Player in main.simulation.players:
+				check(player.lives == 3 and player.tank != null, "everybody is back")
+			_skip_opening()
+		check_eq([_texts()[0], _texts()[2], _texts()[4]], ["Defeat", "No lives left", "Play again"], "the last life of the base")
+		await _choose("PlayAgain")
+		_check_opening(1)
+		check_eq([_carried(), main.simulation.base_lives], [[3, 0, 0], 3], "a new game")
+		await _close()
+
+
+## In every kind of this window `Space` does nothing to any button, while `Enter`, the mouse and a touch press it.
+func test_fire_key_in_the_outcome_window() -> void:
+	await _open_campaign([PLAIN, ICE])
+	for kind: String in ["NextStage", "StageAgain", "PlayAgain"]:
+		if kind == "NextStage":
+			_win()
+		else:
+			main.simulation.base_lives = 2 if kind == "StageAgain" else 1
+			main.simulation.field.base_alive = false
+		await _wait_for_input()
+		await _enable_buttons()
+		var next: Button = main.get_node("Outcome/Center/Plate/Items/" + kind)
+		var main_menu: Button = main.get_node("Outcome/Center/Plate/Items/MainMenu")
+		check_eq(_selected(), kind, "first item")
+		_press(KEY_SPACE)
+		await _wait_for_input()
+		check(not next.button_pressed, "does not even look pressed: " + kind)
+		_press(KEY_SPACE, false)
+		await _wait_for_input()
+		await _tap(KEY_DOWN)
+		await _tap(KEY_SPACE)
+		check_eq([main.state, _windows(), main_menu.text], [Main.State.OUTCOME, ["Outcome"], "Main menu"], "nothing happens: " + kind)
+		if kind != "PlayAgain":
+			await _tap(KEY_ENTER)
+			await _wait_for_lock()
+			await _tap(KEY_SPACE)
+			check_eq([main.state, main_menu.text], [Main.State.OUTCOME, QUESTION], "nor does it confirm: " + kind)
+		await _tap(KEY_UP)
+		if kind == "NextStage":
+			await _tap(KEY_ENTER)
+		elif kind == "StageAgain":
+			await _click(next)
+		else:
+			await _touch(next, true)
+			await _touch(next, false)
+		check_eq([main.state, _windows()], [Main.State.OPENING, ["Opening"]], "pressed in another way: " + kind)
+		_skip_opening()
+	await _tap(KEY_P)
+	await _tap(KEY_SPACE)
+	check_eq(main.state, Main.State.BATTLE, "it still works in the pause window")
 	await _close()
 
 

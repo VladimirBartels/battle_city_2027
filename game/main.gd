@@ -51,8 +51,6 @@ var battle_seed: int
 var _stages: Array[Stage] = []
 ## Of the battle in progress, in `_stages`.
 var _stage_index: int = 0
-## What the players had at its start, for playing it again.
-var _carried: Array[PlayerProgress] = []
 ## Ticks until the battle begins.
 var _opening_left: int = 0
 var _has_focus: bool = true
@@ -357,7 +355,7 @@ func _apply(choice: FriendGame.Choice) -> void:
 		FriendGame.Choice.NEXT_STAGE:
 			_start_next_stage()
 		FriendGame.Choice.STAGE_AGAIN:
-			_open_stage(_stage_index, _carried, simulation.base_lives)
+			_open_stage(_stage_index, simulation.progress_again(), simulation.base_lives)
 		FriendGame.Choice.NEW_GAME:
 			_start_game()
 
@@ -402,7 +400,6 @@ func _start_next_stage() -> void:
 # The new battle is complete, but its ticks begin only after the opening. `base_lives` as in `Simulation`.
 func _open_stage(index: int, carried: Array[PlayerProgress], base_lives: int = 0) -> void:
 	_stage_index = index
-	_carried = carried
 	_opening_left = roundi(OPENING_SECONDS * Engine.physics_ticks_per_second)
 	_enter(State.OPENING)
 	var generator: RandomNumberGenerator = RandomNumberGenerator.new()

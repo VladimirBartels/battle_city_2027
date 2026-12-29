@@ -117,7 +117,7 @@ func test_last_life() -> void:
 	check_eq(simulation.players[0].lives, 0, "no lives")
 	check_eq(simulation.state, Simulation.State.GAME_OVER, "defeat at once")
 	check_eq(events_of(GameEvent.Type.GAME_OVER).size(), 1, "event")
-	check(simulation.field.base_alive, "the base stands")
+	check(not simulation.field.base_alive, "nobody defends the base")
 	wait(balance.respawn_delay * 2)
 	check(simulation.tanks.is_empty(), "nobody returns")
 
@@ -179,6 +179,46 @@ func test_battle_goes_on_after_the_last_enemy() -> void:
 		check_eq(simulation.state, Simulation.State.WON if what == "nothing" else Simulation.State.GAME_OVER, what)
 
 
+## The last player who goes takes the base along, and it costs one life however many reasons there are.
+func test_nobody_is_left_to_defend_the_base() -> void:
+	balance.victory_delay = 30
+	for lives: int in [3, 2, 1]:
+		for base_is_hit: bool in [false, true]:
+			for when: String in ["with an enemy", "with the last enemy", "after the last enemy"]:
+				balance.base_lives = lives
+				var enemy: Tank = _open_last_enemy()
+				if when != "with an enemy":
+					aim_at(enemy)
+				if when == "after the last enemy":
+					wait(10)
+				simulation.players[0].lives = 1
+				aim_at(simulation.players[0].tank)
+				if base_is_hit:
+					_aim_at_base()
+				wait(1)
+				var title: String = "%s, base hit %s, %d lives of the base" % [when, base_is_hit, lives]
+				var is_over: bool = lives == 1
+				check_eq(simulation.state, Simulation.State.GAME_OVER if is_over else Simulation.State.BASE_LOST, title)
+				check_eq([simulation.are_all_out(), simulation.field.base_alive, simulation.base_lives], [true, false, lives - 1], "one life: " + title)
+				check_eq(_count_ends(), [1, 0 if is_over else 1, 1 if is_over else 0, 0], "events: " + title)
+				check_eq(events_of(GameEvent.Type.BASE_DESTROYED)[0].position, Vector2i(13, 25) * HALF, "place: " + title)
+				wait(balance.victory_delay * 2)
+				check_eq([simulation.base_lives, _count_ends()], [lives - 1, [0, 0, 0, 0]], "nothing more: " + title)
+
+
+func test_one_of_two_who_is_out_costs_nothing() -> void:
+	balance.base_lives = 3
+	for index: int in 2:
+		start(Vector2i(4, 10) * HALF, Direction.UP, 0, 2)
+		simulation.players[index].lives = 1
+		aim_at(simulation.players[index].tank)
+		wait(1)
+		check_eq([simulation.players[index].lives, simulation.are_all_out()], [0, false], "player %d is out" % (index + 1))
+		check_eq(_count_ends(), [0, 0, 0, 0], "no event")
+		wait(balance.respawn_delay * 2)
+		check_eq([simulation.state, simulation.field.base_alive, simulation.base_lives], [Simulation.State.PLAYING, true, 3], "the other one defends the base")
+
+
 func test_base_with_lives_left() -> void:
 	balance.base_lives = 2
 	for lives: int in [2, 1]:
@@ -188,9 +228,8 @@ func test_base_with_lives_left() -> void:
 		aim_at(simulation.players[0].tank)
 		wait(1)
 		check_eq(simulation.base_lives, 1, "a life less")
-		var is_over: bool = lives == 1
-		check_eq(simulation.state, Simulation.State.GAME_OVER if is_over else Simulation.State.BASE_LOST, "player with %d" % lives)
-		check_eq(events_of(GameEvent.Type.STAGE_LOST).size(), 0 if is_over else 1, "event")
+		check_eq(simulation.state, Simulation.State.BASE_LOST, "player with %d" % lives)
+		check_eq(events_of(GameEvent.Type.STAGE_LOST).size(), 1, "event")
 
 
 func test_nothing_changes_after_outcome() -> void:
@@ -265,6 +304,12 @@ func _open_last_enemy() -> Tank:
 
 func _aim_at_base() -> void:
 	add_bullet(Tank.Team.ENEMY, Vector2i(12 * HALF, 25 * HALF), Direction.RIGHT)
+
+
+## Events of the last tick about the end.
+func _count_ends() -> Array:
+	return [GameEvent.Type.BASE_DESTROYED, GameEvent.Type.STAGE_LOST, GameEvent.Type.GAME_OVER, GameEvent.Type.STAGE_WON].map(
+		func(type: GameEvent.Type) -> int: return events_of(type).size())
 
 
 func _enemies() -> Array[Tank]:

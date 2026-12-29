@@ -66,9 +66,10 @@ func test_outcome_says_why() -> void:
 	simulation.players[0].score = 1300
 	_check_outcome(outcome, "Victory", "All enemies destroyed")
 	simulation.state = Simulation.State.GAME_OVER
-	_check_outcome(outcome, "Defeat", "No lives left")
 	simulation.field.base_alive = false
 	_check_outcome(outcome, "Defeat", "Base destroyed")
+	simulation.players[0].lives = 0
+	_check_outcome(outcome, "Defeat", "No lives left")
 	start(Vector2i(0, 24) * HALF, Direction.UP, 0, 2)
 	simulation.state = Simulation.State.WON
 	simulation.players[1].score = 700
@@ -78,6 +79,43 @@ func test_outcome_says_why() -> void:
 		outcome.open(simulation, 10)
 		check_eq(_text(outcome, "Center/Plate/Items/Score"), "You: 1300\nComputer: 700", "scores of two players")
 	outcome.free()
+
+
+## One line after another at the logical sizes of the default window and of 640 x 480, with and without the reason.
+func test_window_of_a_lost_base() -> void:
+	for screen: Vector2 in [Vector2(1280, 800), Vector2(1280, 960)]:
+		var outcome: Outcome = _open("res://game/ui/outcome.tscn")
+		outcome.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		outcome.size = screen
+		# Twice each: nothing may stay from the time before.
+		for lives: Array in [[0, 1], [0, 0], [2, 0], [0, 0]]:
+			start(Vector2i(0, 24) * HALF, Direction.UP, 0, 2)
+			simulation.state = Simulation.State.BASE_LOST
+			simulation.base_lives = 2
+			simulation.field.base_alive = false
+			for index: int in 2:
+				simulation.players[index].lives = lives[index]
+			outcome.open(simulation, 10)
+			for frame: int in 2:
+				await tree.process_frame
+			var title: String = "lives %s at %s" % [lives, screen]
+			check_eq(_text(outcome, "Center/Plate/Items/Title"), "Base destroyed", "title: " + title)
+			var reason: Label = outcome.get_node("Center/Plate/Items/Reason")
+			check_eq(reason.visible, lives == [0, 0], "reason: " + title)
+			if reason.visible:
+				check_eq(reason.text, "No tanks left to defend it", "reason: " + title)
+			check(outcome.get_global_rect().encloses((outcome.get_node("Center/Plate") as Control).get_global_rect()), "inside: " + title)
+			var bottom: float = 0.0
+			for item: Control in outcome.get_node("Center/Plate/Items").get_children():
+				if item.visible:
+					var area: Rect2 = item.get_global_rect()
+					check(area.position.y >= bottom, "%s is under the line before: %s" % [item.name, title])
+					bottom = area.end.y
+			var score: Label = outcome.get_node("Center/Plate/Items/Score")
+			var flags: Rect2 = (score.get_node("Flags") as Control).get_global_rect()
+			var text_top: float = score.global_position.y + score.get_character_bounds(0).position.y
+			check(score.get_global_rect().encloses(flags) and flags.end.y <= text_top, "the flags are over their text: " + title)
+		outcome.free()
 
 
 ## Letters several times as wide as ours. Nothing may get wider than the window with our widest letters.

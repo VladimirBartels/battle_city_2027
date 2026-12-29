@@ -24,7 +24,7 @@ Sliding (O): if the center of the tank is on ice and the player releases the dir
 
 ## Goal
 - Destroy 20 enemy tanks and protect the base (C).
-- The base is destroyed by any bullet, including the player's own (K). In the classic game that is a defeat; here the base has 3 lives, see "Campaign". Defeat: the base has no life left, or no player has one.
+- The base is destroyed by any bullet, including the player's own (K). In the classic game that is a defeat; here the base has 3 lives, see "Campaign". When no player has a life left, nobody defends the base and it is destroyed as well. Defeat: the base has no life left.
 - The base is surrounded by a brick wall half a tile thick (K).
 - If the last enemy is destroyed in the same tick as the base or the player's last tank, the stage is not won (O).
 
@@ -132,8 +132,9 @@ All O unless marked.
 - After a victory the next stage follows. Every player keeps score, lives and the stars of the tank (K). Whoever waits for a new tank at that moment starts the next stage with a new tank without stars, the life is already lost. The points for extra lives are counted over the whole game, not per stage: a life already given is not given again.
 - A new stage begins like any battle: new terrain, no bonus on the field, no effects running, tanks at their spawn points with the short protection.
 - After the last enemy is destroyed, the battle goes on for 4 more seconds, with or without a bonus on the field (decided by the user). Everything still works during this time: bonuses, bullets in flight, also a bullet that hits the base. Then the stage is won.
-- The base has 3 lives for the whole game (decided by the user). Nothing gives them back. When the base is destroyed and has lives left, a window says "Base destroyed", a short melody of its own plays (O), and the same stage starts again with its opening. Every player gets back score, lives and stars from the start of this stage. Points and lives earned meanwhile are gone.
-- The game is over when the base is destroyed without a life left, or when no player has a life left. If both happen in one tick, it is over.
+- The base has 3 lives for the whole game (decided by the user). Nothing gives them back. When the base is destroyed and has lives left, a window says "Base destroyed", a short melody of its own plays (O), and the same stage starts again with its opening. Every player starts it with a tank as on stage 1: the lives of the level of difficulty and no stars, whatever they had before (decided by the user). The score goes back to what it was at the start of this stage (O).
+- When the last player loses the last life, the base is destroyed in the same moment, because nobody is left to defend it (decided by the user). It costs one life of the base like any other loss, also when a bullet hits the base in the same tick. The window then adds "No tanks left to defend it".
+- The game is over when the base is destroyed without a life left, and only then.
 - The lives of the base are shown as small blue flags on a board to the left of the field, in its lower half, under the boards of the players.
 - The number of the stage is shown during the battle, small, in the strip above the field at the left edge.
 - After a defeat, the game is over. The next one starts at stage 1 with the lives of its level of difficulty, no points and no stars.
@@ -192,12 +193,12 @@ All O.
 - `Esc`, `P` or the pause button on the screen pause the battle, `Esc` or `P` again continue it. The pause window shows the number of the stage and has "Continue", "New game" and "Main menu".
 - When the window loses focus, the battle is paused by itself. It never continues by itself: the player decides when.
 - During a pause the battle stands completely still and its sounds wait. It goes on exactly where it stopped. Keys held when the pause began do not count afterwards until they are pressed again.
-- The outcome window shows the number of the stage and the score, after a lost base with lives left the lives of the base instead of the score. After a victory it offers "Next stage", after a lost base with lives left "Play stage again", after a defeat "Play again", which starts at stage 1, and always "Main menu". Its buttons work after 1 second, and a key held since the battle does not press them: a player who is still shooting must not skip the result. There is no pause after the outcome. After the last stage there is the ceremony instead, see "Campaign".
+- The outcome window shows the number of the stage and the score, after a lost base with lives left the lives of the base instead of the score. After a victory it offers "Next stage", after a lost base with lives left "Play stage again", after a defeat "Play again", which starts at stage 1, and always "Main menu". Its buttons work after 1 second, and a key held since the battle does not press them: a player who is still shooting must not skip the result. For the same reason `Space`, the fire key, presses nothing in this window at any time (O); `Enter`, the mouse and a touch do. There is no pause after the outcome. After the last stage there is the ceremony instead, see "Campaign".
 - `R` starts a new game after a defeat and after the last stage. It does nothing elsewhere: a slip during a battle must not cost the whole game.
 - `M` switches all sound off and on everywhere. This is not remembered after the game is closed.
 - Volumes go from 0 to 10, where 10 is the loudness of the files and 0 is silence. They work at once and are remembered between launches. "Sounds" covers the battle and the interface, "Music" the melodies.
 - "New game" and "Main menu" lose the game in progress. In the pause window, after a victory followed by another stage and after a lost base with lives left they ask once: the first press changes the text to "Lose this game?", the second one confirms. For half a second after the question a press does nothing, so that a double click does not confirm. Selecting something else takes the question back.
-- Every menu can be used with the mouse, with a touch, and with the keyboard alone: arrows or `W A S D`, `Enter` or `Space`. The selected item is always clearly visible.
+- Every menu can be used with the mouse, with a touch, and with the keyboard alone: arrows or `W A S D`, `Enter` or `Space`, in the outcome window only `Enter`. The selected item is always clearly visible.
 - "Quit" is not shown on iOS.
 - The main menu shows the version of the game, small, in the lower right corner, for example "v0.2.0". It grows with every build that is given to others.
 - For half a second after the main menu opens, a click or touch does nothing, so that an extra click on "Main menu" does not hit what lies under it.

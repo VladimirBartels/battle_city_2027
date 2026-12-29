@@ -219,6 +219,37 @@ func test_battle_ends_right_after_a_pause() -> void:
 				_check_same("in the next battle, " + title)
 
 
+## Three times in a row, and then a new game. Both copies agree on the tanks and go on together.
+func test_all_out_in_both_copies() -> void:
+	_open_peaceful()
+	line.delay_msec = 40
+	for left: int in [2, 1, 0]:
+		_run(50)
+		var end: int = maxi(copies[0].hashes.size(), copies[1].hashes.size()) + 3
+		var is_done: Array[bool] = [false, false]
+		while is_done.has(false):
+			for index: int in 2:
+				if not is_done[index] and copies[index].hashes.size() == end:
+					for player: Player in copies[index].simulation.players:
+						player.score = 25000
+						player.lives = 1
+						copies[index].simulation.call("_destroy", player.tank)
+					is_done[index] = true
+			_run(1)
+		_run(30)
+		check(_are(BattleCopy.State.OUTCOME), "the end with %d left" % left)
+		for copy: BattleCopy in copies:
+			check_eq(copy.after_outcome(), FriendGame.Choice.STAGE_AGAIN if left > 0 else NEW_GAME, "what follows with %d left" % left)
+		copies[left % 2].game.choose(copies[0].after_outcome())
+		_run(60)
+		check(_are(BattleCopy.State.BATTLE), "the next battle with %d left" % left)
+		for copy: BattleCopy in copies:
+			check_eq(copy.simulation.base_lives, left if left > 0 else 3, "lives of the base")
+			for player: Player in copy.simulation.players:
+				check_eq([player.lives, player.score, player.tank.stars], [3, 0, 0], "a fresh tank")
+		_check_same("with %d left" % left)
+
+
 func test_pause_in_two_neighboring_ticks() -> void:
 	for distance: int in 12:
 		_open_peaceful()

@@ -69,10 +69,9 @@ func _play(stage: Stage, balance: Balance, battle_seed: int, has_partner: bool) 
 	var outcome: String = "limit"
 	if simulation.state == Simulation.State.WON:
 		outcome = "won"
-	elif not simulation.field.base_alive:
-		outcome = "base"
 	elif simulation.state != Simulation.State.PLAYING:
-		outcome = "lives"
+		# Without players the base falls as well.
+		outcome = "lives" if simulation.are_all_out() else "base"
 	return "%s %d %d" % [outcome, lost, ticks]
 
 
