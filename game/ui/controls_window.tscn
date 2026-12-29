@@ -1,0 +1,146 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/ui/controls_window.gd" id="script"]
+[ext_resource type="Theme" path="res://game/assets/ui/diorama_ui.tres" id="theme"]
+
+[node name="ControlsWindow" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Backdrop" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"Backdrop"
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Plate" type="PanelContainer" parent="Center"]
+layout_mode = 2
+
+[node name="Items" type="VBoxContainer" parent="Center/Plate"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Title" type="Label" parent="Center/Plate/Items"]
+layout_mode = 2
+theme_type_variation = &"HeadingLabel"
+text = "Controls"
+horizontal_alignment = 1
+
+[node name="GapAbove" type="Control" parent="Center/Plate/Items"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 12)
+mouse_filter = 2
+
+[node name="Keys" type="GridContainer" parent="Center/Plate/Items"]
+layout_mode = 2
+theme_override_constants/h_separation = 40
+theme_override_constants/v_separation = 14
+columns = 3
+
+[node name="Player" type="Label" parent="Center/Plate/Items/Keys"]
+layout_mode = 2
+custom_minimum_size = Vector2(370, 0)
+text = " "
+
+[node name="Drive" type="Label" parent="Center/Plate/Items/Keys"]
+layout_mode = 2
+custom_minimum_size = Vector2(150, 0)
+theme_type_variation = &"ScoreLabel"
+theme_override_font_sizes/font_size = 30
+text = "Drive"
+
+[node name="Fire" type="Label" parent="Center/Plate/Items/Keys"]
+layout_mode = 2
+custom_minimum_size = Vector2(160, 0)
+theme_type_variation = &"ScoreLabel"
+theme_override_font_sizes/font_size = 30
+text = "Fire"
+
+[node name="Player1" type="Label" parent="Center/Plate/Items/Keys"]
+layout_mode = 2
+text = "Player 1"
+
+[node name="Player1Drive" type="Label" parent="Center/Plate/Items/Keys"]
+layout_mode = 2
+text = ""
+
+[node name="Player1Fire" type="Label" parent="Center/Plate/Items/Keys"]
+layout_mode = 2
+text = ""
+
+[node name="Player2" type="Label" parent="Center/Plate/Items/Keys"]
+layout_mode = 2
+text = "Player 2"
+
+[node name="Player2Drive" type="Label" parent="Center/Plate/Items/Keys"]
+layout_mode = 2
+text = ""
+
+[node name="Player2Fire" type="Label" parent="Center/Plate/Items/Keys"]
+layout_mode = 2
+text = ""
+
+[node name="GapBetween" type="Control" parent="Center/Plate/Items"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 32)
+mouse_filter = 2
+
+[node name="Others" type="GridContainer" parent="Center/Plate/Items"]
+layout_mode = 2
+theme_override_constants/h_separation = 40
+theme_override_constants/v_separation = 14
+columns = 2
+
+[node name="Pause" type="Label" parent="Center/Plate/Items/Others"]
+layout_mode = 2
+custom_minimum_size = Vector2(370, 0)
+text = "Pause"
+
+[node name="PauseKey" type="Label" parent="Center/Plate/Items/Others"]
+layout_mode = 2
+text = "Esc or P"
+
+[node name="Sound" type="Label" parent="Center/Plate/Items/Others"]
+layout_mode = 2
+custom_minimum_size = Vector2(370, 0)
+text = "Sound on or off"
+
+[node name="SoundKey" type="Label" parent="Center/Plate/Items/Others"]
+layout_mode = 2
+text = "M"
+
+[node name="NewGame" type="Label" parent="Center/Plate/Items/Others"]
+layout_mode = 2
+custom_minimum_size = Vector2(370, 0)
+text = "New game after a defeat"
+
+[node name="NewGameKey" type="Label" parent="Center/Plate/Items/Others"]
+layout_mode = 2
+text = "R"
+
+[node name="GapBelow" type="Control" parent="Center/Plate/Items"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 20)
+mouse_filter = 2
+
+[node name="Back" type="Button" parent="Center/Plate/Items"]
+layout_mode = 2
+text = "Back"

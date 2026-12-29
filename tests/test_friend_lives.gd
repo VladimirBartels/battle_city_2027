@@ -18,13 +18,14 @@ func test_taking_a_life_over_the_net() -> void:
 			await _wait(40)
 			_check_lives(peaceful, _both(out, 0, 3), "held since before")
 			if peaceful:
-				check_eq([_hint(out), _hint(1 - out)], ["Fire: take a life", ""], "the hint only for who is out")
+				check_eq([_hint(out), _hint(1 - out)], ["Fire to take a life", ""], "the hint only for who is out, on the own side")
 			_press(out, KEY_SPACE, false)
 			await _wait(20)
 			_tap(1 - out, KEY_SPACE)
 			await _wait(40)
 			_check_lives(peaceful, _both(out, 0, 3), "the other one's key takes nothing")
-			_tap(out, KEY_SPACE)
+			# Whoever is alone at a computer has the keys of both players.
+			_tap(out, [KEY_SPACE, KEY_SLASH][out])
 			await _wait(40)
 			_check_lives(peaceful, _both(out, 1, 2), "taken on both")
 			await _wait(200)
@@ -163,8 +164,10 @@ func _both(out: int, own: int, other: int) -> Array:
 	return [one, one]
 
 
+# On the screen of this player: the sign on the own side. There is never one on the other.
 func _hint(index: int) -> String:
-	var hint: Label = mains[index].get_node("Hud/Hint")
+	check(not (mains[index].get_node("Hud/Hint%d" % (2 - index)) as Label).is_visible_in_tree(), "nothing on the side of the other one")
+	var hint: Label = mains[index].get_node("Hud/Hint%d" % (index + 1))
 	return hint.text if hint.is_visible_in_tree() else ""
 
 

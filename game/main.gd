@@ -7,7 +7,7 @@ enum State { MENU, OPENING, BATTLE, PAUSE, OUTCOME }
 const PAUSE_KEYS: Array[Key] = [KEY_ESCAPE, KEY_P]
 const NEW_GAME_KEY: Key = KEY_R
 const MUTE_KEY: Key = KEY_M
-## Menus are used with the same keys as the tank. Added to the arrows by physical position, like in `KeyboardSource`.
+## Menus are used with the same keys as the tank. Added to the arrows by physical position, like in `KeyLayout`.
 const MENU_KEYS: Dictionary[StringName, Key] = {
 	&"ui_up": KEY_W, &"ui_left": KEY_A, &"ui_down": KEY_S, &"ui_right": KEY_D,
 }
@@ -55,9 +55,15 @@ var _stage_index: int = 0
 var _opening_left: int = 0
 var _has_focus: bool = true
 var _settings: GameSettings
+## For the only human at this computer.
 var _keyboard: KeyboardSource = KeyboardSource.new()
+## For two humans at this computer, in the order of the players.
+var _shared_keyboards: Array[KeyboardSource] = [
+	KeyboardSource.new(KeyLayout.SHARED[0]), KeyboardSource.new(KeyLayout.SHARED[1]),
+]
+var _shift_keys: ShiftKeys = ShiftKeys.new()
 ## Chosen in the main menu and kept for every new game until the next choice there.
-var _with_computer: bool = false
+var _mode: MainMenu.Mode = MainMenu.Mode.ONE_PLAYER
 ## Of the game in progress. It comes from the settings when a game is chosen in the main menu, with a friend from the
 ## creator.
 var _level: Difficulty.Level = Difficulty.Level.MEDIUM
@@ -83,6 +89,7 @@ var _no_clicks_until_msec: int = 0
 @onready var _ceremony: Ceremony = $Ceremony
 @onready var _opening: Opening = $Opening
 @onready var _settings_window: SettingsWindow = $SettingsWindow
+@onready var _controls_window: ControlsWindow = $ControlsWindow
 @onready var _lobby: FriendLobby = $FriendLobby
 @onready var _waiting_sign: WaitingSign = $WaitingSign
 @onready var _leave_window: LeaveWindow = $LeaveWindow
@@ -104,7 +111,9 @@ func _ready() -> void:
 	_main_menu.friend_chosen.connect(_open_lobby)
 	_main_menu.settings_chosen.connect(_open_settings)
 	_main_menu.quit_chosen.connect(get_tree().quit)
+	_settings_window.controls_chosen.connect(_open_controls)
 	_settings_window.back_chosen.connect(_open_main_menu)
+	_controls_window.back_chosen.connect(_close_controls)
 	_lobby.set_up(_settings, RulesFingerprint.of(balance, levels, _stages), _find_relay())
 	_lobby.game_ready.connect(_join_friend)
 	_lobby.closed.connect(_on_lobby_closed)
@@ -137,7 +146,7 @@ func _notification(what: int) -> void:
 		_has_focus = false
 		_update_clock()
 		if _friend != null:
-			_keyboard.release_all()
+			_release_keys()
 		elif state == State.BATTLE:
 			_pause()
 	elif what == NOTIFICATION_WM_WINDOW_FOCUS_IN or what == NOTIFICATION_APPLICATION_FOCUS_IN:
@@ -155,6 +164,7 @@ func _input(event: InputEvent) -> void:
 	var key_event: InputEventKey = event as InputEventKey
 	if key_event == null:
 		return
+	_shift_keys.correct(key_event)
 	var key: Key = key_event.physical_keycode
 	if not key_event.pressed:
 		_fresh_keys.erase(key)
@@ -166,7 +176,8 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if state == State.BATTLE and not _leave_window.visible:
-		_keyboard.handle_event(event)
+		for keyboard: KeyboardSource in _keyboards():
+			keyboard.handle_event(event)
 	var key_event: InputEventKey = event as InputEventKey
 	if key_event == null or not key_event.pressed or key_event.echo:
 		return
@@ -184,6 +195,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_choose(FriendGame.Choice.CONTINUE)
 		elif _settings_window.visible and key == KEY_ESCAPE:
 			_open_main_menu()
+		elif _controls_window.visible and key == KEY_ESCAPE:
+			_close_controls()
 
 
 # After the outcome the ticks go on for the effects and the music that are still due.
@@ -214,14 +227,17 @@ func _physics_process(_delta: float) -> void:
 		if simulation.state == Simulation.State.WON and _is_last_stage():
 			_open_ceremony()
 		else:
-			_outcome.open(simulation, _stage_index + 1, _friend.names if _friend != null else Outcome.NAMES)
+			_outcome.open(simulation, _stage_index + 1, _player_names())
 
 
 # The camera and the battlefield come back in `_enter`.
 func _open_ceremony() -> void:
-	var own_index: int = _friend.player_index if _friend != null else 0
-	var names: Array[String] = (_friend.names if _friend != null else Outcome.NAMES).duplicate()
-	names[own_index] = Outcome.NAMES[0]
+	var own_index: int = -1 if _is_shared() else _own_index()
+	var names: Array[String] = _player_names().duplicate()
+	if _friend != null:
+		names[own_index] = Ceremony.YOU
+	elif names.is_empty():
+		names = [Ceremony.YOU]
 	_view.hide()
 	_hud.hide()
 	_ceremony.open(_view.theme, simulation.players, names, own_index)
@@ -259,6 +275,16 @@ func _open_settings() -> void:
 	_settings_window.open(_settings)
 
 
+func _open_controls() -> void:
+	_show_over_menu(_controls_window)
+	_controls_window.open()
+
+
+func _close_controls() -> void:
+	_show_over_menu(_settings_window)
+	_settings_window.reopen()
+
+
 func _open_lobby() -> void:
 	_show_over_menu(_lobby)
 	_lobby.open()
@@ -266,7 +292,7 @@ func _open_lobby() -> void:
 
 # A double click must not press what lies under it in the next window.
 func _show_over_menu(window: Control) -> void:
-	for other: Control in [_main_menu, _settings_window, _lobby]:
+	for other: Control in [_main_menu, _settings_window, _controls_window, _lobby]:
 		if other != window:
 			other.hide()
 	_ignore_clicks(MENU_CLICK_MSEC)
@@ -278,7 +304,7 @@ func _show_over_menu(window: Control) -> void:
 # Both are there. The first thing that comes from the game is the choice of a new game.
 func _join_friend(game: FriendGame) -> void:
 	_friend = game
-	_with_computer = false
+	_mode = MainMenu.Mode.ONE_PLAYER
 	_level = game.level
 	_game_length = game.game_length
 	if game.is_slow():
@@ -366,7 +392,7 @@ func _ask_pause() -> void:
 		if _leave_window.visible:
 			_leave_window.hide()
 		else:
-			_keyboard.release_all()
+			_release_keys()
 			_leave_window.open(_friend.names[1 - _friend.player_index])
 	elif _friend != null:
 		_friend.ask_pause()
@@ -380,8 +406,8 @@ func _leave_game() -> void:
 	_show_menu()
 
 
-func _start_chosen_game(with_computer: bool) -> void:
-	_with_computer = with_computer
+func _start_chosen_game(mode: MainMenu.Mode) -> void:
+	_mode = mode
 	_level = _settings.level
 	_game_length = _settings.game_length
 	_start_game()
@@ -417,9 +443,9 @@ func _open_stage(index: int, carried: Array[PlayerProgress], base_lives: int = 0
 	var sound_generator: RandomNumberGenerator = RandomNumberGenerator.new()
 	sound_generator.seed = battle_seed + 2
 	_audio.show_simulation(simulation, sound_generator, _is_last_stage())
-	_hud.names = _tank_names()
+	_hud.names = _player_names()
 	_hud.stage_number = index + 1
-	_hud.own_index = _friend.player_index if _friend != null else 0
+	_hud.own_indices = _own_indices()
 	_hud.refresh(simulation)
 	var name_places: Array[Vector3] = []
 	for player: Player in simulation.players:
@@ -427,23 +453,64 @@ func _open_stage(index: int, carried: Array[PlayerProgress], base_lives: int = 0
 	_opening.open(index + 1, _stage_count(), _level, _tank_names(), name_places)
 
 
-# Only in a game with a friend.
+# In the order of `Simulation.players`. A player alone has no name.
+func _player_names() -> Array[String]:
+	if _friend != null:
+		return _friend.names
+	match _mode:
+		MainMenu.Mode.TWO_PLAYERS:
+			return Outcome.SHARED_NAMES
+		MainMenu.Mode.WITH_COMPUTER:
+			return Outcome.NAMES
+	return []
+
+
+# Over the tanks in the opening. Only in a game with a friend.
 func _tank_names() -> Array[String]:
 	if _friend != null:
 		return _friend.names
 	return []
 
 
+# In `Simulation.players`. Two players at this computer have no such index.
+func _own_index() -> int:
+	return _friend.player_index if _friend != null else 0
+
+
+# Whether two humans play at this computer.
+func _is_shared() -> bool:
+	return _mode == MainMenu.Mode.TWO_PLAYERS
+
+
+# In `Simulation.players`: all who play at this computer.
+func _own_indices() -> Array[int]:
+	if _is_shared():
+		return [0, 1]
+	return [_own_index()]
+
+
+# All of them hear all keys. `_make_sources` decides which of them drive a tank.
+func _keyboards() -> Array[KeyboardSource]:
+	return [_keyboard, _shared_keyboards[0], _shared_keyboards[1]]
+
+
+func _release_keys() -> void:
+	for keyboard: KeyboardSource in _keyboards():
+		keyboard.release_all()
+
+
 func _player_count() -> int:
-	return 2 if _with_computer or _friend != null else 1
+	return 1 if _mode == MainMenu.Mode.ONE_PLAYER and _friend == null else 2
 
 
 # One per player, in the order of `Simulation.players`. Nothing else knows who plays.
 func _make_sources() -> Array[CommandSource]:
 	if _friend != null:
 		return [_friend.sources[0], _friend.sources[1]]
+	if _is_shared():
+		return [_shared_keyboards[0], _shared_keyboards[1]]
 	var sources: Array[CommandSource] = [_keyboard]
-	if _with_computer:
+	if _mode == MainMenu.Mode.WITH_COMPUTER:
 		var generator: RandomNumberGenerator = RandomNumberGenerator.new()
 		generator.seed = battle_seed + 3
 		sources.append(PartnerSource.new(simulation, 1, _level_balance.partner_behavior, generator))
@@ -487,7 +554,7 @@ func _resume() -> void:
 # Closes all windows. Keys held at this moment count for nothing until they are pressed again.
 func _enter(new_state: State) -> void:
 	state = new_state
-	_keyboard.release_all()
+	_release_keys()
 	_fresh_keys.clear()
 	_no_clicks_until_msec = 0
 	_waiting_sign.hide()
@@ -497,7 +564,9 @@ func _enter(new_state: State) -> void:
 	_view.show()
 	_hud.visible = state != State.MENU
 	_hud.can_pause = state == State.BATTLE
-	for window: Control in [_main_menu, _settings_window, _lobby, _pause_menu, _outcome, _ceremony, _opening, _leave_window]:
+	for window: Control in [
+		_main_menu, _settings_window, _controls_window, _lobby, _pause_menu, _outcome, _ceremony, _opening, _leave_window,
+	]:
 		window.hide()
 	_update_clock()
 

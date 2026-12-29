@@ -18,6 +18,7 @@
 [ext_resource type="PackedScene" path="res://game/ui/opening.tscn" id="opening"]
 [ext_resource type="PackedScene" path="res://game/ui/notice.tscn" id="notice"]
 [ext_resource type="PackedScene" path="res://game/ui/settings_window.tscn" id="settings_window"]
+[ext_resource type="PackedScene" path="res://game/ui/controls_window.tscn" id="controls_window"]
 [ext_resource type="PackedScene" path="res://game/ui/friend_lobby.tscn" id="lobby"]
 [ext_resource type="PackedScene" path="res://game/ui/waiting_sign.tscn" id="waiting"]
 [ext_resource type="PackedScene" path="res://game/ui/leave_window.tscn" id="leave"]
@@ -48,6 +49,8 @@ sounds = ExtResource("sounds")
 [node name="MainMenu" parent="." instance=ExtResource("main_menu")]
 
 [node name="SettingsWindow" parent="." instance=ExtResource("settings_window")]
+
+[node name="ControlsWindow" parent="." instance=ExtResource("controls_window")]
 
 [node name="FriendLobby" parent="." instance=ExtResource("lobby")]
 

@@ -76,7 +76,13 @@
   - When no player has a life left, the base is destroyed as well and loses one of its 3 lives, instead of the end of the game at once
   - After a lost base the stage starts again with tanks as on stage 1: the lives of the level of difficulty, no stars. This replaces the lives and stars from the start of the stage. The score still goes back to the start of the stage
   - The fire key no longer presses a button in the outcome window
-- [ ] **Later**: second human player on the same device, visual theme D (realistic)
+- [x] **17. Two players at one computer** (wanted by the user)
+  - "2 players" in the main menu. Player 1: `W A S D` and `Space`. Player 2: arrows and the right `Shift` or the key left of it (agreed with the user)
+  - Names beside the scores above the field, also in a game with the computer: "Player 1" and "Computer"
+  - The keys are listed in a window "Controls", opened from the settings. Whoever is alone at a computer can use those of both players
+  - The sign for taking a life says only "Fire to take a life" and stands on the side of the player who is out
+  - Gamepads are not part of it. They come next if keyboards lose keys that are held at the same time
+- [ ] **Later**: visual theme D (realistic)
 
 ## Optional
 Wanted by the user, without a date or a fixed order. Each one is decided separately before it starts.

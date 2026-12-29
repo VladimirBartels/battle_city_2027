@@ -13,14 +13,14 @@ const NAMED_SEPARATION: int = 24
 ## Pictures of the tanks in the order of the players. Players beyond the list get the last one.
 @export var player_icons: Array[Texture2D]
 
-## Of the tanks in a game with a friend, in the order of the players. Without names the tags show only the scores.
+## In the order of the players. Without names, for a player alone, the tags show only the scores.
 var names: Array[String] = []:
 	set(value):
 		names = value
 		_scores.add_theme_constant_override(&"separation", SEPARATION if names.is_empty() else NAMED_SEPARATION)
 
-## In `Simulation.players`: who sits here and gets the hint.
-var own_index: int = 0
+## In `Simulation.players`: who plays at this computer. Only they get a hint.
+var own_indices: Array[int] = []
 ## Of the battle, counted from 1.
 var stage_number: int = 1:
 	set(value):
@@ -43,7 +43,8 @@ var _tags: Array[ScoreTag] = []
 
 @onready var _scores: HBoxContainer = $Scores
 @onready var _stage: Label = $Stage
-@onready var _hint: Label = $Hint
+## In the order of the players, each on the side where the tank starts.
+@onready var _hints: Array[Label] = [$Hint1, $Hint2]
 @onready var _pause: Button = $Pause
 
 
@@ -53,15 +54,22 @@ func _ready() -> void:
 
 func refresh(simulation: Simulation) -> void:
 	var players: Array[Player] = simulation.players
-	var ticks_left: int = simulation.take_life_left(own_index)
-	_hint.visible = ticks_left >= 0
-	var seconds: int = ceili(float(ticks_left) / Engine.physics_ticks_per_second)
-	_hint.text = "Take a life in %d" % seconds if seconds > 0 else "Fire: take a life"
+	_refresh_hints(simulation)
 	if _tags.size() != players.size():
 		_make_tags(players.size())
 	for index: int in players.size():
 		_tags[index].score = players[index].score
 		_tags[index].tank_name = names[index] if index < names.size() else ""
+
+
+func _refresh_hints(simulation: Simulation) -> void:
+	for index: int in _hints.size():
+		var ticks_left: int = simulation.take_life_left(index) if own_indices.has(index) else -1
+		_hints[index].visible = ticks_left >= 0
+		if ticks_left > 0:
+			_hints[index].text = "Take a life in %d" % ceili(float(ticks_left) / Engine.physics_ticks_per_second)
+		elif ticks_left == 0:
+			_hints[index].text = "Fire to take a life"
 
 
 func _make_tags(count: int) -> void:

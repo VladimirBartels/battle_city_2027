@@ -164,9 +164,16 @@ func _scores() -> Array:
 	return main.get_node("Hud/Scores").get_children().map(func(tag: Node) -> String: return (tag.get_node("Items/Number") as Label).text)
 
 
+## Names in the score tags, empty where none is shown.
+func _tag_names() -> Array:
+	return main.get_node("Hud/Scores").get_children().map(func(tag: Node) -> String:
+		var label: Label = tag.get_node("Items/Name")
+		return label.text if label.visible else "")
+
+
 func _windows() -> Array[String]:
 	var result: Array[String] = []
-	for name: String in ["MainMenu", "SettingsWindow", "FriendLobby", "PauseMenu", "Outcome", "Ceremony", "Opening"]:
+	for name: String in ["MainMenu", "SettingsWindow", "ControlsWindow", "FriendLobby", "PauseMenu", "Outcome", "Ceremony", "Opening"]:
 		if (main.get_node(name) as Control).visible:
 			result.append(name)
 	return result

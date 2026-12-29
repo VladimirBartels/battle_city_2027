@@ -137,6 +137,10 @@ custom_minimum_size = Vector2(140, 0)
 text = "20 stages"
 horizontal_alignment = 1
 
+[node name="Controls" type="Button" parent="Center/Plate/Items"]
+layout_mode = 2
+text = "Controls"
+
 [node name="Back" type="Button" parent="Center/Plate/Items"]
 layout_mode = 2
 text = "Back"

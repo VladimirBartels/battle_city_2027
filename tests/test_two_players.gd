@@ -11,10 +11,11 @@ const FOCUS_IN: int = Node.NOTIFICATION_WM_WINDOW_FOCUS_IN
 func test_choice_in_the_menu() -> void:
 	await _open(true, true)
 	var buttons: Array = main.get_node("MainMenu").find_children("*", "Button", true, false).map(func(button: Button) -> String: return button.text)
-	check_eq(buttons, ["1 player", "With computer", "With a friend", "Settings", "Quit"], "texts")
+	check_eq(buttons, ["1 player", "2 players", "With computer", "With a friend", "Settings", "Quit"], "texts")
 	check_eq(_selected(), "OnePlayer", "the first one is selected")
-	await _tap(KEY_DOWN)
-	check_eq(_selected(), "WithComputer", "the other one")
+	for press: int in 2:
+		await _tap(KEY_DOWN)
+	check_eq(_selected(), "WithComputer", "the computer")
 	await _tap(KEY_ENTER)
 	_check_game(2, "with the computer")
 	main.call("_show_menu")
@@ -125,10 +126,10 @@ func test_human_who_is_out() -> void:
 	check_eq([main.state, battle.state, battle.players[0].lives], [Main.State.BATTLE, Simulation.State.PLAYING, 0], "the battle goes on")
 	check_eq([_board_lives(), _is_out(0), _is_out(1)], [["0", "3"], true, false], "boards")
 	check_eq(_scores(), ["700", "0"], "scores")
-	var hint: Label = main.get_node("Hud/Hint")
+	var hint: Label = main.get_node("Hud/Hint1")
 	check_eq([hint.visible, hint.text], [true, "Take a life in 5"], "counts down")
 	await _wait_ticks(main.balance.take_life_delay)
-	check_eq(hint.text, "Fire: take a life", "over")
+	check_eq(hint.text, "Fire to take a life", "over")
 	check(hint.visible, "a hint while the partner has lives to spare")
 	battle.players[1].lives = 1
 	var place: Vector2i = battle.players[1].tank.position
@@ -156,7 +157,7 @@ func test_human_who_is_out() -> void:
 	_win()
 	await _wait_for_input()
 	check_eq(main.state, Main.State.OUTCOME, "the partner wins alone")
-	check_eq(_score_text(), "You: 700\nComputer: 0", "scores")
+	check_eq(_score_text(), "Player 1: 700\nComputer: 0", "scores")
 	await _enable_buttons()
 	await _click(_item("Outcome", "NextStage"))
 	_check_game(2, "next stage")
@@ -187,14 +188,15 @@ func test_human_takes_a_life() -> void:
 	await _wait_ticks(main.balance.take_life_delay + 5)
 	await _tap(KEY_SPACE)
 	check_eq(_board_lives(), ["1", "2"], "one life of the computer")
-	check(not (main.get_node("Hud/Hint") as Label).visible, "no hint any more")
+	check(not (main.get_node("Hud/Hint1") as Label).visible, "no hint any more")
 	main.simulation.players[0].lives = 3
 	_destroy_last_life(1)
 	await _wait_ticks(main.balance.take_life_delay)
 	check(main.simulation.can_take_life(1), "it could")
 	await _wait_ticks(60)
 	check_eq(main.simulation.players[1].lives, 0, "the computer takes none")
-	check(not (main.get_node("Hud/Hint") as Label).visible, "nor a hint for it")
+	for name: String in ["Hint1", "Hint2"]:
+		check(not (main.get_node("Hud/" + name) as Label).visible, "nor a hint for it: " + name)
 	await _close()
 
 
@@ -206,7 +208,7 @@ func test_partner_who_is_out() -> void:
 	check_eq([main.state, _is_out(0), _is_out(1)], [Main.State.BATTLE, false, true], "the human goes on")
 	_destroy_last_life(0)
 	await _wait_for_input()
-	check_eq([main.state, _score_text()], [Main.State.OUTCOME, "You: 0\nComputer: 0"], "defeat when both are out")
+	check_eq([main.state, _score_text()], [Main.State.OUTCOME, "Player 1: 0\nComputer: 0"], "defeat when both are out")
 	check_eq((main.get_node("Outcome/Center/Plate/Items/Reason") as Label).text, "No lives left", "reason")
 	await _close()
 
@@ -237,7 +239,7 @@ func test_campaign_of_two() -> void:
 		_win()
 		await _wait_for_input()
 		check_eq(main.state, Main.State.OUTCOME, "stage %d" % number)
-		check_eq(_score_text(), "You: %d\nComputer: %d" % [number * 1000, number * 2000], "scores of stage %d" % number)
+		check_eq(_score_text(), "Player 1: %d\nComputer: %d" % [number * 1000, number * 2000], "scores of stage %d" % number)
 		await _enable_buttons()
 		await _click(_item("Outcome", "NextStage"))
 		_check_game(2, "stage %d" % (number + 1))
@@ -295,6 +297,10 @@ func test_every_player_looks_different() -> void:
 	check_eq(_boards().map(func(board: Node3D) -> String: return board.get_node("Tank").get_child(0).scene_file_path), expected, "tanks on the boards")
 	var icons: Array = main.get_node("Hud/Scores").get_children().map(func(tag: Node) -> String: return (tag.get_node("Items/Icon") as TextureRect).texture.resource_path.get_file())
 	check_eq(icons, ["icon_player_1.svg", "icon_player_2.svg"], "pictures of the scores")
+	check_eq(_tag_names(), ["Player 1", "Computer"], "names beside the scores")
+	main.call("_show_menu")
+	_item("MainMenu", "OnePlayer").pressed.emit()
+	check_eq(_tag_names(), [""], "a player alone has none")
 	await _close()
 
 

@@ -87,7 +87,7 @@ func _states() -> Array:
 func _windows(index: int) -> Array:
 	var result: Array = []
 	for path: String in [
-		"MainMenu", "SettingsWindow", "PauseMenu", "Outcome", "Ceremony", "Opening", "LeaveWindow", "FriendLobby/FriendMenu", "FriendLobby/FriendCode",
+		"MainMenu", "SettingsWindow", "ControlsWindow", "PauseMenu", "Outcome", "Ceremony", "Opening", "LeaveWindow", "FriendLobby/FriendMenu", "FriendLobby/FriendCode",
 		"FriendLobby/FriendJoin", "FriendLobby/MessageWindow",
 	]:
 		if (mains[index].get_node(path) as Control).is_visible_in_tree():

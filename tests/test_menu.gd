@@ -309,7 +309,7 @@ func test_outcome_waits_a_second() -> void:
 
 func test_volume_is_set_and_remembered() -> void:
 	await _open(true, true)
-	for name: String in ["WithComputer", "WithFriend", "Settings", "Quit"]:
+	for name: String in ["TwoPlayers", "WithComputer", "WithFriend", "Settings", "Quit"]:
 		await _tap(KEY_S)
 		check_eq(_selected(), name, "all items one after the other")
 	await _tap(KEY_W)
@@ -337,6 +337,48 @@ func test_volume_is_set_and_remembered() -> void:
 	await _close()
 	await _open(true, true)
 	check_eq(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("SFX")), 0.0, "without a file")
+	await _close()
+
+
+func test_controls() -> void:
+	const BUTTON: String = "SettingsWindow/Center/Plate/Items/Controls"
+	const BACK: String = "ControlsWindow/Center/Plate/Items/Back"
+	await _open(true, true)
+	main.call("_open_settings")
+	await _tap(KEY_A)
+	for step: int in 4:
+		await _tap(KEY_DOWN)
+	check_eq(_selected(), "Controls", "under the sliders")
+	await _tap(KEY_DOWN)
+	check_eq(_selected(), "Back", "over Back")
+	await _tap(KEY_W)
+	for way: String in ["Enter", "Escape", "mouse", "touch"]:
+		if way == "mouse":
+			_accept_clicks()
+			await _click(main.get_node(BUTTON) as Control)
+		elif way == "touch":
+			_accept_clicks()
+			await _touch(main.get_node(BUTTON) as Control, true)
+			await _touch(main.get_node(BUTTON) as Control, false)
+		else:
+			await _tap(KEY_ENTER)
+		_check_state(Main.State.MENU, ["ControlsWindow"], "Back", "open: " + way)
+		if way == "mouse":
+			# Another click at once must not press what lies there now.
+			await _click(main.get_node(BACK) as Control)
+			_check_state(Main.State.MENU, ["ControlsWindow"], "Back", "an extra click")
+			_accept_clicks()
+			await _click(main.get_node(BACK) as Control)
+		elif way == "touch":
+			_accept_clicks()
+			await _touch(main.get_node(BACK) as Control, true)
+			await _touch(main.get_node(BACK) as Control, false)
+		else:
+			await _tap(KEY_ENTER if way == "Enter" else KEY_ESCAPE)
+		_check_state(Main.State.MENU, ["SettingsWindow"], "Controls", "back: " + way)
+		_check_volumes("9", "10")
+	await _tap(KEY_ESCAPE)
+	_check_state(Main.State.MENU, ["MainMenu"], "OnePlayer", "Esc once more")
 	await _close()
 
 
@@ -386,7 +428,7 @@ func test_sound_off_in_every_state() -> void:
 ## At the logical sizes of 640 x 480, the default window, 21:9 and an iPad.
 func test_windows_fit() -> void:
 	for size: Vector2 in [Vector2(1280, 960), Vector2(1280, 800), Vector2(1867, 800)]:
-		for name: String in ["main_menu", "pause_menu", "outcome", "hud", "opening", "settings_window", "friend_menu", "friend_code", "friend_join", "message_window", "waiting_sign", "leave_window"]:
+		for name: String in ["main_menu", "pause_menu", "outcome", "hud", "opening", "settings_window", "controls_window", "friend_menu", "friend_code", "friend_join", "message_window", "waiting_sign", "leave_window"]:
 			var packed: PackedScene = load("res://game/ui/%s.tscn" % name)
 			var window: Control = packed.instantiate()
 			tree.root.add_child(window)
@@ -397,7 +439,7 @@ func test_windows_fit() -> void:
 				# The window shows one of them at a time.
 				(window.get_node("Center/Plate/Items/PlayAgain") as Control).hide()
 				(window.get_node("Center/Plate/Items/Title") as Label).text = "Base destroyed"
-				(window.get_node("Center/Plate/Items/Score") as Label).text = "You: 123400\nComputer: 123400"
+				(window.get_node("Center/Plate/Items/Score") as Label).text = "Player 1: 123400\nComputer: 123400"
 			elif window is FriendCode or window is FriendJoin:
 				(window.get_node("Center/Plate/Items/Status") as Label).text = FriendCode.HINT
 			elif window is MessageWindow:

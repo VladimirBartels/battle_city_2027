@@ -34,10 +34,12 @@ grow_vertical = 2
 
 [node name="Lines" type="VBoxContainer" parent="Center"]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 12
 
 [node name="Title" type="TextureRect" parent="Center/Lines"]
+custom_minimum_size = Vector2(810, 148)
 layout_mode = 2
+expand_mode = 1
 texture = ExtResource("title")
 stretch_mode = 5
 
@@ -54,6 +56,11 @@ theme_override_constants/separation = 0
 layout_mode = 2
 theme_type_variation = &"PlayButton"
 text = "1 player"
+
+[node name="TwoPlayers" type="Button" parent="Center/Lines/Plate/Items"]
+layout_mode = 2
+theme_type_variation = &"PlayButton"
+text = "2 players"
 
 [node name="WithComputer" type="Button" parent="Center/Lines/Plate/Items"]
 layout_mode = 2
