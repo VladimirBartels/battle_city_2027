@@ -451,6 +451,36 @@ func test_windows_fit() -> void:
 			window.free()
 
 
+## The arrows of the selected button reach far beyond it. The narrowest screen.
+func test_selection_covers_no_other_button() -> void:
+	for name: String in ["main_menu", "pause_menu", "outcome", "settings_window", "controls_window", "friend_menu", "friend_code", "friend_join", "message_window", "leave_window", "ceremony"]:
+		var window: Control = (load("res://game/ui/%s.tscn" % name) as PackedScene).instantiate()
+		tree.root.add_child(window)
+		window.show()
+		window.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		window.size = Vector2(1280, 960)
+		if window is Ceremony:
+			(window.get_node("Scene/%Buttons") as Control).show()
+		for frame: int in 2:
+			await tree.process_frame
+		var buttons: Array[Node] = window.find_children("*", "Button", true, false).filter(func(button: Button) -> bool: return button.is_visible_in_tree())
+		check(buttons.size() >= (2 if name in ["main_menu", "ceremony"] else 1), "buttons of " + name)
+		for selected: Button in buttons:
+			check_eq(selected.focus_mode, Control.FOCUS_ALL, "%s: %s can be selected" % [name, selected.name])
+			var area: Rect2 = _drawn_area(selected, &"focus")
+			check(area.size.x > selected.size.x, "%s: arrows beside %s" % [name, selected.name])
+			for other: Button in buttons:
+				check(other == selected or not area.intersects(_drawn_area(other, &"normal")), "%s: %s selected covers %s: %s, %s" % [name, selected.name, other.name, area, _drawn_area(other, &"normal")])
+		window.free()
+
+
+## Of a button in one of its styles, with what the style draws beyond the button.
+func _drawn_area(button: Button, style_name: StringName) -> Rect2:
+	var style: StyleBox = button.get_theme_stylebox(style_name)
+	var margins: Array = [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM].map(func(side: Side) -> float: return style.call(&"get_expand_margin", side))
+	return button.get_global_rect().grow_individual(margins[0], margins[1], margins[2], margins[3])
+
+
 func _check_state(state: Main.State, windows: Array[String], selected: String, title: String) -> void:
 	check_eq(main.state, state, "state: " + title)
 	check_eq(_windows(), windows, "windows: " + title)
