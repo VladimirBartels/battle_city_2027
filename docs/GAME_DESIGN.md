@@ -116,7 +116,7 @@ Wanted by the user, all O. The classic game has nothing of this.
 - One falling sound of its own tells the player that an enemy took the bonus. What it does is seen: the red color, the hit on the player's tank, the ice, the missing wall, the model back in the reserve, the ring of protection.
 
 ## Lives and score
-- 3 lives at the start (K), 5 on Easy and 2 on Hard, see "Levels of difficulty". An extra one for every 20,000 points (at 20,000: C, again at 40,000, 60,000 and so on: O, decided by the user). A sign with a red heart and "+1", larger and more colorful than the points, shows where it was earned, for a life from the tank bonus as well (O).
+- 3 lives at the start (K), 5 on Easy, 2 on Hard and Expert, see "Levels of difficulty". An extra one for every 20,000 points (at 20,000: C, again at 40,000, 60,000 and so on: O, decided by the user), for every 30,000 on Hard and every 40,000 on Expert (decided by the user). A sign with a red heart and "+1", larger and more colorful than the points, shows where it was earned, for a life from the tank bonus as well (O).
 - Points for an enemy go to the player whose bullet destroyed it, even if that player's tank is already gone. Each player has their own score (O). It starts from zero in every game, and there is no saved record yet (O).
 - An enemy bullet that hits the player's tank takes one star from it (O, chosen by the user; in the classic game the tank is destroyed at once). The tank stays where it is and goes on with what the lower star level can do; bullets in flight do not change. Every bullet counts, two in one tick take two stars. There is no protection after such a hit.
 - A tank without stars is destroyed by a hit and takes a life with it. After a short delay the player reappears at their spawn point, or waits until it is free (O). The tank in play counts as one of the lives (O).
@@ -152,16 +152,19 @@ What it shows and says: decided by the user, the times and keys: O.
 - With a friend each of the two watches and skips the own ceremony. If one has chosen or left before that of the other is over, the other one sees nothing of it until then; whoever has chosen sees a sign that says so.
 
 ## Levels of difficulty
-Decided by the user, the numbers of the enemies and of the partner on Easy: O.
+Decided by the user, the numbers of the partner on Easy: O.
 
-| | Easy | Medium | Hard |
-|---|---|---|---|
-| Lives of every player at the start | 5 | 3 | 2 |
-| Shortest time between two arrivals of enemies | 4.5 s | 3 s | 2 s |
-| Time between two shots of an enemy | 1.2 to 4.2 s | 0.75 to 2.75 s | 0.5 to 1.8 s |
-| Partner played by the computer | more active | normal | normal |
+| | Easy | Medium | Hard | Expert |
+|---|---|---|---|---|
+| Lives of every player at the start | 5 | 3 | 2 | 2 |
+| Shortest time between two arrivals of enemies | 4.5 s | 3 s | 2 s | 1 s |
+| Time between two shots of an enemy | 1.2 to 4.2 s | 0.75 to 2.75 s | 0.5 to 1.8 s | 0.33 to 1.2 s |
+| How much an enemy prefers a way towards the base to another one | 4 to 3 | 4 to 3 | 6 to 3 | 8 to 3 |
+| The same for a way through brick | 2 to 3 | 2 to 3 | 3 to 3 | 4 to 3 |
+| Points for an extra life | 20,000 | 20,000 | 30,000 | 40,000 |
+| Partner played by the computer | more active | normal | normal | normal |
 
-- Medium is the balance without changes and the level at the first start of the game. Everything not in the table is the same on all levels: the stages, the lives of the base, the number, types and speed of the enemies, bonuses, extra lives.
+- Medium is the balance without changes and the level at the first start of the game. Everything not in the table is the same on all levels: the stages, the lives of the base, the number, types and speed of the enemies, bonuses.
 - On Easy the partner notices enemies earlier, shoots more often, defends itself against more bullets, goes farther for a bonus and covers one more row of the field. It stays a defender.
 - The level is chosen in the settings (decided by the user) and remembered between launches. It holds for all three ways to play and does not change during a game, also not with "New game" and "Play again".
 - With a friend, the level of the one who creates the game counts for both. The friend's own choice is not changed.

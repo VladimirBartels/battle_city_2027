@@ -223,9 +223,11 @@ func test_fingerprint_covers_all_rules() -> void:
 			level.changes[path] += 1
 			check(RulesFingerprint.of(balance, levels, stages) != before, "%s of a level does not count" % path)
 			level.changes[path] -= 1
-		level.changes["extra_life_score"] = 1
+		check(not level.changes.has("base_lives"), "a value that no level changes")
+		level.changes["base_lives"] = 1
 		check(RulesFingerprint.of(balance, levels, stages) != before, "one more value of a level")
-		level.changes.erase("extra_life_score")
+		level.changes.erase("base_lives")
 	check_eq(RulesFingerprint.of(balance, levels, stages), before, "all back")
+	check(RulesFingerprint.of(balance, levels.slice(0, -1), stages) != before, "one level less")
 	stages.append(stages[0])
 	check(RulesFingerprint.of(balance, levels, stages) != before, "one more stage")

@@ -6,6 +6,7 @@ const ROWS: String = "SettingsWindow/Center/Plate/Items/"
 const EASY: Difficulty.Level = Difficulty.Level.EASY
 const MEDIUM: Difficulty.Level = Difficulty.Level.MEDIUM
 const HARD: Difficulty.Level = Difficulty.Level.HARD
+const EXPERT: Difficulty.Level = Difficulty.Level.EXPERT
 
 
 func test_first_start_is_medium() -> void:
@@ -31,7 +32,10 @@ func test_choice_by_keys() -> void:
 	for name: String in ["Controls", "Length", "Level", "Music", "Level"]:
 		await _tap(KEY_DOWN if _selected() == "Music" else KEY_UP)
 		check_eq(_selected(), name, "up and down")
-	for step: Array in [[KEY_RIGHT, "Hard", HARD], [KEY_D, "Hard", HARD], [KEY_A, "Medium", MEDIUM], [KEY_LEFT, "Easy", EASY], [KEY_LEFT, "Easy", EASY]]:
+	for step: Array in [
+		[KEY_RIGHT, "Hard", HARD], [KEY_D, "Expert", EXPERT], [KEY_RIGHT, "Expert", EXPERT], [KEY_A, "Hard", HARD], [KEY_LEFT, "Medium", MEDIUM],
+		[KEY_A, "Easy", EASY], [KEY_LEFT, "Easy", EASY], [KEY_D, "Medium", MEDIUM], [KEY_D, "Hard", HARD], [KEY_RIGHT, "Expert", EXPERT],
+	]:
 		await _tap(step[0])
 		check_eq([_selected(), _title(), _saved()], ["Level", step[1], step[2]], "after %s" % OS.get_keycode_string(step[0]))
 	var settings: GameSettings = GameSettings.new(settings_path)
@@ -39,7 +43,7 @@ func test_choice_by_keys() -> void:
 	await _close(true)
 	await _open(true, true, true)
 	main.call("_open_settings")
-	check_eq([_selected(), _title(), _slider().value], ["Sounds", "Easy", 0.0], "remembered after a new start")
+	check_eq([_selected(), _title(), _slider().value], ["Sounds", "Expert", 3.0], "remembered after a new start")
 	await _close()
 
 
@@ -49,7 +53,7 @@ func test_choice_by_pointer() -> void:
 		await _open(true, true)
 		main.call("_open_settings")
 		await _wait_for_input()
-		for step: Array in [[1.0, HARD], [0.0, EASY], [0.5, MEDIUM], [1.0, HARD]]:
+		for step: Array in [[1.0, EXPERT], [0.0, EASY], [1.0 / 3.0, MEDIUM], [2.0 / 3.0, HARD], [1.0, EXPERT]]:
 			_accept_clicks()
 			var place: Control = _place_on_slider(step[0])
 			await _move(place)
@@ -61,7 +65,7 @@ func test_choice_by_pointer() -> void:
 			_accept_clicks()
 			await press.call(main.get_node(path), true)
 			await press.call(main.get_node(path), false)
-		check_eq([main.state, main.simulation.players[0].lives], [Main.State.OPENING, 2], "the game is a hard one, touch: %s" % by_touch)
+		_check_battle(EXPERT, 0, 2, false, "touch: %s" % by_touch)
 		await _close()
 
 
@@ -80,7 +84,7 @@ func test_rows_line_up() -> void:
 func test_level_lasts_for_the_whole_game() -> void:
 	for level: Difficulty.Level in Difficulty.TITLES:
 		for with_computer: bool in [false, true]:
-			var lives: int = {EASY: 5, MEDIUM: 3, HARD: 2}[level]
+			var lives: int = {EASY: 5, MEDIUM: 3, HARD: 2, EXPERT: 2}[level]
 			_remove_settings()
 			GameSettings.new(settings_path).level = level
 			await _open(true, true, true)
@@ -127,7 +131,34 @@ func test_next_game_takes_the_new_choice() -> void:
 	_set_level(HARD)
 	_choose_game(false)
 	_check_battle(HARD, 0, 2, false, "and again")
+	main.call("_leave_game")
+	_set_level(EXPERT)
+	_choose_game(true)
+	_check_battle(EXPERT, 0, 2, true, "the last one")
+	main.call("_leave_game")
+	_set_level(MEDIUM)
+	_choose_game(false)
+	_check_battle(MEDIUM, 0, 3, false, "nothing of the others is left")
 	await _close()
+
+
+## With the points of bonuses in a real battle.
+func test_points_for_an_extra_life() -> void:
+	for level: Difficulty.Level in Difficulty.TITLES:
+		var limit: int = {EASY: 20000, MEDIUM: 20000, HARD: 30000, EXPERT: 40000}[level]
+		_remove_settings()
+		GameSettings.new(settings_path).level = level
+		await _open(true, false, true)
+		var player: Player = main.simulation.players[0]
+		var lives: int = player.lives
+		var points: int = main.balance.bonus_points
+		# The score after a bonus and the lives gained by then.
+		for step: Array in [[limit / 2, 0], [limit - 100, 0], [limit, 1], [2 * limit - 100, 1], [2 * limit, 2]]:
+			player.score = step[0] - points
+			main.simulation.bonus = Bonus.new(0, Bonus.Type.HELMET, player.tank.position)
+			await _wait_ticks(3)
+			check_eq([player.score, player.lives - lives], step, Difficulty.TITLES[level])
+		await _close()
 
 
 func _check_battle(level: Difficulty.Level, stage_index: int, lives: int, with_computer: bool, title: String) -> void:
@@ -139,8 +170,14 @@ func _check_battle(level: Difficulty.Level, stage_index: int, lives: int, with_c
 	var rules: Balance = main.simulation.get("_balance")
 	var enemy: EnemyBehavior = commands.get("_behavior")
 	check_eq(
-		[rules.enemy_interval, enemy.min_shot_interval, enemy.max_shot_interval],
-		{EASY: [270, 70, 250], MEDIUM: [180, 45, 165], HARD: [120, 30, 110]}[level], "enemies: " + title
+		[
+			rules.enemy_interval, enemy.min_shot_interval, enemy.max_shot_interval, enemy.toward_base_weight, enemy.breakable_weight,
+			rules.extra_life_score,
+		],
+		{
+			EASY: [270, 70, 250, 4, 2, 20000], MEDIUM: [180, 45, 165, 4, 2, 20000], HARD: [120, 30, 110, 6, 3, 30000],
+			EXPERT: [60, 20, 70, 8, 4, 40000],
+		}[level], "enemies and points for a life: " + title
 	)
 	check_eq(rules.enemy_limit, main.balance.enemy_limit, "the rest comes from the base: " + title)
 	check_eq(main.simulation.players.size(), 2 if with_computer else 1, "players: " + title)

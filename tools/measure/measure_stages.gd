@@ -2,8 +2,8 @@ extends SceneTree
 ## Plays battles without a picture and faster than real time, and prints one line for each. Started by
 ## tools/measure_stages.sh, which adds them up.
 ##
-## Options after `--`: --stages=<first>-<last> (default all), --level=<easy, medium or hard> (default medium),
-## --seeds=<battles per stage and kind of game>, --part=<number>/<count> to play only a part of the battles.
+## Options after `--`: --stages=<first>-<last> (default all), --level=<easy, medium, hard or expert> (default
+## medium), --seeds=<battles per stage and kind of game>, --part=<number>/<count> to play only a part of the battles.
 ##
 ## Line: battle <stage> <alone or partner> <seed> <won, base, lives or limit> <lives lost by all players> <ticks>
 

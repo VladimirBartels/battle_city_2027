@@ -150,7 +150,7 @@ func test_opening_shows_stage_length_and_level() -> void:
 		opening.open(level + 7, 10 * (level + 1), level)
 		check_eq(
 			[_text(opening, "Center/Plate/Items/Title"), _text(opening, "Center/Plate/Items/Level")],
-			["Stage %d of %d" % [level + 7, 10 * (level + 1)], "Difficulty: " + ["Easy", "Medium", "Hard"][level]], "texts"
+			["Stage %d of %d" % [level + 7, 10 * (level + 1)], "Difficulty: " + ["Easy", "Medium", "Hard", "Expert"][level]], "texts"
 		)
 	opening.free()
 

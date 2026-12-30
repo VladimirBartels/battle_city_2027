@@ -3,7 +3,7 @@
 # with the lives of a new game and without stars. The same options give the same numbers. The bot is no human: compare
 # the stages with each other, the numbers say little about a single one.
 #
-#   tools/measure_stages.sh [--stages=11-20] [--seeds=40] [--level=easy|medium|hard]
+#   tools/measure_stages.sh [--stages=11-20] [--seeds=40] [--level=easy|medium|hard|expert]
 #
 # The default of 10 seeds takes about a minute and a half for all 30 stages. It is enough for the rows of five stages
 # (about 7 points of error), but not for one stage (about 15). To design a stage, measure only that one with --seeds=40.

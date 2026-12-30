@@ -8,7 +8,12 @@ func test_values_of_the_levels() -> void:
 	check_eq(_differences(Difficulty.Level.MEDIUM), {}, "medium is the base in every value")
 	check_eq(_differences(Difficulty.Level.HARD), {
 		"start_lives": 2, "enemy_interval": 120, "enemy_behavior:min_shot_interval": 30, "enemy_behavior:max_shot_interval": 110,
+		"enemy_behavior:toward_base_weight": 6, "enemy_behavior:breakable_weight": 3, "extra_life_score": 30000,
 	}, "hard")
+	check_eq(_differences(Difficulty.Level.EXPERT), {
+		"start_lives": 2, "enemy_interval": 60, "enemy_behavior:min_shot_interval": 20, "enemy_behavior:max_shot_interval": 70,
+		"enemy_behavior:toward_base_weight": 8, "enemy_behavior:breakable_weight": 4, "extra_life_score": 40000,
+	}, "expert")
 	var easy: Dictionary[String, int] = _differences(Difficulty.Level.EASY)
 	var partner: Dictionary[String, int] = {}
 	for path: String in easy.keys():
@@ -46,6 +51,31 @@ func test_base_stays_as_it_is() -> void:
 		made.flashing_enemies[0] += 1
 		made.pierces_steel[0] = true
 		check_eq(_values(base), before, "after changing " + Difficulty.TITLES[level])
+
+
+## A change of one level reaches neither the others nor what is made of any of them later.
+func test_levels_share_nothing() -> void:
+	var levels: Array = Difficulty.TITLES.keys()
+	var made: Array[Balance] = []
+	for level: Difficulty.Level in levels:
+		made.append(_make(level))
+	var before: Array = made.map(func(balance: Balance) -> Dictionary: return _values(balance))
+	for index: int in made.size():
+		made[index].extra_life_score += 1
+		made[index].enemy_behavior.toward_base_weight += 1
+		made[index].partner_behavior.sight += 1
+		made[index].enemies[0].speed += 1
+		for other: int in made.size():
+			var title: String = "%s after changing %s" % [Difficulty.TITLES[levels[other]], Difficulty.TITLES[levels[index]]]
+			check_eq(_values(made[other]) == before[other], other > index, title)
+			check_eq(_values(_make(levels[other])) == before[other], true, "made again: " + title)
+
+
+## They are in the settings file and in the greeting to a friend.
+func test_numbers_of_the_levels_stay() -> void:
+	for number: int in 4:
+		check_eq(Difficulty.TITLES[number], ["Easy", "Medium", "Hard", "Expert"][number], "number %d" % number)
+	check_eq(Difficulty.Level.values(), Difficulty.TITLES.keys(), "every level has a title")
 
 
 func test_main_scene_has_all_levels_in_order() -> void:

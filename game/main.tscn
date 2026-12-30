@@ -9,6 +9,7 @@
 [ext_resource type="Resource" path="res://game/data/difficulty_easy.tres" id="easy"]
 [ext_resource type="Resource" path="res://game/data/difficulty_medium.tres" id="medium"]
 [ext_resource type="Resource" path="res://game/data/difficulty_hard.tres" id="hard"]
+[ext_resource type="Resource" path="res://game/data/difficulty_expert.tres" id="expert"]
 [ext_resource type="Resource" path="res://game/data/campaign.tres" id="campaign"]
 [ext_resource type="PackedScene" path="res://game/ui/hud.tscn" id="hud"]
 [ext_resource type="PackedScene" path="res://game/ui/main_menu.tscn" id="main_menu"]
@@ -29,7 +30,7 @@
 script = ExtResource("main_script")
 campaign = ExtResource("campaign")
 balance = ExtResource("balance")
-levels = Array[ExtResource("difficulty_script")]([ExtResource("easy"), ExtResource("medium"), ExtResource("hard")])
+levels = Array[ExtResource("difficulty_script")]([ExtResource("easy"), ExtResource("medium"), ExtResource("hard"), ExtResource("expert")])
 
 [node name="Camera" type="Camera3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.5, 0.866025, 0, -0.866025, 0.5, 6.5, 17.3, 17.4)
