@@ -74,7 +74,7 @@ text = "With a friend"
 
 [node name="Row" type="HBoxContainer" parent="Center/Lines/Plate/Items"]
 layout_mode = 2
-theme_override_constants/separation = 20
+theme_override_constants/separation = 60
 
 [node name="Settings" type="Button" parent="Center/Lines/Plate/Items/Row"]
 layout_mode = 2
