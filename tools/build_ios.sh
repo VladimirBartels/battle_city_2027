@@ -65,9 +65,10 @@ run_xcodebuild() {
 	fi
 }
 
-# A text from the preset iOS.
+# A text from the preset iOS, which ends where the next one begins.
 preset() {
-	sed -n '/^name="iOS"$/,$p' "$root/export_presets.cfg" | sed -n "s|^$1=\"\\(.*\\)\"\$|\\1|p"
+	sed -n '/^name="iOS"$/,/^\[preset\.[0-9]*\]$/p' "$root/export_presets.cfg" |
+		sed -n "s|^$1=\"\\(.*\\)\"\$|\\1|p"
 }
 
 plist() {
