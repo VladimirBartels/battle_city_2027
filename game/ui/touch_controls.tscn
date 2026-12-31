@@ -1,0 +1,85 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/ui/touch_controls.gd" id="script"]
+[ext_resource type="Script" path="res://game/ui/touch_shape.gd" id="shape"]
+[ext_resource type="Texture2D" path="res://game/assets/ui/touch_stick.svg" id="stick"]
+[ext_resource type="Texture2D" path="res://game/assets/ui/touch_stick_pressed.svg" id="stick_pressed"]
+[ext_resource type="Texture2D" path="res://game/assets/ui/touch_knob.svg" id="knob"]
+[ext_resource type="Texture2D" path="res://game/assets/ui/touch_knob_pressed.svg" id="knob_pressed"]
+[ext_resource type="Texture2D" path="res://game/assets/ui/touch_cross.svg" id="cross"]
+[ext_resource type="Texture2D" path="res://game/assets/ui/touch_arrow_up.svg" id="arrow_up"]
+[ext_resource type="Texture2D" path="res://game/assets/ui/touch_arrow_up_pressed.svg" id="arrow_up_pressed"]
+[ext_resource type="Texture2D" path="res://game/assets/ui/touch_arrow_right.svg" id="arrow_right"]
+[ext_resource type="Texture2D" path="res://game/assets/ui/touch_arrow_right_pressed.svg" id="arrow_right_pressed"]
+[ext_resource type="Texture2D" path="res://game/assets/ui/touch_arrow_down.svg" id="arrow_down"]
+[ext_resource type="Texture2D" path="res://game/assets/ui/touch_arrow_down_pressed.svg" id="arrow_down_pressed"]
+[ext_resource type="Texture2D" path="res://game/assets/ui/touch_arrow_left.svg" id="arrow_left"]
+[ext_resource type="Texture2D" path="res://game/assets/ui/touch_arrow_left_pressed.svg" id="arrow_left_pressed"]
+[ext_resource type="Texture2D" path="res://game/assets/ui/touch_fire.svg" id="fire"]
+[ext_resource type="Texture2D" path="res://game/assets/ui/touch_fire_pressed.svg" id="fire_pressed"]
+
+[node name="TouchControls" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("script")
+
+[node name="Stick" type="Control" parent="."]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("shape")
+texture = ExtResource("stick")
+texture_pressed = ExtResource("stick_pressed")
+
+[node name="Knob" type="Control" parent="."]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("shape")
+texture = ExtResource("knob")
+texture_pressed = ExtResource("knob_pressed")
+
+[node name="Cross" type="Control" parent="."]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("shape")
+texture = ExtResource("cross")
+
+[node name="Up" type="Control" parent="Cross"]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("shape")
+texture = ExtResource("arrow_up")
+texture_pressed = ExtResource("arrow_up_pressed")
+
+[node name="Right" type="Control" parent="Cross"]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("shape")
+texture = ExtResource("arrow_right")
+texture_pressed = ExtResource("arrow_right_pressed")
+
+[node name="Down" type="Control" parent="Cross"]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("shape")
+texture = ExtResource("arrow_down")
+texture_pressed = ExtResource("arrow_down_pressed")
+
+[node name="Left" type="Control" parent="Cross"]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("shape")
+texture = ExtResource("arrow_left")
+texture_pressed = ExtResource("arrow_left_pressed")
+
+[node name="Fire" type="Control" parent="."]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("shape")
+texture = ExtResource("fire")
+texture_pressed = ExtResource("fire_pressed")

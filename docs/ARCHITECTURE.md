@@ -8,7 +8,7 @@ Godot 4.8 stable, the standard build without Mono, and typed GDScript. The Mobil
 command sources -> core (simulation) -> events -> view / audio / ui
 ```
 - **core**: rules, field, tanks, bullets, waves, score. Knows nothing about scene nodes, graphics, sound or the keyboard. Fixed step of 60 ticks per second, randomness through a seed. Tested without a window.
-- **Command source**: gives a tank its direction and shot for each tick. Implementations: keyboard (one `KeyboardSource` per human at this computer, each with its own keys), the computer driving enemies, the computer as a partner, and commands that come from a game with a friend (`GivenSource`), later a gamepad and a touch screen. A second player is only one more source: which source drives which player is decided in `_make_sources` of `game/main.gd` and nowhere else.
+- **Command source**: gives a tank its direction and shot for each tick. Implementations: keyboard (one `KeyboardSource` per human at this computer, each with its own keys), the computer driving enemies, the computer as a partner, commands that come from a game with a friend (`GivenSource`), and a touch screen (`TouchSource`), later a gamepad. `CombinedSource` gives one human several devices: on a touch device the keyboard and the touch screen. A second player is only one more source: which source drives which player is decided in `_make_sources` of `game/main.gd` and nowhere else; `_human_source` beside it gives the source of the only human at this device, also for a game with a friend.
 - **view, audio, ui**: read the state and events, never change the rules.
 
 `Simulation.players` holds what outlives a tank: lives, score, the spawn point, the wait for a new tank. A respawned tank is a new `Tank` with a new id. `BattleCommands` collects the commands of a tick: from one source per player and from an `EnemySource` for every enemy.
@@ -217,6 +217,7 @@ It imports changes and runs `tests/run_tests.gd` in four processes, each with a 
 ## Window
 - The default window is 900 × 563, the minimum is 640 × 480. These are sizes at scale 1, `game/window_layout.gd` multiplies them by the screen scale.
 - At startup the window is shrunk to the usable area of its screen (without the menu bar and the Dock, with room for the title bar), keeps 16:10 and is centered. It gets smaller than the minimum only on a screen that has no room for it. Headless runs, iOS, fullscreen and the window embedded in the editor are left alone.
+- `-- --touch` makes a computer a touch device with the mouse as the finger, see "Preparing for iOS".
 - `-- --half=left` or `right` puts the window into one half of the screen, `-- --settings=<path>` gives a copy its own settings file: for two copies on one computer.
 - On macOS, Godot measures all screens by the largest scale among them. A regular 1920 × 1080 monitor next to a Retina display is reported as 3840 × 2160, so the scale comes from `screen_get_max_scale()`, not from the window's own screen.
 - `project.godot` holds the default size at scale 2, so that the window does not change its size at startup on a Mac with a Retina display.
@@ -231,8 +232,23 @@ It imports changes and runs `tests/run_tests.gd` in four processes, each with a 
 - `user://` is the same folder as in runs from source: `~/Library/Application Support/Godot/app_userdata/Battle City 2027`. It depends on `application/config/name`.
 - The app accepts `--audio-driver`, `--headless` and `--quit-after`, but refuses `--path`, `--scene` and `--main-pack`.
 
+## iOS build
+`tools/build_ios.sh --simulator` or `--device` imports the assets, exports the preset `iOS` as a project for Xcode, builds it with `xcodebuild` and checks the app: bundle identifier, version, minimum iOS, architecture, both landscape orientations, icon, launch screen, game data, no texts for permissions, and for a device the signature and no entitlements beyond those of every app in development. The results are in `build/ios/simulator` and `build/ios/device`, the output of Xcode in `build/ios/xcodebuild.log`. The script deletes nothing outside `build/ios`.
+
+- The version comes from `project.godot`, as on macOS. The filter is the same as well. Godot reads the iOS icon and the launch image from the project when it exports, so they are not in the game data.
+- The repository is public. The preset has only the placeholder `0000000000` for the team, because Godot refuses an empty one. `--device` takes the real ID from `IOS_TEAM_ID` or from `tools/ios/team_id`, which Git ignores, and puts it into the generated project in `build/ios/project`.
+- `--device` signs automatically and installs on a connected device. It changes nothing in the Apple account unless `--allow-provisioning-updates` is given: then Xcode may register the app and the device and make a profile or a certificate.
+- Godot writes empty texts for camera, microphone and photos into `Info.plist`. The script removes them.
+- The launch screen has the color of the ground. `tools/ios/launch_image.png` is one pixel of it: without an image Godot would show its logo.
+- Simulator: the templates of Godot 4.8 have only x86_64 code for it, the simulators of Xcode 27 run only arm64. `tools/ios/simulator_library.py` makes the library out of the one for the iPhone by changing the platform named in its object files. `tools/ios/simulator_metal.m` covers four gaps in the Metal of the simulator, so that the Mobile renderer runs. Neither is part of a build for a device. The simulator shows layout, touch and flow of the game, not its speed.
+
 ## Preparing for iOS
 - Landscape orientation only, both ways (sensor landscape). The view is designed for aspect ratios from 4:3, see "Window" for the sizes on a Mac. `game/view/field_camera.gd` holds what the field, the player boards and the enemy reserve need in height and in width, and the tighter one sets the angle, so all of them stay visible in any window. The field is in the center. The place and the tilt are set in `game/main.tscn`. `tests/test_main_scene.gd` checks the corners of all of them.
-- The interface respects different aspect ratios. Safe areas (notch, rounded corners) are still to be done for the numbers and the pause button.
+- The interface respects different aspect ratios.
+- `TouchDevice.is_present` is the only place that decides whether there is a touch screen: true in a mobile build and with `-- --touch`. The touch controls, the row "Steering", the shorter main menu, the texts without keys and the safe areas depend on it. Without it nothing changes. Tests set it before they open a scene.
+- Touch controls: `TouchLayout` says where they are and where they react, `TouchSource` what the fingers mean, `TouchControls` in `ui` shows both, and a `TouchShape` is the picture of one part, with another one for a finger on it. Only real touch events count, not the mouse events Godot makes from them. The controls take no input themselves, so the pause button and the windows get their touches first. They are there from the opening of a stage on: a finger put down then counts when the battle begins.
+- The controls stand in the columns beside the field. At 4:3 these are only 58 units wide: the controls are smaller there and cover the frame, and the cross also a third of a tile of the field.
+- Safe areas: `SafeArea` turns `DisplayServer.get_display_safe_area()` into units of the viewport. On a touch device `Main` looks at it in every frame, because the size of the screen stays the same when a phone is turned over, and fits the numbers, hints, signs, the version and the touch controls into it. The windows are in the center and fit without it. Tests and pictures put their own function into `SafeArea.read_area`.
+- The keyboard on the screen covers the lower half. `MenuWindow._type_on_screen` moves a window with a text field up, so that the field and its message stay visible; Return or a touch beside the field closes the keyboard. `SafeArea.read_keyboard_height` stands for its height in tests.
 - No required action is available only from the keyboard.
 - The target is 60 frames per second, without heavy screen effects.

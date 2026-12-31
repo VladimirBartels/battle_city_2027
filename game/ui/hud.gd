@@ -10,6 +10,9 @@ const TAG: PackedScene = preload("res://game/ui/score_tag.tscn")
 const SEPARATION: int = 56
 const NAMED_SEPARATION: int = 24
 
+## On a phone the hints share a narrow column with the touch controls.
+const SMALL_HINT_FONT: int = 24
+
 ## Pictures of the tanks in the order of the players. Players beyond the list get the last one.
 @export var player_icons: Array[Texture2D]
 
@@ -50,6 +53,22 @@ var _tags: Array[ScoreTag] = []
 
 func _ready() -> void:
 	_pause.pressed.connect(pause_chosen.emit)
+
+
+## Keeps everything in the `area`, see `SafeArea.fit`. The scores stay above the field, in the center of the view.
+## `hint_inset`: from the sides and the lower edge of the area to the hints.
+func fit(area: Rect2, view: Vector2, hint_inset: Vector2) -> void:
+	SafeArea.fit(self, area, view)
+	var shift: float = view.x / 2.0 - area.get_center().x
+	_scores.offset_left = shift
+	_scores.offset_right = shift
+	for index: int in _hints.size():
+		var side: float = hint_inset.x if index == 0 else -hint_inset.x
+		_hints[index].add_theme_font_size_override(&"font_size", SMALL_HINT_FONT)
+		_hints[index].offset_left = side
+		_hints[index].offset_right = side
+		_hints[index].offset_top = -hint_inset.y
+		_hints[index].offset_bottom = -hint_inset.y
 
 
 func refresh(simulation: Simulation) -> void:

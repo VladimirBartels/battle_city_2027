@@ -248,6 +248,21 @@ Wanted by the user. All O unless marked. All rules of "Second player" hold, the 
 - Pause, sound and all windows are shared: whoever presses first decides. Pausing or losing the focus lets go of the keys of both.
 - Some keyboards do not report many keys held at once. The game cannot change that. Gamepads may come later.
 
+## Touch controls
+For the iPhone. All O unless marked.
+
+- The controls are shown only on a device with a touch screen, during a battle. A connected keyboard works as well.
+- Steering is chosen in the settings and remembered (decided by the user): "Stick", the default, or "Cross".
+  - Stick: it appears where the thumb touches the left half of the screen. The tank drives in one of the 4 directions, the one nearest to the thumb, and stands while the thumb is in the small middle. Near a diagonal the present direction is kept, so that it does not flicker. When the thumb goes further than the edge, the stick follows it.
+  - Cross: 4 arrows in a fixed place at the bottom left. The thumb can slide from one arrow to the next without lifting.
+- Fire: a large button at the bottom right. Holding it goes on shooting, like holding the fire key. A short tap always fires a shot. The area that reacts is larger than the picture.
+- Driving and shooting work at the same time, each finger belongs to the control it touched first.
+- The cross, the fire button and the stick at rest do not cover the field, the boards beside it or the pause button. Only the stick under the thumb may lie over the field. On an iPad there is less room, and the cross covers a small part of the lower left corner.
+- A finger that is already on the controls when the battle begins counts at once. Nothing is fired by a tap before that.
+- Whoever is out takes a life of the partner with the fire button, like with the fire key.
+- "2 players" is not in the menu there, because it needs a keyboard (decided by the user). The window "Controls", which lists keys, is not offered either.
+- When the app goes to the background, the battle is paused like after a loss of the focus.
+
 ## Playing with a friend
 All O. Two humans on two computers, in the place of the partner played by the computer. The first version is only for testing with friends.
 
@@ -257,7 +272,7 @@ All O. Two humans on two computers, in the place of the partner played by the co
   - A code is good for one game and for two players. The game starts by itself as soon as both are there.
 - Both need the same version of the game. If the versions differ, both see a message that says so, and no game starts.
 - Whoever created the game is player 1, the friend is player 2. All rules of "Second player" hold; the battle does not know that a human plays.
-- Both computers calculate the same battle, only the commands are sent. Every command takes effect a short time after the key press, for both players alike, so that it can arrive in time. The game measures the connection before the start and chooses this time for the whole game: about 0.1 seconds on a good connection, at most about 0.3. On a slow connection both see a short note before the first stage. If a command is late all the same, both battles wait for it; after half a second a sign says so, and `Esc` then offers to leave the game.
+- Both computers calculate the same battle, only the commands are sent. Every command takes effect a short time after the key press, for both players alike, so that it can arrive in time. The game measures the connection before the start and chooses this time for the whole game: about 0.1 seconds on a good connection, at most about 0.3. On a slow connection both see a short note before the first stage. If a command is late all the same, both battles wait for it; after half a second a sign says so, and `Esc`, on a touch screen the pause button, then offers to leave the game.
 - A window that opens by itself during a game with a friend (the friend's pause, a message, the question whether to leave) reacts only after 1 second, so that a player who is still shooting does not press its buttons.
 - Pause: either of the two can pause and continue, always for both. Losing the window focus does not pause, it only releases the keys.
 - "Next stage", "Play stage again", "Play again", "New game" and "Main menu": what one player chooses counts for both. Leaving ends the game for the friend as well, with a message.

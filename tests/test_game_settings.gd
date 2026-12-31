@@ -104,6 +104,22 @@ func test_game_length_is_remembered() -> void:
 	_remove()
 
 
+func test_steering_is_remembered() -> void:
+	_remove()
+	check_eq(GameSettings.new(path).steering, TouchSource.Steering.STICK, "without a file")
+	for steering: TouchSource.Steering in [TouchSource.Steering.CROSS, TouchSource.Steering.STICK]:
+		var settings: GameSettings = GameSettings.new(path)
+		var changes: Array[int] = [0]
+		settings.changed.connect(func() -> void: changes[0] += 1)
+		settings.steering = steering
+		check_eq([GameSettings.new(path).steering, changes[0]], [steering, 1], TouchSource.TITLES[steering])
+	for line: String in ["", "steering=", "steering=2", "steering=-1", "steering=0.5", "steering=\"1\"", "steering=null", "steering=99999999999999999999"]:
+		_write(("[volume]\n\nsounds=3\n\n[touch]\n\n" + line).to_utf8_buffer())
+		var settings: GameSettings = GameSettings.new(path)
+		check_eq([settings.steering, settings.sounds], [TouchSource.Steering.STICK, 3], "file with '%s'" % line)
+	_remove()
+
+
 func _write(bytes: PackedByteArray) -> void:
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	file.store_buffer(bytes)

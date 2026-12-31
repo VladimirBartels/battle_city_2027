@@ -62,6 +62,11 @@ var _shared_keyboards: Array[KeyboardSource] = [
 	KeyboardSource.new(KeyLayout.SHARED[0]), KeyboardSource.new(KeyLayout.SHARED[1]),
 ]
 var _shift_keys: ShiftKeys = ShiftKeys.new()
+## For the only human at this device, together with the keyboard. It gets events only on a touch device.
+var _touch: TouchSource = TouchSource.new()
+var _has_touch: bool = TouchDevice.is_present
+## What the places of the interface were last made for on a touch device: the safe area and the size of the view.
+var _fitted: Array = []
 ## Chosen in the main menu and kept for every new game until the next choice there.
 var _mode: MainMenu.Mode = MainMenu.Mode.ONE_PLAYER
 ## Of the game in progress. It comes from the settings when a game is chosen in the main menu, with a friend from the
@@ -79,10 +84,11 @@ var _fresh_keys: Dictionary[Key, bool] = {}
 ## Until this time of the computer the pointer presses nothing.
 var _no_clicks_until_msec: int = 0
 
-@onready var _camera: Camera3D = $Camera
+@onready var _camera: FieldCamera = $Camera
 @onready var _view: GameView = $View
 @onready var _audio: GameAudio = $Audio
 @onready var _hud: Hud = $Hud
+@onready var _touch_controls: TouchControls = $TouchControls
 @onready var _main_menu: MainMenu = $MainMenu
 @onready var _pause_menu: PauseMenu = $PauseMenu
 @onready var _outcome: Outcome = $Outcome
@@ -99,6 +105,10 @@ var _no_clicks_until_msec: int = 0
 func _ready() -> void:
 	WindowLayout.apply(get_window(), WINDOW_HALVES.get(_option("half"), WindowLayout.Half.NONE))
 	_add_menu_keys()
+	_touch_controls.source = _touch
+	if TouchDevice.is_imitated():
+		# Buttons know both events for one click. The touch controls only listen to the touch.
+		Input.emulate_touch_from_mouse = true
 	if settings_path == GameSettings.DEFAULT_PATH and not _option("settings").is_empty():
 		settings_path = _option("settings")
 	_settings = GameSettings.new(settings_path)
@@ -142,13 +152,13 @@ func _exit_tree() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+	# In the background an app on a phone is PAUSED, and the focus comes back after that.
+	if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
 		_has_focus = false
 		_shift_keys.forget()
+		_release_keys()
 		_update_clock()
-		if _friend != null:
-			_release_keys()
-		elif state == State.BATTLE:
+		if _friend == null and state == State.BATTLE:
 			_pause()
 	elif what == NOTIFICATION_WM_WINDOW_FOCUS_IN or what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_has_focus = true
@@ -184,6 +194,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if state == State.BATTLE and not _leave_window.visible:
 		for keyboard: KeyboardSource in _keyboards():
 			keyboard.handle_event(event)
+	# The thumbs may take their places during the opening. Nobody asks for commands before the battle.
+	if _has_touch and (state == State.BATTLE or state == State.OPENING) and not _leave_window.visible:
+		_touch.handle_event(event)
 	var key_event: InputEventKey = event as InputEventKey
 	if key_event == null or not key_event.pressed or key_event.echo:
 		return
@@ -203,6 +216,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_open_main_menu()
 		elif _controls_window.visible and key == KEY_ESCAPE:
 			_close_controls()
+
+
+func _process(_delta: float) -> void:
+	if _has_touch:
+		_fit_to_screen()
 
 
 # After the outcome the ticks go on for the effects and the music that are still due.
@@ -339,7 +357,7 @@ func _follow_friend() -> bool:
 
 # Returns whether there is a tick to play.
 func _advance_friend() -> bool:
-	match _friend.advance(_keyboard):
+	match _friend.advance(_human_source()):
 		FriendGame.Turn.TICK:
 			return true
 		FriendGame.Turn.PAUSE:
@@ -503,6 +521,7 @@ func _keyboards() -> Array[KeyboardSource]:
 func _release_keys() -> void:
 	for keyboard: KeyboardSource in _keyboards():
 		keyboard.release_all()
+	_touch.release_all()
 
 
 func _player_count() -> int:
@@ -515,12 +534,17 @@ func _make_sources() -> Array[CommandSource]:
 		return [_friend.sources[0], _friend.sources[1]]
 	if _is_shared():
 		return [_shared_keyboards[0], _shared_keyboards[1]]
-	var sources: Array[CommandSource] = [_keyboard]
+	var sources: Array[CommandSource] = [_human_source()]
 	if _mode == MainMenu.Mode.WITH_COMPUTER:
 		var generator: RandomNumberGenerator = RandomNumberGenerator.new()
 		generator.seed = battle_seed + 3
 		sources.append(PartnerSource.new(simulation, 1, _level_balance.partner_behavior, generator))
 	return sources
+
+
+# The only human at this device, also in a game with a friend.
+func _human_source() -> CommandSource:
+	return CombinedSource.new([_touch, _keyboard]) if _has_touch else _keyboard
 
 
 # After a victory, unless it was the last stage.
@@ -557,10 +581,15 @@ func _resume() -> void:
 	_audio.resume()
 
 
-# Closes all windows. Keys held at this moment count for nothing until they are pressed again.
+# Closes all windows. Keys held at this moment count for nothing until they are pressed again. So do fingers, except when
+# the opening gives way to the battle.
 func _enter(new_state: State) -> void:
+	var is_battle_after_opening: bool = state == State.OPENING and new_state == State.BATTLE
 	state = new_state
-	_release_keys()
+	if is_battle_after_opening:
+		_touch.forget_tap()
+	else:
+		_release_keys()
 	_fresh_keys.clear()
 	_no_clicks_until_msec = 0
 	_waiting_sign.hide()
@@ -570,6 +599,8 @@ func _enter(new_state: State) -> void:
 	_view.show()
 	_hud.visible = state != State.MENU
 	_hud.can_pause = state == State.BATTLE
+	_touch.steering = _settings.steering
+	_touch_controls.visible = _has_touch and (state == State.BATTLE or state == State.OPENING)
 	for window: Control in [
 		_main_menu, _settings_window, _controls_window, _lobby, _pause_menu, _outcome, _ceremony, _opening, _leave_window,
 	]:
@@ -600,6 +631,22 @@ func _load_stages() -> bool:
 	if _stages.is_empty():
 		push_error("The campaign has no stages")
 	return not _stages.is_empty()
+
+
+# On a touch device: keeps the interface clear of the notch and the rounded corners, and the touch controls clear of the
+# field. Looks every time, because the system does not tell when a phone is turned over from one landscape to the other.
+func _fit_to_screen() -> void:
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	var area: Rect2 = SafeArea.of(self)
+	if _fitted == [area, view]:
+		return
+	_fitted = [area, view]
+	var sides: Vector2 = _camera.frame_sides()
+	_touch.layout = TouchLayout.new(view, area, sides.x, sides.y)
+	_hud.fit(area, view, _touch.layout.text_inset)
+	_main_menu.fit(area, view)
+	for window: Control in [_notice, _waiting_sign]:
+		SafeArea.fit(window, area, view)
 
 
 func _ignore_clicks(msec: int) -> void:

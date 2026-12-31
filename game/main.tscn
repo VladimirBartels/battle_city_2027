@@ -12,6 +12,7 @@
 [ext_resource type="Resource" path="res://game/data/difficulty_expert.tres" id="expert"]
 [ext_resource type="Resource" path="res://game/data/campaign.tres" id="campaign"]
 [ext_resource type="PackedScene" path="res://game/ui/hud.tscn" id="hud"]
+[ext_resource type="PackedScene" path="res://game/ui/touch_controls.tscn" id="touch_controls"]
 [ext_resource type="PackedScene" path="res://game/ui/main_menu.tscn" id="main_menu"]
 [ext_resource type="PackedScene" path="res://game/ui/pause_menu.tscn" id="pause_menu"]
 [ext_resource type="PackedScene" path="res://game/ui/outcome.tscn" id="outcome"]
@@ -46,6 +47,8 @@ script = ExtResource("audio_script")
 sounds = ExtResource("sounds")
 
 [node name="Hud" parent="." instance=ExtResource("hud")]
+
+[node name="TouchControls" parent="." instance=ExtResource("touch_controls")]
 
 [node name="MainMenu" parent="." instance=ExtResource("main_menu")]
 

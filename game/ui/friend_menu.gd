@@ -24,6 +24,7 @@ func _ready() -> void:
 	_tank_name.focus_entered.connect(_tank_name.edit)
 	_tank_name.text_changed.connect(_on_text_changed)
 	_tank_name.text_submitted.connect(func(_text: String) -> void: _create.grab_focus())
+	_type_on_screen(_tank_name, _tank_name)
 	_create.pressed.connect(create_chosen.emit)
 	_join.pressed.connect(join_chosen.emit)
 	_back.pressed.connect(back_chosen.emit)
@@ -32,7 +33,8 @@ func _ready() -> void:
 func open(last_name: String) -> void:
 	_tank_name.text = last_name
 	_tank_name.caret_column = last_name.length()
-	_show_with(_create if not last_name.is_empty() else _tank_name)
+	# The keyboard of a touch screen would cover the buttons, so it waits for a touch.
+	_show_with(_create if not last_name.is_empty() or TouchDevice.is_present else _tank_name)
 
 
 func _on_text_changed(text: String) -> void:

@@ -13,3 +13,6 @@ __pycache__/
 # Claude Code
 .claude/settings.local.json
 .claude/worktrees/
+
+# The ID of an Apple developer team, for tools/build_ios.sh
+/tools/ios/team_id

@@ -140,7 +140,7 @@ func test_number_of_the_stage() -> void:
 
 func test_version_in_the_main_menu() -> void:
 	var menu: MainMenu = _open("res://game/ui/main_menu.tscn")
-	check_eq(_text(menu, "Version"), "v%s" % ProjectSettings.get_setting("application/config/version"), "text")
+	check_eq(_text(menu, "Corner/Version"), "v%s" % ProjectSettings.get_setting("application/config/version"), "text")
 	menu.free()
 
 
@@ -232,14 +232,23 @@ func test_very_wide_names() -> void:
 	label.free()
 
 
-func test_no_quit_on_ios() -> void:
-	var menu: MainMenu = _open("res://game/ui/main_menu.tscn")
-	var quit: Button = menu.get_node("Center/Lines/Plate/Items/Row/Quit")
-	menu.set_platform("macOS")
-	check(quit.visible, "macOS")
-	menu.set_platform("iOS")
-	check(not quit.visible, "iOS")
-	menu.free()
+func test_main_menu_on_a_touch_device() -> void:
+	for is_touch: bool in [false, true]:
+		TouchDevice.is_present = is_touch
+		var menu: MainMenu = _open("res://game/ui/main_menu.tscn")
+		var shown: Array = menu.find_children("*", "Button", true, false).filter(func(button: Button) -> bool: return button.visible).map(func(button: Button) -> String: return button.text)
+		check_eq(shown, ["1 player", "With computer", "With a friend", "Settings"] if is_touch else ["1 player", "2 players", "With computer", "With a friend", "Settings", "Quit"], "items, touch: %s" % is_touch)
+		menu.free()
+	TouchDevice.is_present = false
+
+
+func test_waiting_sign_on_a_touch_device() -> void:
+	TouchDevice.is_present = true
+	var sign: WaitingSign = _open("res://game/ui/waiting_sign.tscn")
+	sign.show_for("Anna", true)
+	check_eq(_text(sign, "Plate/Text"), "Waiting for Anna… Pause: leave", "names no key")
+	sign.free()
+	TouchDevice.is_present = false
 
 
 ## The designer's theme finds its styles by these names, and is set in one place per scene.

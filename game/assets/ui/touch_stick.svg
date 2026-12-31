@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+<path d="M0 100a100 100 0 1 0 200 0a100 100 0 1 0 -200 0ZM17 100a83 83 0 1 0 166 0a83 83 0 1 0 -166 0Z" fill="#B98A57" fill-rule="evenodd" opacity="0.04"/>
+<circle cx="100" cy="100" r="84" fill="#D3BA93"/>
+<path d="M4 103a96 96 0 1 0 192 0a96 96 0 1 0 -192 0ZM17 103a83 83 0 1 0 166 0a83 83 0 1 0 -166 0Z" fill="#B98A57" fill-rule="evenodd"/>
+<path d="M4 98a96 96 0 1 0 192 0a96 96 0 1 0 -192 0ZM17 98a83 83 0 1 0 166 0a83 83 0 1 0 -166 0Z" fill="#F7DDB0" fill-rule="evenodd"/>
+<path d="M5 100a95 95 0 1 0 190 0a95 95 0 1 0 -190 0ZM17 100a83 83 0 1 0 166 0a83 83 0 1 0 -166 0Z" fill="#EBCB97" fill-rule="evenodd"/>
+<path d="M90 37L100 27L110 37Z" fill="#9A6A42" stroke="#9A6A42" stroke-width="4" stroke-linejoin="round"/>
+<path d="M163 90L173 100L163 110Z" fill="#9A6A42" stroke="#9A6A42" stroke-width="4" stroke-linejoin="round"/>
+<path d="M110 163L100 173L90 163Z" fill="#9A6A42" stroke="#9A6A42" stroke-width="4" stroke-linejoin="round"/>
+<path d="M37 110L27 100L37 90Z" fill="#9A6A42" stroke="#9A6A42" stroke-width="4" stroke-linejoin="round"/>
+</svg>

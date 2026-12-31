@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+<circle cx="100" cy="100" r="100" fill="#6E4527" opacity="0.04"/>
+<circle cx="100" cy="103" r="96" fill="#6E4527"/>
+<circle cx="100" cy="98" r="96" fill="#B98A57"/>
+<circle cx="100" cy="100" r="95" fill="#9A6A42"/>
+<circle cx="100" cy="100" r="84" fill="#553219"/>
+<circle cx="100" cy="105" r="78" fill="#B0720F"/>
+<circle cx="100" cy="104.5" r="78" fill="#B0720F"/>
+<circle cx="100" cy="104" r="78" fill="#FFCB57"/>
+<circle cx="100" cy="106" r="76" fill="#F2B632"/>
+<path d="M100 29L112.9 55.7L137.5 39.05L135.4 68.64L165 66.5L148.3 91.06L175 104L148.3 116.9L165 141.5L135.4 139.4L137.5 169L112.9 152.3L100 179L87.06 152.3L62.5 169L64.64 139.4L35.05 141.5L51.7 116.9L25 104L51.7 91.06L35.05 66.5L64.64 68.64L62.5 39.05L87.06 55.7Z" fill="#F6E9D2" stroke="#F6E9D2" stroke-width="4" stroke-linejoin="round"/>
+<g transform="translate(100 106) rotate(35)">
+<path d="M-15 31V-8C-15 -24 -7 -34 0 -40C7 -34 15 -24 15 -8V31Z" fill="#F2B632" stroke="#4A2E1F" stroke-width="7" stroke-linejoin="round"/>
+<path d="M-15 -8C-15 -24 -7 -34 0 -40C7 -34 15 -24 15 -8Z" fill="#4A2E1F"/>
+<rect x="-15" y="14" width="30" height="6" rx="0" fill="#4A2E1F"/>
+</g>
+</svg>

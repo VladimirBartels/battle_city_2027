@@ -24,6 +24,12 @@ FLAG, FLAG_SIDE = "#2F6DB5", "#1F4C82"
 RING_OUT, POINTER_OUT = 10, 42
 BUTTON_HEIGHT, PLAY_HEIGHT = 73, 87  # as drawn
 TOUCH_BUTTON, TOUCH_ICON, TOUCH_SLIDER = 11, 13, 94  # invisible margins, height
+# Touch controls, as large as TouchLayout makes them at most. Of the cross: the width of its arms.
+STICK, CROSS, ARM = 200, 250, 90
+HOLLOW = "#553219"  # behind a sunken block
+DISH = "#D3BA93"
+# Around a shape in its own color. Without it Godot mixes black from the empty pixels into the edge.
+HALO = ' opacity="0.04"'
 # From the edge of a slider to its visible track.
 TRACK_INSET = 36
 
@@ -255,6 +261,90 @@ def title():
     return svg(round(pole + wide + 12), 184, *parts)
 
 
+# --- Touch controls ---
+
+def polygon(points, fill, round_off, extra=""):
+    """The line in the same color rounds the corners."""
+    return '<path d="M%sZ" fill="%s" stroke="%s" stroke-width="%g" stroke-linejoin="round"%s/>' % (
+        "L".join("%.4g %.4g" % p for p in points), fill, fill, round_off, extra)
+
+
+def turned(points, quarters, x=0.0, y=0.0):
+    """Turns points that look up clockwise around the origin, then moves them. Quarters are values of `Direction`."""
+    for _ in range(quarters):
+        points = [(-b, a) for a, b in points]
+    return [(a + x, b + y) for a, b in points]
+
+
+def ring(x, y, outer, inner, fill, extra=""):
+    circles = "".join("M%g %ga%g %g 0 1 0 %g 0a%g %g 0 1 0 %g 0Z" % (x - r, y, r, r, 2 * r, r, r, -2 * r) for r in (outer, inner))
+    return '<path d="%s" fill="%s" fill-rule="evenodd"%s/>' % (circles, fill, extra)
+
+
+def disc(x, y, radius, fill, light, side, depth):
+    """Round block, seen a little from the front: `y` is the center of its upper side."""
+    return [circle(x, y + depth * k / 4, radius, side) for k in (4, 2)] + [circle(x, y, radius, light), circle(x, y + 2, radius - 2, fill)]
+
+
+def stick_plate(held):
+    """Dish with a mark for every direction. Without a thumb it is pale. With one the dish lets the field through."""
+    middle, outer, inner = STICK / 2, STICK / 2 - 4, STICK / 2 - 17
+    rim, light, side, mark = (WOOD, WOOD_LIGHT, WOOD_SIDE, CARD) if held else (BLOCK, BLOCK_LIGHT, BLOCK_SIDE, WOOD)
+    parts = [ring(middle, middle, outer + 4, inner, side, HALO), circle(middle, middle, inner + 1, WOOD_SIDE if held else DISH, ' fill-opacity="0.6"' if held else "")]
+    parts += [ring(middle, middle + 3, outer, inner, side), ring(middle, middle - 2, outer, inner, light), ring(middle, middle, outer - 1, inner, rim)]
+    parts += [polygon(turned([(-10, -63), (0, -73), (10, -63)], quarters, middle, middle), mark, 4) for quarters in range(4)]
+    return svg(STICK, STICK, *parts)
+
+
+def stick_knob(held):
+    size = STICK / 2
+    middle, depth = size / 2, 4 if held else 8
+    top = middle - 3 if held else middle - 5
+    fill, light, side = (AMBER, AMBER_LIGHT, AMBER_SIDE) if held else (BLOCK, BLOCK_LIGHT, BLOCK_SIDE)
+    # A hollow for the thumb: its upper edge is in the shade, its lower one in the light.
+    return svg(size, size, circle(middle, top + depth / 2, 43 + depth / 2 + 2, side, HALO), *disc(middle, top, 43, fill, light, side, depth), circle(middle, top, 25, side, ' fill-opacity="0.55"'),
+               circle(middle, top + 3, 24, light), circle(middle, top + 2, 23.5, fill))
+
+
+def cross_board():
+    middle, arm = CROSS / 2, ARM / 2
+    def shape(inset, dy, fill, round_off=14, extra=""):
+        a, b = arm - inset, middle - inset
+        corners = [(-a, -a), (-a, -b), (a, -b)]
+        return polygon([p for quarters in range(4) for p in turned(corners, quarters, middle, middle + dy)], fill, round_off, extra)
+    return svg(CROSS, CROSS, shape(11, 0, WOOD_SIDE, 22, HALO), shape(11, 4, WOOD_SIDE), shape(11, -4, WOOD_LIGHT), shape(11, -2, WOOD), shape(15, -1, HOLLOW))
+
+
+def cross_arrow(quarters, pressed):
+    """Block for one arm of the cross, up to its center. The picture is not turned: the light always comes from above."""
+    middle, arm = CROSS / 2, ARM / 2
+    left, top = [(-arm, -middle), (0, -arm), (-arm, 0), (-middle, -arm)][quarters]
+    width, height = (ARM, middle) if quarters % 2 == 0 else (middle, ARM)
+    outline = [(-30, -112), (30, -112), (30, -43), (0, -13), (-30, -43)]
+    shape = lambda dy, fill: polygon(turned(outline, quarters, -left, dy - top), fill, 8)
+    sign = polygon(turned([(-15, -68), (0, -87), (15, -68)], quarters, -left, (1 if pressed else -5) - top), INK, 7)
+    if pressed:
+        return svg(width, height, shape(1, AMBER_SIDE), shape(2, AMBER), sign)
+    return svg(width, height, shape(2, BLOCK_SIDE), shape(-1, BLOCK_SIDE), shape(-5, BLOCK_LIGHT), shape(-3.5, BLOCK), sign)
+
+
+def fire(pressed):
+    """A shell in front of the flash of its shot. Pressed the flash reaches the edge, so that it shows around the thumb."""
+    middle = STICK / 2
+    parts = [circle(middle, middle, 100, WOOD_SIDE, HALO), circle(middle, middle + 3, 96, WOOD_SIDE), circle(middle, middle - 2, 96, WOOD_LIGHT), circle(middle, middle, 95, WOOD),
+             circle(middle, middle, 84, HOLLOW)]
+    top = middle + 4 if pressed else middle - 8
+    parts += disc(middle, top, 78, AMBER, AMBER_LIGHT, AMBER_SIDE, 1 if pressed else 13)
+    rays = (75, 50) if pressed else (56, 41)
+    flash = [(middle + rays[k % 2] * math.sin(k * math.pi / 12), top - rays[k % 2] * math.cos(k * math.pi / 12)) for k in range(24)]
+    parts.append(polygon(flash, CARD, 4))
+    body = "M-15 31V-8C-15 -24 -7 -34 0 -40C7 -34 15 -24 15 -8V31Z"
+    parts += ['<g transform="translate(%g %g) rotate(35)">' % (middle, top + 2),
+              '<path d="%s" fill="%s" stroke="%s" stroke-width="7" stroke-linejoin="round"/>' % (body, AMBER, INK),
+              '<path d="M-15 -8C-15 -24 -7 -34 0 -40C7 -34 15 -24 15 -8Z" fill="%s"/>' % INK, rect(-15, 14, 30, 6, 0, INK), "</g>"]
+    return svg(STICK, STICK, *parts)
+
+
 PICTURES = {
     "window": window, "focus": lambda: focus(BUTTON_HEIGHT), "focus_play": lambda: focus(PLAY_HEIGHT),
     "slider_knob": lambda: knob("normal"), "slider_knob_selected": lambda: knob("selected"),
@@ -262,6 +352,11 @@ PICTURES = {
     "slider_track": lambda: track(WOOD, WOOD_SIDE), "slider_filled": lambda: filled(WOOD_SIDE), "slider_filled_selected": lambda: filled(INK),
     "icon_pause": pause, "icon_life": life, "icon_base_flag": base_flag, "title": title,
     **{"icon_player_%d" % number: (lambda tones=tones: tank(*tones)) for number, tones in PLAYERS.items()},
+    **{name + end: (lambda make=make, pressed=pressed: make(pressed)) for end, pressed in (("", False), ("_pressed", True)) for name, make in {
+        "touch_stick": stick_plate, "touch_knob": stick_knob, "touch_fire": fire,
+        **{"touch_arrow_" + side: (lambda state, quarters=quarters: cross_arrow(quarters, state))
+           for quarters, side in enumerate(("up", "right", "down", "left"))}}.items()},
+    "touch_cross": cross_board,
 }
 
 
@@ -358,7 +453,7 @@ def theme(folder_path):
                 elif group == "fonts":
                     value = 'SubResource("%s")' % value
                 items["%s/%s/%s" % (kind, group, key)] = value
-    used = [name for name in PICTURES if name != "title" and not name.startswith("icon_")]
+    used = [name for name in PICTURES if name != "title" and not name.startswith(("icon_", "touch_"))]
     pictures = ['[ext_resource type="DPITexture" path="%s/%s.svg" id="%s"]' % (folder_path, name, name) for name in used]
     # Without a base font this is the built-in font of Godot, made bolder.
     font = '[sub_resource type="FontVariation" id="bold"]\nvariation_embolden = 0.6\n'
