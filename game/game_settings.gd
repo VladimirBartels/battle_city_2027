@@ -9,6 +9,7 @@ const MAX_VOLUME: int = 10
 const SECTION: String = "volume"
 const TANK_SECTION: String = "tank"
 const GAME_SECTION: String = "game"
+const TOUCH_SECTION: String = "touch"
 
 ## From 0 (silence) to `MAX_VOLUME` (as loud as the files). The battle and the interface.
 var sounds: int = MAX_VOLUME:
@@ -38,6 +39,13 @@ var game_length: int = Campaign.DEFAULT_LENGTH:
 			game_length = possible
 			_save()
 			changed.emit()
+## On a touch screen.
+var steering: TouchSource.Steering = TouchSource.Steering.STICK:
+	set(value):
+		if steering != value:
+			steering = value
+			_save()
+			changed.emit()
 ## For games with a friend, see `TankName`. Empty without one.
 var tank_name: String = "":
 	set(value):
@@ -58,6 +66,7 @@ func _init(path: String = DEFAULT_PATH) -> void:
 	music = _find_number(text, "music", MAX_VOLUME, MAX_VOLUME)
 	level = _find_number(text, "level", Difficulty.Level.size() - 1, Difficulty.Level.MEDIUM) as Difficulty.Level
 	game_length = _find_number(text, "length", Campaign.LENGTHS.max() as int, Campaign.DEFAULT_LENGTH)
+	steering = _find_number(text, "steering", TouchSource.Steering.size() - 1, TouchSource.Steering.STICK) as TouchSource.Steering
 	tank_name = _find_name(text)
 	_path = path
 
@@ -70,6 +79,7 @@ func _save() -> void:
 	file.set_value(SECTION, "music", music)
 	file.set_value(GAME_SECTION, "level", level)
 	file.set_value(GAME_SECTION, "length", game_length)
+	file.set_value(TOUCH_SECTION, "steering", steering)
 	# As numbers: the file then has no symbol that could be damaged or would need quoting.
 	file.set_value(TANK_SECTION, "name", " ".join(Array(TankName.to_code_points(tank_name)).map(str)))
 	var error: Error = file.save(_path)

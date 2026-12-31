@@ -59,6 +59,25 @@ func _check_visible(scene: Main, theme: String, viewport: SubViewport) -> void:
 			check(screen.has_point(camera.unproject_position(point)), "%s is outside the frame %s, theme %s" % [point, size, theme])
 
 
+## The touch controls keep clear of it.
+func test_camera_knows_the_sides_of_the_frame() -> void:
+	var viewport: SubViewport = SubViewport.new()
+	tree.root.add_child(viewport)
+	var scene: Main = (load("res://game/main.tscn") as PackedScene).instantiate()
+	scene.settings_path = settings_path
+	viewport.add_child(scene)
+	var camera: FieldCamera = scene.get_node("Camera")
+	for size: Vector2i in SIZES:
+		viewport.size = size
+		var expected: Vector2 = Vector2(INF, -INF)
+		for corner: int in 8:
+			var x: float = camera.unproject_position(STAND.get_endpoint(corner)).x
+			expected = Vector2(minf(expected.x, x), maxf(expected.y, x))
+		check((camera.frame_sides() - expected).length() < 1.0, "%s at %s, expected %s" % [camera.frame_sides(), size, expected])
+	viewport.queue_free()
+	await tree.process_frame
+
+
 ## In every window shape the interface is laid out on a canvas of its own size, see `display/window/stretch`.
 func test_scores_stay_above_the_field() -> void:
 	var viewport: SubViewport = SubViewport.new()

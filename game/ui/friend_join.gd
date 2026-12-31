@@ -21,6 +21,7 @@ func _ready() -> void:
 	_code.focus_entered.connect(_code.edit)
 	_code.text_changed.connect(func(_text: String) -> void: _set_code(_code.text))
 	_code.text_submitted.connect(func(_text: String) -> void: _on_join())
+	_type_on_screen(_code, _status)
 	_join.pressed.connect(_on_join)
 	_back.pressed.connect(back_chosen.emit)
 

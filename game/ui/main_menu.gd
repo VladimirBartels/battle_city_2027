@@ -16,7 +16,9 @@ enum Mode { ONE_PLAYER, TWO_PLAYERS, WITH_COMPUTER }
 @onready var _with_friend: Button = $Center/Lines/Plate/Items/WithFriend
 @onready var _settings: Button = $Center/Lines/Plate/Items/Row/Settings
 @onready var _quit: Button = $Center/Lines/Plate/Items/Row/Quit
-@onready var _version: Label = $Version
+## Around the version.
+@onready var _corner: Control = $Corner
+@onready var _version: Label = $Corner/Version
 
 
 func _ready() -> void:
@@ -27,13 +29,17 @@ func _ready() -> void:
 	_with_friend.pressed.connect(friend_chosen.emit)
 	_settings.pressed.connect(settings_chosen.emit)
 	_quit.pressed.connect(quit_chosen.emit)
-	set_platform(OS.get_name())
+	if TouchDevice.is_present:
+		# Two players need a keyboard, and an app on a phone does not close itself.
+		_two_players.hide()
+		_quit.hide()
+		_settings.focus_neighbor_bottom = ^""
 	_version.text = "v%s" % ProjectSettings.get_setting("application/config/version")
 
 
-## An iOS app does not close itself. `platform` as in `OS.get_name()`.
-func set_platform(platform: String) -> void:
-	_quit.visible = platform != "iOS"
+## Keeps the version in the `area`, see `SafeArea.fit`. The items are in the center anyway.
+func fit(area: Rect2, view: Vector2) -> void:
+	SafeArea.fit(_corner, area, view)
 
 
 func open() -> void:

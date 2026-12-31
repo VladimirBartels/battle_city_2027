@@ -83,7 +83,9 @@ trap 'exit 130' HUP INT TERM
 # Made in a folder of its own for every build, so that builds do not disturb each other and the present files stay until all checks are over. Inside the app, the names have no
 # version: they come from the name of the project.
 app="$new/$name.app"
-bundle=$(sed -n 's/^application\/bundle_identifier="\(.*\)"$/\1/p' "$root/export_presets.cfg")
+# Only from the preset macOS, which ends where the next one begins.
+bundle=$(sed -n '/^name="macOS"$/,/^\[preset\.[0-9]*\]$/p' "$root/export_presets.cfg" |
+	sed -n 's/^application\/bundle_identifier="\(.*\)"$/\1/p')
 
 # 4.8.stable.official.6b1d9928d -> 4.8.stable
 godot_version=$("$tools/godot.sh" --version | tail -n 1 | sed -E 's/\.[^.]+\.[^.]+$//')

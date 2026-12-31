@@ -11,9 +11,9 @@
   - [x] effects and bonus models
   - [x] interface
 - [x] **5. Sound and music**: first working version, to be tuned after longer play
-- [ ] **6. Polish**
+- [x] **6. Polish**
   - [x] main menu, volume, pause
-  - [ ] balance after longer play
+  - Balance after longer play is now the final stage (decided by the user)
   - [x] macOS build: `tools/build_macos.sh`, ad-hoc signature only
 - [x] **7. Beside the field**
   - Right: 20 small models of the enemy tanks, each disappears when its tank is destroyed
@@ -86,17 +86,20 @@
   - A fourth level above Hard, and Hard itself gets harder: enemies head for the base more, shoot through brick more often, and an extra life costs more points. On Expert they also arrive and shoot faster
   - The numbers are in the section "Levels of difficulty" of `GAME_DESIGN.md` (decided by the user)
   - If Expert is still too easy: enemies that aim when the base or a player is in the line of fire. This is new behavior, not only numbers
+- [ ] **19. iOS version** (wanted by the user): touch controls, safe areas, icon, export preset
+  - Steering with a stick or a cross, chosen in the settings, and a fire button (decided by the user). The rules are in the section "Touch controls" of `GAME_DESIGN.md`
+  - "2 players" is hidden there (decided by the user)
+  - [x] Xcode 27.3 with the iPhone Simulator installed
+  - [x] Apple Account added in Xcode (done by the user)
+  - [x] iOS export templates of Godot 4.8
+  - [x] signing certificate "Apple Development"
+- [ ] **20. Test on an iPhone**: speed, heat and battery, sound, readability on the small screen, touch controls. Needs stage 19. A free Apple account is enough for the user's own device
+- [ ] **Final stage: balance after longer play** (decided by the user)
 - [ ] **Later**: visual theme D (realistic)
 
 ## Optional
 Wanted by the user, without a date or a fixed order. Each one is decided separately before it starts.
 
-- [ ] **iOS version**: touch controls, safe areas, icon, export preset
-  - [x] Xcode 27.3 with the iPhone Simulator installed
-  - [x] Apple Account added in Xcode (done by the user)
-  - [ ] signing certificate "Apple Development"
-  - [ ] iOS export templates of Godot 4.8
-- [ ] **Test on an iPhone**: speed, heat and battery, sound, readability on the small screen, touch controls. Needs the iOS version. A free Apple account is enough for the user's own device
 - [ ] **App Store for macOS and iOS**: needs a paid Apple Developer account, a public name of its own (open question 1), signing and sandbox, store texts and pictures, privacy details, and a check of Apple's rules. For iOS the test on an iPhone comes first
 
 Assets for stages 4 and 5 can be created in parallel with stage 3. The developer connects them to the game as a separate task after stage 3.
