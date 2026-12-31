@@ -8,5 +8,8 @@ changes = Dictionary[String, int]({
 "start_lives": 2,
 "enemy_interval": 120,
 "enemy_behavior:min_shot_interval": 30,
-"enemy_behavior:max_shot_interval": 110
+"enemy_behavior:max_shot_interval": 110,
+"enemy_behavior:toward_base_weight": 6,
+"enemy_behavior:breakable_weight": 3,
+"extra_life_score": 30000
 })

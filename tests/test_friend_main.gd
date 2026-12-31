@@ -58,7 +58,7 @@ func test_way_into_the_game() -> void:
 
 ## Whatever the friend has set, and that stays as it is.
 func test_level_of_the_creator_counts_for_both() -> void:
-	for levels: Array in [[Difficulty.Level.HARD, Difficulty.Level.EASY], [Difficulty.Level.EASY, Difficulty.Level.HARD]]:
+	for levels: Array in [[Difficulty.Level.EXPERT, Difficulty.Level.EASY], [Difficulty.Level.EASY, Difficulty.Level.HARD]]:
 		await _open()
 		for index: int in 2:
 			mains[index].balance.base_lives = 3
@@ -544,7 +544,10 @@ func _check_level(levels: Array, title: String) -> void:
 		var rules: Balance = main.simulation.get("_balance")
 		var behavior: EnemyBehavior = (main.get("_commands") as BattleCommands).get("_behavior")
 		check_eq(
-			[rules.start_lives, rules.enemy_interval, behavior.min_shot_interval, behavior.max_shot_interval],
-			{Difficulty.Level.EASY: [5, 270, 70, 250], Difficulty.Level.HARD: [2, 120, 30, 110]}[levels[0]], "values %d: %s" % [index, title]
+			[
+				rules.start_lives, rules.enemy_interval, behavior.min_shot_interval, behavior.max_shot_interval, behavior.toward_base_weight,
+				behavior.breakable_weight, rules.extra_life_score,
+			],
+			{Difficulty.Level.EASY: [5, 270, 70, 250, 4, 2, 20000], Difficulty.Level.EXPERT: [2, 60, 20, 70, 8, 4, 40000]}[levels[0]], "values %d: %s" % [index, title]
 		)
 		check_eq(GameSettings.new(main.settings_path).level, levels[index], "own setting %d: %s" % [index, title])

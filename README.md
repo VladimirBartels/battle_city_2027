@@ -1,6 +1,6 @@
 # Battle City 2027
 
-A 3D game based on the mechanics of classic tank arcades. Godot 4, GDScript. A campaign of 30 stages is playable from the first to the last, in games of 10, 20 or 30 stages, on three levels of difficulty, with bonuses and score, the "Diorama" models and effects, and sound. There is no music during the battle, only at its start and end. Whoever wins the last stage gets a ceremony with fireworks.
+A 3D game based on the mechanics of classic tank arcades. Godot 4, GDScript. A campaign of 30 stages is playable from the first to the last, in games of 10, 20 or 30 stages, on four levels of difficulty, with bonuses and score, the "Diorama" models and effects, and sound. There is no music during the battle, only at its start and end. Whoever wins the last stage gets a ceremony with fireworks.
 
 ## Running the game
 You need Godot 4.8. From the project root:
@@ -59,13 +59,13 @@ An enemy that happens to drive over a bonus takes it away from you, with a falli
 - tank: the enemy destroyed last comes back at the end
 - helmet: the enemy cannot be harmed for 5 seconds
 
-"Difficulty" in the settings sets the level for all kinds of game, at first Medium: 5 lives on Easy, 3 on Medium, 2 on Hard, and the enemies arrive and shoot more slowly or faster. "Game length" sets how many stages a game has: 10, 20 or 30, at first 20. It always starts at stage 1. In a game with a friend, the level and the length of the one who creates the game count for both.
+"Difficulty" in the settings sets the level for all kinds of game, at first Medium: 5 lives on Easy, 3 on Medium, 2 on Hard and Expert, and the enemies arrive and shoot more slowly or faster. On Hard and Expert they also head for the base more often. "Game length" sets how many stages a game has: 10, 20 or 30, at first 20. It always starts at stage 1. In a game with a friend, the level and the length of the one who creates the game count for both.
 
 "With computer" in the menu gives you a partner that the computer drives. It has its own lives, stars and score. Your bullets do not harm each other, but a hit stops the other tank for a second. Grenade, clock and shovel help both, the other bonuses only the one who takes them. If one of you runs out of lives, the other goes on alone. Whoever is out can press the fire key to take a life from a partner who has at least 2, and otherwise comes back in the next stage with 1 life. The computer never takes one.
 
 "With a friend" lets another human drive the second tank, with the same rules. Either of you can pause and continue, and what one chooses in a window counts for both. Give your tank a name of up to 12 characters, so that you see who is who. Letters of any alphabet are allowed, but Chinese characters may appear as boxes.
 
-Score: 100, 200, 300 and 400 points for the enemies in the order of the list above, 500 for every bonus, and an extra life for every 20,000. The score starts from zero in every game.
+Score: 100, 200, 300 and 400 points for the enemies in the order of the list above, 500 for every bonus, and an extra life for every 20,000 (30,000 on Hard, 40,000 on Expert). The score starts from zero in every game.
 
 "2 players" is for two people at one keyboard. Player 1 has the yellow tank, WASD to move and Space to shoot. Player 2 has the indigo tank, the arrow keys to move and the right Shift, or the key left of it, to shoot. The rest is as in a game with the computer.
 

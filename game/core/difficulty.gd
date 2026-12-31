@@ -2,9 +2,12 @@ class_name Difficulty
 extends Resource
 ## A level of difficulty: what it changes in the balance. Everything else is the same on all levels.
 
-enum Level { EASY, MEDIUM, HARD }
+## New ones only at the end: the settings file and the greeting to a friend carry the number.
+enum Level { EASY, MEDIUM, HARD, EXPERT }
 
-const TITLES: Dictionary[Level, String] = { Level.EASY: "Easy", Level.MEDIUM: "Medium", Level.HARD: "Hard" }
+const TITLES: Dictionary[Level, String] = {
+	Level.EASY: "Easy", Level.MEDIUM: "Medium", Level.HARD: "Hard", Level.EXPERT: "Expert",
+}
 
 ## Only the values that differ, by their names in `Balance`. A value of a resource in it is written like
 ## `enemy_behavior:min_shot_interval`.

@@ -82,12 +82,20 @@
   - The keys are listed in a window "Controls", opened from the settings. Whoever is alone at a computer can use those of both players
   - The sign for taking a life says only "Fire to take a life" and stands on the side of the player who is out
   - Gamepads are not part of it. They come next if keyboards lose keys that are held at the same time
+- [x] **18. Level "Expert"** (wanted by the user: two friends won 20 stages on Hard at the first try, with 6 lives left each)
+  - A fourth level above Hard, and Hard itself gets harder: enemies head for the base more, shoot through brick more often, and an extra life costs more points. On Expert they also arrive and shoot faster
+  - The numbers are in the section "Levels of difficulty" of `GAME_DESIGN.md` (decided by the user)
+  - If Expert is still too easy: enemies that aim when the base or a player is in the line of fire. This is new behavior, not only numbers
 - [ ] **Later**: visual theme D (realistic)
 
 ## Optional
 Wanted by the user, without a date or a fixed order. Each one is decided separately before it starts.
 
-- [ ] **iOS version**: touch controls, safe areas, icon, export preset. Needs Xcode and the iOS export templates
+- [ ] **iOS version**: touch controls, safe areas, icon, export preset
+  - [x] Xcode 27.3 with the iPhone Simulator installed
+  - [x] Apple Account added in Xcode (done by the user)
+  - [ ] signing certificate "Apple Development"
+  - [ ] iOS export templates of Godot 4.8
 - [ ] **Test on an iPhone**: speed, heat and battery, sound, readability on the small screen, touch controls. Needs the iOS version. A free Apple account is enough for the user's own device
 - [ ] **App Store for macOS and iOS**: needs a paid Apple Developer account, a public name of its own (open question 1), signing and sandbox, store texts and pictures, privacy details, and a check of Apple's rules. For iOS the test on an iPhone comes first
 

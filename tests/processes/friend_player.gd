@@ -4,9 +4,10 @@ extends SceneTree
 ##
 ## Options after `--`: --relay=<address>, --code-file=<path>, --join (otherwise it creates the game), --seconds=<most>,
 ## --real-time (60 ticks per second), --wins=<stages to win before it leaves, default all of the game>,
-## --level=<easy, medium or hard: what the creator has set>, --friend-level=<what the other one has set>. Without them it
-## is medium. --length=<10, 20 or 30 stages: what the creator has set>, --friend-length=<what the other one has set>,
-## default the longest and the shortest. A copy fails if it does not play with the level and the length of the creator.
+## --level=<easy, medium, hard or expert: what the creator has set>, --friend-level=<what the other one has set>.
+## Without them it is medium. --length=<10, 20 or 30 stages: what the creator has set>, --friend-length=<what the other
+## one has set>, default the longest and the shortest. A copy fails if it does not play with the level and the length of
+## the creator.
 ## Only in real time: --rest=<seconds>, for so long the first pause and the first outcome stay open and the created room
 ## waits, --stall=<ms>, for so long the program of the creator stands still once in a battle.
 
