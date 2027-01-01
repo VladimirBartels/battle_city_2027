@@ -11,9 +11,9 @@ func test_enemy_takes_a_bonus_without_points() -> void:
 	var enemy: Tank = add_enemy(PLACE - Vector2i(TILE, 0), Direction.RIGHT)
 	_put_bonus(Bonus.Type.HELMET, PLACE)
 	wait(3)
-	check(simulation.bonus != null, "side by side is not a touch")
+	check(not simulation.bonuses.is_empty(), "side by side is not a touch")
 	simulation.tick({enemy.id: TankCommand.new(Direction.RIGHT)})
-	check(simulation.bonus == null, "gone for the players")
+	check(simulation.bonuses.is_empty(), "gone for the players")
 	var taken: Array[GameEvent] = events_of(GameEvent.Type.BONUS_TAKEN)
 	check_eq(taken.size(), 1, "one event")
 	check_eq([taken[0].team, taken[0].tank_id, taken[0].points], [Tank.Team.ENEMY, enemy.id, 0], "who took it")
@@ -39,9 +39,9 @@ func test_frozen_enemy_takes_nothing() -> void:
 	simulation.freeze_left = 10
 	_put_bonus(Bonus.Type.STAR, PLACE)
 	wait(9)
-	check(simulation.bonus != null, "the bonus stays")
+	check(not simulation.bonuses.is_empty(), "the bonus stays")
 	wait(2)
-	check(simulation.bonus == null, "until the clock is over")
+	check(simulation.bonuses.is_empty(), "until the clock is over")
 
 
 ## The first in the list gets it, and only once.
@@ -52,6 +52,83 @@ func test_two_enemies_at_one_bonus() -> void:
 	_put_bonus(Bonus.Type.STAR, PLACE)
 	wait(1)
 	check_eq([first.stars, second.stars], [1, 0], "stars")
+
+
+func test_enemy_takes_all_bonuses_it_touches() -> void:
+	start(Vector2i(0, 24) * HALF, Direction.UP)
+	var enemy: Tank = add_enemy(PLACE, Direction.UP)
+	simulation.bonuses = [
+		Bonus.new(0, Bonus.Type.STAR, PLACE - Vector2i(HALF, 0)), Bonus.new(1, Bonus.Type.HELMET, PLACE + Vector2i(HALF + 1, 0)),
+	]
+	wait(1)
+	check(simulation.bonuses.is_empty(), "both are gone")
+	check_eq([enemy.stars, enemy.protection_left], [1, balance.enemy_helmet_time], "both effects")
+	var taken: Array[GameEvent] = events_of(GameEvent.Type.BONUS_TAKEN)
+	check_eq(taken.map(func(event: GameEvent) -> int: return event.bonus.id), [0, 1], "an event for each")
+	check(taken.all(func(event: GameEvent) -> bool: return event.tank_id == enemy.id and event.points == 0), "by the enemy, without points")
+	check_eq(simulation.players[0].score, 0, "no points")
+
+
+## The player gets the one both touch, the enemy keeps the one that only it touches, whatever their order.
+func test_player_and_enemy_at_two_bonuses() -> void:
+	for swapped: bool in [false, true]:
+		var tank: Tank = start(PLACE - Vector2i(TILE, 0), Direction.UP)
+		var enemy: Tank = add_enemy(PLACE + Vector2i(HALF, 0), Direction.UP)
+		simulation.bonuses = [
+			Bonus.new(0, Bonus.Type.STAR, PLACE - Vector2i(HALF, 0)), Bonus.new(1, Bonus.Type.STAR, PLACE + Vector2i(TILE, 0)),
+		]
+		enemy.position.x -= 1
+		if swapped:
+			simulation.bonuses.reverse()
+		wait(1)
+		check_eq([tank.stars, enemy.stars], [1, 1], "one each, swapped %s" % swapped)
+		check_eq(simulation.players[0].score, 500, "points for one, swapped %s" % swapped)
+
+
+## What a player takes works before an enemy gets anything, whatever the order of the bonuses.
+func test_player_takes_grenade_or_clock_before_the_enemy() -> void:
+	for type: Bonus.Type in [Bonus.Type.GRENADE, Bonus.Type.CLOCK, Bonus.Type.SHOVEL]:
+		for swapped: bool in [false, true]:
+			var tank: Tank = start(Vector2i(4, 20) * HALF, Direction.UP)
+			var enemies: Array[Tank] = [add_enemy(FAR_PLACE, Direction.UP), add_enemy(PLACE, Direction.UP)]
+			simulation.bonuses = [Bonus.new(0, type, tank.position), Bonus.new(1, Bonus.Type.STAR, PLACE)]
+			if swapped:
+				simulation.bonuses.reverse()
+			wait(1)
+			var title: String = "type %d, swapped %s" % [type, swapped]
+			var gets_it: bool = type == Bonus.Type.SHOVEL
+			check_eq(simulation.bonuses.is_empty(), gets_it, "the bonus of the enemy: " + title)
+			check_eq(enemies[1].stars, int(gets_it), "star: " + title)
+			check_eq(events_of(GameEvent.Type.BONUS_TAKEN).size(), 2 if gets_it else 1, "events: " + title)
+
+
+## The grenade of an enemy comes after the player has taken what it touches, and changes the list of tanks meanwhile.
+func test_grenade_of_an_enemy_and_other_bonuses_in_one_tick() -> void:
+	for swapped: bool in [false, true]:
+		start(Vector2i(4, 20) * HALF, Direction.UP, 0, 2)
+		var enemies: Array[Tank] = [add_enemy(PLACE, Direction.UP), add_enemy(FAR_PLACE, Direction.UP)]
+		simulation.bonuses = [
+			Bonus.new(0, Bonus.Type.GRENADE, PLACE), Bonus.new(1, Bonus.Type.STAR, FAR_PLACE),
+			Bonus.new(2, Bonus.Type.STAR, simulation.players[1].tank.position),
+		]
+		if swapped:
+			simulation.bonuses.reverse()
+		wait(1)
+		check(simulation.bonuses.is_empty(), "all are taken, swapped %s" % swapped)
+		check(simulation.players[0].tank == null, "the first player is hit, swapped %s" % swapped)
+		check(simulation.players[1].tank != null and simulation.players[1].tank.stars == 0, "the star has saved the second, swapped %s" % swapped)
+		check_eq([enemies[0].stars, enemies[1].stars], [0, 1], "no enemy is left out, swapped %s" % swapped)
+
+
+## A tank destroyed by a bullet before takes none of them.
+func test_destroyed_player_takes_nothing() -> void:
+	var tank: Tank = start(PLACE, Direction.UP)
+	simulation.bonuses = [
+		Bonus.new(0, Bonus.Type.HELMET, PLACE - Vector2i(HALF, 0)), Bonus.new(1, Bonus.Type.STAR, PLACE + Vector2i(HALF + 1, 0)),
+	]
+	aim_at(tank)
+	wait(1)
+	check_eq([simulation.bonuses.size(), simulation.players[0].score], [2, 0], "both stay")
 
 
 func test_new_bonus_keeps_away_from_enemies() -> void:
@@ -84,7 +161,7 @@ func test_no_bonus_without_a_free_place() -> void:
 	carrier.is_flashing = true
 	aim_at(carrier)
 	wait(1)
-	check(simulation.bonus == null and events_of(GameEvent.Type.BONUS_SPAWNED).is_empty(), "nothing appears")
+	check(simulation.bonuses.is_empty() and events_of(GameEvent.Type.BONUS_SPAWNED).is_empty(), "nothing appears")
 
 
 func test_star_steps() -> void:
@@ -342,7 +419,7 @@ func test_helmet_protects_the_enemy_for_set_time() -> void:
 		aim_at(enemy)
 		wait(1)
 		check_eq(simulation.tanks.has(enemy), last_tick, "alive, last tick of the helmet: %s" % last_tick)
-		check_eq(simulation.bonus == null, last_tick, "a harmless hit brings no bonus: %s" % last_tick)
+		check_eq(simulation.bonuses.is_empty(), last_tick, "a harmless hit brings no bonus: %s" % last_tick)
 
 
 ## "Cannot be harmed" also holds against the grenade.
@@ -416,11 +493,11 @@ func test_flashing_enemy_comes_back_without_flashing() -> void:
 	_give(Bonus.Type.TANK, enemies[1])
 	var left: Array = simulation.get("_waiting")
 	left.assign([0, 2])
-	# It must not remove a bonus either.
+	# It must not limit the time of a bonus either.
 	_put_bonus(Bonus.Type.STAR, FAR_PLACE)
 	var again: Tank = _bring(1)[0]
-	check(again.order_index == 0 and not again.is_flashing and simulation.bonus != null, "not a second time")
-	check(_bring(1)[0].is_flashing, "the third one as usual")
+	check(again.order_index == 0 and not again.is_flashing and simulation.bonuses[0].time_left == 0, "not a second time")
+	check(_bring(1)[0].is_flashing and simulation.bonuses[0].time_left > 0, "the third one as usual")
 
 
 func test_return_after_a_grenade() -> void:
@@ -457,7 +534,7 @@ func test_tank_without_a_destroyed_enemy() -> void:
 	_open_battle()
 	var enemy: Tank = _bring(1)[0]
 	_give(Bonus.Type.TANK, enemy)
-	check(simulation.bonus == null, "the bonus is gone")
+	check(simulation.bonuses.is_empty(), "the bonus is gone")
 	check_eq([_gone(), simulation.enemies_left()], [[], 20], "nothing happens")
 
 
@@ -479,7 +556,8 @@ func test_full_battles() -> void:
 				ticks += 1
 				var enemies: Array[Tank] = _enemies()
 				if ticks % 300 == 0 and ticks < 9000 and not enemies.is_empty():
-					_put_bonus((ticks / 300 % Bonus.Type.size()) as Bonus.Type, enemies[0].position)
+					var type: Bonus.Type = (ticks / 300 % Bonus.Type.size()) as Bonus.Type
+					simulation.bonuses.append(Bonus.new(1000 + ticks, type, enemies[0].position))
 				simulation.tick(commands.next_commands())
 				for event: GameEvent in events_of(GameEvent.Type.BONUS_TAKEN):
 					if event.team == Tank.Team.ENEMY:
@@ -517,8 +595,9 @@ func _give(type: Bonus.Type, tank: Tank) -> void:
 	wait(1)
 
 
+## The only one on the field.
 func _put_bonus(type: Bonus.Type, position: Vector2i) -> void:
-	simulation.bonus = Bonus.new(1000, type, position)
+	simulation.bonuses = [Bonus.new(1000, type, position)]
 
 
 func _shoot_at(enemy: Tank) -> void:

@@ -25,7 +25,7 @@ func test_every_variable_counts() -> void:
 	_open()
 	for object: Object in [
 		simulation, simulation.field, simulation.players[1], simulation.tanks[0], simulation.tanks[2], simulation.bullets[0],
-		simulation.bonus, (commands.get("_enemy_sources") as Dictionary).values()[0],
+		simulation.bonuses[1], (commands.get("_enemy_sources") as Dictionary).values()[0],
 	]:
 		_check_variables(object)
 
@@ -39,6 +39,20 @@ func test_generators_and_order_count() -> void:
 	var hash_before: int = commands.state_hash()
 	simulation.tanks.reverse()
 	check(commands.state_hash() != hash_before, "the order of the tanks: they move in it")
+	hash_before = commands.state_hash()
+	simulation.bonuses.reverse()
+	check(commands.state_hash() != hash_before, "the order of the bonuses: a tank takes them in it")
+
+
+func test_every_bonus_counts() -> void:
+	_open()
+	var hashes: Dictionary[int, bool] = {}
+	while true:
+		hashes[commands.state_hash()] = true
+		if simulation.bonuses.is_empty():
+			break
+		simulation.bonuses.pop_back()
+	check_eq(hashes.size(), 3, "with two, one and none")
 
 
 func test_the_same_battle_has_the_same_hash() -> void:
@@ -62,7 +76,9 @@ func _open() -> void:
 	)
 	for tick: int in 20:
 		simulation.tick(commands.next_commands())
-	simulation.bonus = Bonus.new(3, Bonus.Type.STAR, Vector2i(5, 5) * HALF)
+	simulation.bonuses = [
+		Bonus.new(3, Bonus.Type.STAR, Vector2i(5, 5) * HALF), Bonus.new(4, Bonus.Type.TANK, Vector2i(9, 5) * HALF),
+	]
 	add_bullet(Tank.Team.PLAYER, Vector2i(9, 9) * HALF, Direction.UP)
 	(simulation.get("_destroyed") as Array).append(7)
 
@@ -112,8 +128,6 @@ func _other_value(value: Variant) -> Variant:
 				return simulation.players[0]
 			if value is Tank:
 				return simulation.tanks[0]
-			if value is Bonus:
-				return Bonus.new(4, Bonus.Type.STAR, Vector2i(5, 5) * HALF)
 		TYPE_NIL:
 			return simulation.players[0]
 	return null

@@ -12,8 +12,8 @@ var tanks: Array[Tank] = []
 var bullets: Array[Bullet] = []
 ## Types of all enemies of the stage in order of arrival.
 var enemy_order: Array[Tank.EnemyType] = []
-## The only bonus on the field or null.
-var bonus: Bonus = null
+## Every bonus on the field, in order of creation. They never overlap.
+var bonuses: Array[Bonus] = []
 ## Ticks during which the enemies stand still.
 var freeze_left: int = 0
 ## Ticks during which the players stand still.
@@ -189,8 +189,8 @@ func state_numbers() -> PackedInt64Array:
 	for bullet: Bullet in bullets:
 		numbers.append_array(bullet.state_numbers())
 		numbers.append(players.find(bullet.player))
-	numbers.append(int(bonus != null))
-	if bonus != null:
+	numbers.append(bonuses.size())
+	for bonus: Bonus in bonuses:
 		numbers.append_array(bonus.state_numbers())
 	return numbers
 
@@ -217,7 +217,7 @@ func tick(commands: Dictionary[int, TankCommand]) -> void:
 	events = []
 	if state != State.PLAYING:
 		return
-	var old_bonus: Bonus = bonus
+	var old_bonuses: Array[Bonus] = bonuses.duplicate()
 	_take_lives(commands)
 	var active: Array[Tank] = tanks.filter(func(tank: Tank) -> bool: return not is_held(tank))
 	for tank: Tank in active:
@@ -230,9 +230,10 @@ func tick(commands: Dictionary[int, TankCommand]) -> void:
 			_fire(tank)
 	_move_bullets()
 	_count_down()
-	_take_bonus()
+	_take_bonuses()
+	_count_down_bonuses()
 	_respawn_players()
-	_bring_enemy(old_bonus)
+	_bring_enemy(old_bonuses)
 	_check_outcome()
 
 
@@ -408,22 +409,23 @@ func _find_giver() -> Player:
 	return result
 
 
-# Replaces the bonus that is still on the field.
+# Nothing if there is no place left.
 func _spawn_bonus() -> void:
 	var starts: Array[Vector2i] = []
 	for player: Player in players:
 		if player.lives > 0:
 			starts.append(player.spawn)
-	# An enemy must not get it without moving.
+	# An enemy must not get it without moving, and every bonus has its place for itself.
 	var places: Array[Vector2i] = Bonus.find_places(field, starts).filter(func(place: Vector2i) -> bool:
 		var area: Rect2i = Rect2i(place, Vector2i.ONE * Field.TILE)
-		return not tanks.any(func(tank: Tank) -> bool:
-			return tank.team == Tank.Team.ENEMY and tank.rect().intersects(area)))
+		return not bonuses.any(func(other: Bonus) -> bool: return other.rect().intersects(area)) and not tanks.any(
+			func(tank: Tank) -> bool: return tank.team == Tank.Team.ENEMY and tank.rect().intersects(area)))
 	if places.is_empty():
 		return
 	var type: Bonus.Type = Bonus.draw_type(_balance.bonus_weights, _generator)
-	bonus = Bonus.new(_next_bonus_id, type, places[_generator.randi_range(0, places.size() - 1)])
+	var bonus: Bonus = Bonus.new(_next_bonus_id, type, places[_generator.randi_range(0, places.size() - 1)])
 	_next_bonus_id += 1
+	bonuses.append(bonus)
 	_emit(GameEvent.Type.BONUS_SPAWNED, bonus.center()).bonus = bonus
 
 
@@ -441,26 +443,44 @@ func _count_down() -> void:
 	open_wall_left = maxi(0, open_wall_left - 1)
 
 
-# If several tanks touch the bonus in one tick, players come before enemies, and then the first in the list gets it.
-func _take_bonus() -> void:
+# All players come before all enemies, then the order of the lists counts. Whoever touches several bonuses takes all of
+# them. Each effect starts at once: an enemy that a player has just destroyed or frozen gets nothing any more.
+func _take_bonuses() -> void:
 	for player: Player in players:
-		if bonus != null and player.tank != null and player.tank.rect().intersects(bonus.rect()):
-			var event: GameEvent = _emit_for(GameEvent.Type.BONUS_TAKEN, player.tank)
-			event.position = bonus.center()
-			event.bonus = bonus
+		if player.tank == null:
+			continue
+		for bonus: Bonus in _touched_bonuses(player.tank):
+			var event: GameEvent = _take_bonus(bonus, player.tank)
 			event.points = _balance.bonus_points
-			bonus = null
 			_add_score(player, event.points, event.position)
-			_apply_bonus(event.bonus, player)
-	for tank: Tank in tanks:
-		if bonus != null and tank.team == Tank.Team.ENEMY and not is_frozen(tank) and tank.rect().intersects(bonus.rect()):
-			var event: GameEvent = _emit_for(GameEvent.Type.BONUS_TAKEN, tank)
-			event.position = bonus.center()
-			event.bonus = bonus
-			bonus = null
-			_apply_enemy_bonus(event.bonus.type, tank)
-			# The list may have changed.
-			return
+			_apply_bonus(bonus, player)
+	# A copy: the grenade of an enemy takes tanks of players out of the list.
+	for tank: Tank in tanks.duplicate():
+		if tank.team == Tank.Team.ENEMY and not is_frozen(tank):
+			for bonus: Bonus in _touched_bonuses(tank):
+				_take_bonus(bonus, tank)
+				_apply_enemy_bonus(bonus.type, tank)
+
+
+func _touched_bonuses(tank: Tank) -> Array[Bonus]:
+	return bonuses.filter(func(bonus: Bonus) -> bool: return bonus.rect().intersects(tank.rect()))
+
+
+func _take_bonus(bonus: Bonus, tank: Tank) -> GameEvent:
+	bonuses.erase(bonus)
+	var event: GameEvent = _emit_for(GameEvent.Type.BONUS_TAKEN, tank)
+	event.position = bonus.center()
+	event.bonus = bonus
+	return event
+
+
+# After taking, so that a bonus can be taken in its last tick as well.
+func _count_down_bonuses() -> void:
+	for bonus: Bonus in bonuses.duplicate():
+		if bonus.time_left > 0:
+			bonus.time_left -= 1
+			if bonus.time_left == 0:
+				bonuses.erase(bonus)
 
 
 func _apply_bonus(taken: Bonus, player: Player) -> void:
@@ -522,8 +542,8 @@ func _respawn_players() -> void:
 
 
 # At most one enemy per tick. An occupied point is skipped in favor of the next free one.
-# A flashing enemy removes `old_bonus`, but not a bonus created in this tick.
-func _bring_enemy(old_bonus: Bonus) -> void:
+# A flashing enemy limits the time of `old_bonuses`, but not of a bonus created in this tick. A time that runs goes on.
+func _bring_enemy(old_bonuses: Array[Bonus]) -> void:
 	_arrival_left = maxi(0, _arrival_left - 1)
 	if _arrival_left > 0 or _waiting.is_empty() or _count_enemies() >= enemy_limit():
 		return
@@ -538,8 +558,9 @@ func _bring_enemy(old_bonus: Bonus) -> void:
 			if _flashing.has(order_index):
 				_flashing.erase(order_index)
 				enemy.is_flashing = true
-				if bonus == old_bonus:
-					bonus = null
+				for bonus: Bonus in old_bonuses:
+					if bonus.time_left == 0:
+						bonus.time_left = _balance.old_bonus_time
 			_arrival_left = _balance.enemy_interval
 			_next_enemy_spawn = (index + 1) % count
 			return

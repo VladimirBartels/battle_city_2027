@@ -292,6 +292,8 @@ func _open_battle() -> Tank:
 func _open_last_enemy() -> Tank:
 	balance.enemy_limit = 1
 	balance.enemy_interval = 1
+	# An enemy that arrives on a bonus would take it.
+	balance.flashing_enemies = []
 	start(Vector2i(0, 20) * HALF, Direction.UP)
 	while simulation.enemies_left() > 1:
 		wait(1)

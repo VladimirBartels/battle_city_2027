@@ -2,6 +2,7 @@ extends "res://tests/support/core_test.gd"
 ## Flashing enemies, where bonuses appear, who takes them and what they do.
 
 const PLACE: Vector2i = Vector2i(10, 10) * HALF
+const CARRIER_PLACE: Vector2i = Vector2i(20, 10) * HALF
 const REAL_STAGE: String = "res://game/data/stages/stage_01.tres"
 const REAL_BALANCE: String = "res://game/data/balance.tres"
 
@@ -28,19 +29,20 @@ func test_first_hit_creates_bonus() -> void:
 		var enemy: Tank = _add_flashing(PLACE, type as Tank.EnemyType)
 		aim_at(enemy)
 		wait(1)
-		check(simulation.bonus != null, "bonus after the first hit, type %d" % type)
+		check(not simulation.bonuses.is_empty(), "bonus after the first hit, type %d" % type)
 		check_eq(simulation.tanks.has(enemy), type == Tank.EnemyType.ARMORED, "only the armored tank survives")
 		check(not enemy.is_flashing, "stops flashing, type %d" % type)
 		var spawned: Array[GameEvent] = events_of(GameEvent.Type.BONUS_SPAWNED)
 		check_eq(spawned.size(), 1, "one event, type %d" % type)
-		check_eq(spawned[0].position, simulation.bonus.center(), "place in the event")
+		check_eq(spawned[0].position, simulation.bonuses[0].center(), "place in the event")
 		if type == Tank.EnemyType.ARMORED:
-			var first: Bonus = simulation.bonus
+			var first: Bonus = simulation.bonuses[0]
 			for hit: int in 3:
 				aim_at(enemy)
 				wait(1)
 				check_eq(events_of(GameEvent.Type.BONUS_SPAWNED).size(), 0, "no second bonus from the same tank")
-			check(not simulation.tanks.has(enemy) and simulation.bonus == first, "destroyed, the bonus is the same")
+			check(not simulation.tanks.has(enemy) and simulation.bonuses.size() == 1, "destroyed, no other bonus")
+			check(simulation.bonuses[0] == first, "the bonus is the same")
 
 
 func test_usual_enemy_and_harmless_hit_bring_nothing() -> void:
@@ -49,53 +51,214 @@ func test_usual_enemy_and_harmless_hit_bring_nothing() -> void:
 	var flashing: Tank = _add_flashing(Vector2i(20, 10) * HALF)
 	add_bullet(Tank.Team.ENEMY, flashing.center() - Vector2i(HALF, 0), Direction.RIGHT)
 	wait(1)
-	check(simulation.bonus == null, "no bonus")
+	check(simulation.bonuses.is_empty(), "no bonus")
 	check(flashing.is_flashing, "a bullet of its own side changes nothing")
 
 
-func test_next_flashing_enemy_removes_old_bonus() -> void:
-	balance.enemy_limit = 1
-	balance.enemy_interval = 1
-	start(Vector2i(0, 20) * HALF, Direction.UP)
-	_put_bonus(Bonus.Type.STAR, PLACE)
-	for number: int in range(1, 12):
-		if number == 5:
-			_put_bonus(Bonus.Type.STAR, PLACE)
+## After the arrival it can be taken for exactly so many ticks.
+func test_old_bonus_stays_for_a_while_after_a_flashing_arrival() -> void:
+	for is_shipped: bool in [false, true]:
+		if is_shipped:
+			balance.old_bonus_time = (load(REAL_BALANCE) as Balance).old_bonus_time
+		var old: Bonus = _start_countdown()
+		for tick: int in balance.old_bonus_time - 1:
+			wait(1)
+			check(simulation.bonuses.has(old), "still there after tick %d" % (tick + 1))
 		wait(1)
-		check_eq(simulation.bonus == null, number == 4 or number == 11, "bonus gone when enemy %d arrives" % number)
-		simulation.tanks.erase(_enemies()[0])
+		check(simulation.bonuses.is_empty(), "gone after the last tick")
+		check(simulation.events.is_empty(), "without an event")
+		simulation.players[0].tank.position = PLACE
+		wait(1)
+		check_eq(simulation.players[0].score, 0, "nothing to take any more")
 
 
-func test_new_bonus_survives_flashing_arrival_in_same_tick() -> void:
-	balance.enemy_limit = 1
-	balance.enemy_interval = 1
-	balance.flashing_enemies = [1, 2, 3]
-	# With this seed no bonus appears right at the player.
-	_start_seeded(2, 1)
-	wait(1)
-	# The first time there is no bonus on the field, the second time an old one is replaced.
-	for number: int in [2, 3]:
-		var old: Bonus = simulation.bonus
+func test_old_bonus_is_taken_in_its_first_and_last_tick() -> void:
+	for ticks: int in [1, balance.old_bonus_time]:
+		for by_player: bool in [true, false]:
+			var old: Bonus = _start_countdown()
+			wait(ticks - 1)
+			var tank: Tank = simulation.players[0].tank if by_player else _enemies()[0]
+			tank.position = PLACE
+			wait(1)
+			var title: String = "tick %d, by the player %s" % [ticks, by_player]
+			var taken: Array[GameEvent] = events_of(GameEvent.Type.BONUS_TAKEN)
+			check(taken.size() == 1 and taken[0].bonus == old, "taken: " + title)
+			check(simulation.bonuses.is_empty(), "gone: " + title)
+			check_eq([tank.stars, simulation.players[0].score], [1, 500 if by_player else 0], "effect and points: " + title)
+
+
+## The flashing enemy is hit one second after its arrival: the old bonus stays for two more seconds, the new one for good.
+func test_new_bonus_does_not_change_the_time_of_an_old_one() -> void:
+	balance.old_bonus_time = 180
+	for attempt: int in 30:
+		var old: Bonus = _start_countdown(attempt)
+		_enemies()[0].enemy_type = Tank.EnemyType.ARMORED
+		_enemies()[0].hits_left = 4
+		wait(59)
 		aim_at(_enemies()[0])
 		wait(1)
-		check(_enemies()[0].is_flashing, "flashing enemy %d arrives" % number)
-		check_eq(events_of(GameEvent.Type.BONUS_SPAWNED).size(), 1, "in the tick of the new bonus")
-		check(events_of(GameEvent.Type.BONUS_TAKEN).is_empty(), "nobody takes it")
-		check(simulation.bonus != null and simulation.bonus != old, "the new bonus stays")
+		check_eq([simulation.bonuses.size(), old.time_left], [2, 120], "both are there after 60 ticks, attempt %d" % attempt)
+		if simulation.bonuses.size() < 2:
+			return
+		var new: Bonus = simulation.bonuses[1]
+		check(simulation.bonuses[0] == old and not old.rect().intersects(new.rect()), "side by side, attempt %d" % attempt)
+		wait(119)
+		check_eq(simulation.bonuses, [old, new] as Array[Bonus], "after 179 ticks, attempt %d" % attempt)
+		if attempt % 2 == 0:
+			wait(1)
+			check_eq(simulation.bonuses, [new] as Array[Bonus], "the old one is gone after 180 ticks, attempt %d" % attempt)
+			wait(600)
+			check_eq(simulation.bonuses, [new] as Array[Bonus], "the new one stays, attempt %d" % attempt)
+		else:
+			simulation.players[0].tank.position = PLACE
+			wait(1)
+			check_eq(simulation.players[0].tank.stars, 1, "taken in tick 180, attempt %d" % attempt)
 
 
-func test_two_flashing_hits_leave_one_bonus() -> void:
+## Two flashing enemies are on the field already: no bonus of theirs has a limit until the next one arrives.
+func test_two_bonuses_stay_until_the_next_flashing_arrival() -> void:
+	balance.enemy_interval = 1
+	balance.flashing_enemies = [1]
+	start(Vector2i(0, 20) * HALF, Direction.UP)
+	_put_bonus(Bonus.Type.STAR, PLACE)
+	aim_at(_add_flashing(CARRIER_PLACE, Tank.EnemyType.ARMORED))
+	wait(1)
+	var both: Array[Bonus] = simulation.bonuses.duplicate()
+	check_eq(both.size(), 2, "the old one and a new one")
+	wait(1000)
+	check_eq(simulation.bonuses, both, "no limit for either")
+	balance.enemy_limit = 2
+	wait(1)
+	check(_enemies()[1].is_flashing, "the next one arrives")
+	check_eq(both.map(func(bonus: Bonus) -> int: return bonus.time_left), [balance.old_bonus_time, balance.old_bonus_time], "it counts for both")
+	wait(balance.old_bonus_time - 1)
+	check_eq(simulation.bonuses, both, "the last tick")
+	wait(1)
+	check(simulation.bonuses.is_empty(), "both are gone")
+
+
+## Nor does one that comes in the last tick bring the bonus back.
+func test_next_flashing_arrival_does_not_extend_the_time() -> void:
+	balance.flashing_enemies = [1, 2]
+	for ticks: int in [5, balance.old_bonus_time]:
+		var old: Bonus = _start_countdown()
+		wait(ticks - 1)
+		simulation.tanks.erase(_enemies()[0])
+		wait(1)
+		check(_enemies()[0].is_flashing, "the next one arrives after %d ticks" % ticks)
+		if ticks < balance.old_bonus_time:
+			check_eq(old.time_left, balance.old_bonus_time - ticks, "the time goes on")
+			wait(balance.old_bonus_time - ticks - 1)
+			check(simulation.bonuses.has(old), "the last tick")
+			wait(1)
+		check(simulation.bonuses.is_empty(), "gone, arrival after %d ticks" % ticks)
+
+
+func test_bonus_created_in_the_tick_of_the_arrival_has_no_limit() -> void:
+	balance.enemy_limit = 1
+	balance.enemy_interval = 1
+	balance.flashing_enemies = [1, 2]
+	start(Vector2i(0, 20) * HALF, Direction.UP)
+	wait(1)
+	_put_bonus(Bonus.Type.STAR, PLACE)
+	var old: Bonus = simulation.bonuses[0]
+	# The next enemy comes in the tick in which this one is destroyed.
+	aim_at(_enemies()[0])
+	wait(1)
+	check(_enemies()[0].is_flashing, "a flashing one arrives")
+	check_eq(simulation.bonuses.size(), 2, "in the tick of a new bonus")
+	var new: Bonus = simulation.bonuses[1]
+	check_eq([old.time_left, new.time_left], [balance.old_bonus_time, 0], "only the old one has a limit")
+	wait(balance.old_bonus_time * 3)
+	check_eq(simulation.bonuses, [new] as Array[Bonus], "the new one stays")
+
+
+## Ten minutes, with other enemies that arrive.
+func test_bonus_has_no_time_limit_without_a_flashing_arrival() -> void:
+	balance.enemy_limit = 3
+	balance.flashing_enemies = []
 	start(Vector2i(0, 24) * HALF, Direction.UP)
-	var first: Tank = _add_flashing(PLACE)
-	var second: Tank = _add_flashing(Vector2i(20, 10) * HALF)
-	aim_at(first)
-	aim_at(second)
-	wait(1)
-	check_eq(events_of(GameEvent.Type.BONUS_SPAWNED).size(), 1, "one bonus for both hits of a tick")
-	var old: Bonus = simulation.bonus
+	_put_bonus(Bonus.Type.STAR, PLACE)
+	var origin: Bonus = simulation.bonuses[0]
+	wait(36000)
+	check_eq(_enemies().size(), 3, "enemies have arrived")
+	check(simulation.bonuses.size() == 1 and simulation.bonuses[0] == origin and origin.time_left == 0, "the bonus is still there")
+
+
+## Two copies of a battle would notice it at once, not only when the bonus is gone.
+func test_time_of_the_bonus_is_in_the_state() -> void:
+	var states: Array[PackedInt64Array] = []
+	for time: int in [20, 20, 21]:
+		balance.old_bonus_time = time
+		_start_countdown()
+		states.append(simulation.state_numbers())
+	check_eq(states[0], states[1], "the same battle")
+	check(states[0] != states[2], "another time")
+
+
+func test_two_flashing_hits_in_one_tick_bring_one_bonus() -> void:
+	start(Vector2i(0, 24) * HALF, Direction.UP)
 	aim_at(_add_flashing(PLACE))
+	aim_at(_add_flashing(Vector2i(20, 10) * HALF))
 	wait(1)
-	check(simulation.bonus != old and simulation.bonus.id != old.id, "a later one replaces the bonus on the field")
+	check_eq([events_of(GameEvent.Type.BONUS_SPAWNED).size(), simulation.bonuses.size()], [1, 1], "one for both hits")
+
+
+## In a small room there is hardly any place, so chance alone would put them on top of each other.
+func test_new_bonus_never_overlaps_another() -> void:
+	put("S", 0, 17, 9, 1)
+	put("S", 8, 17, 1, 9)
+	stage.player_spawns = [Vector2i(0, 24), Vector2i(16, 24)]
+	var full: int = 0
+	for attempt: int in 200:
+		_start_seeded(attempt, 1)
+		# Out of the way: it would take what touches it.
+		simulation.players[0].tank.position = Vector2i(24, 0) * HALF
+		for hit: int in 20:
+			var before: Array[Bonus] = simulation.bonuses.duplicate()
+			aim_at(_add_flashing(Vector2i(12, 4) * HALF))
+			wait(1)
+			check_eq(simulation.bonuses.slice(0, before.size()), before, "all others stay, attempt %d" % attempt)
+			if simulation.bonuses.size() > before.size():
+				var new: Bonus = simulation.bonuses[-1]
+				check(not before.any(func(other: Bonus) -> bool: return other.rect().intersects(new.rect())), "no overlap, attempt %d" % attempt)
+				continue
+			full += 1
+			check(events_of(GameEvent.Type.BONUS_SPAWNED).is_empty(), "no place is left, attempt %d" % attempt)
+			break
+	check_eq(full, 200, "every room was full at some time")
+
+
+func test_tank_takes_all_bonuses_it_touches() -> void:
+	var tank: Tank = start(PLACE, Direction.UP, 0, 2)
+	simulation.bonuses = [
+		Bonus.new(7, Bonus.Type.HELMET, PLACE + Vector2i(HALF, 0)),
+		Bonus.new(8, Bonus.Type.TANK, PLACE + Vector2i(TILE * 3, 0)),
+		Bonus.new(9, Bonus.Type.STAR, PLACE - Vector2i(TILE - 1, 0)),
+	]
+	wait(1)
+	check_eq(simulation.bonuses.map(func(bonus: Bonus) -> int: return bonus.id), [8], "only the far one stays")
+	var taken: Array[GameEvent] = events_of(GameEvent.Type.BONUS_TAKEN)
+	check_eq(taken.map(func(event: GameEvent) -> int: return event.bonus.id), [7, 9], "an event for each, in their order")
+	for event: GameEvent in taken:
+		check_eq([event.points, event.tank_id, event.position], [500, tank.id, event.bonus.center()], "points, tank and place")
+	check_eq([simulation.players[0].score, tank.stars, tank.protection_left], [1000, 1, balance.helmet_time], "points and effects of both")
+	check_eq(simulation.players[1].score, 0, "nothing for the other player")
+
+
+func test_two_players_at_two_bonuses() -> void:
+	# Both touch the second bonus, each of them one more.
+	start(PLACE, Direction.UP, 0, 2)
+	simulation.players[1].tank.position = PLACE + Vector2i(TILE, 0)
+	simulation.bonuses = [
+		Bonus.new(0, Bonus.Type.STAR, PLACE + Vector2i(TILE + HALF, 0)),
+		Bonus.new(1, Bonus.Type.STAR, PLACE + Vector2i(HALF, 1 - TILE)),
+		Bonus.new(2, Bonus.Type.STAR, PLACE - Vector2i(HALF, 0)),
+	]
+	wait(1)
+	check(simulation.bonuses.is_empty(), "all are taken")
+	check_eq([simulation.players[0].tank.stars, simulation.players[1].tank.stars], [2, 1], "the first one comes before the second")
+	check_eq([simulation.players[0].score, simulation.players[1].score], [1000, 500], "points")
 
 
 func test_place_is_free_and_reachable() -> void:
@@ -136,7 +299,7 @@ func test_player_without_lives_reaches_nothing() -> void:
 			simulation.players[index].lives = 0
 			aim_at(_add_flashing(PLACE))
 			wait(1)
-			check_eq(simulation.bonus.position.x < 12 * HALF, index == 1, "on the side of the living player")
+			check_eq(simulation.bonuses[0].position.x < 12 * HALF, index == 1, "on the side of the living player")
 
 
 func test_places_and_types_on_many_seeds() -> void:
@@ -149,12 +312,12 @@ func test_places_and_types_on_many_seeds() -> void:
 		simulation = Simulation.new(stage, balance, make_generator(attempt)) if attempt % 50 == 0 else simulation
 		aim_at(_add_flashing(stage.enemy_spawns[0] * HALF))
 		simulation.players[0].tank.position = Vector2i(24, 0) * HALF
-		simulation.bonus = null
+		simulation.bonuses.clear()
 		wait(1)
-		var bonus: Bonus = simulation.bonus
-		if bonus == null:
+		if simulation.bonuses.is_empty():
 			# It appeared right at the player.
 			continue
+		var bonus: Bonus = simulation.bonuses[0]
 		check(allowed.has(bonus.position), "allowed place %s, attempt %d" % [bonus.position, attempt])
 		counts[bonus.type] = counts.get(bonus.type, 0) + 1
 		places[bonus.position] = true
@@ -186,10 +349,10 @@ func test_touch_is_enough_and_side_by_side_is_not() -> void:
 	var tank: Tank = start(PLACE, Direction.UP)
 	_put_bonus(Bonus.Type.STAR, PLACE + Vector2i(TILE, 0))
 	wait(3)
-	check(simulation.bonus != null, "side by side is not a touch")
+	check(not simulation.bonuses.is_empty(), "side by side is not a touch")
 	tank.position.x += 1
 	wait(1)
-	check(simulation.bonus == null, "one unit is enough")
+	check(simulation.bonuses.is_empty(), "one unit is enough")
 	var taken: Array[GameEvent] = events_of(GameEvent.Type.BONUS_TAKEN)
 	check_eq(taken.size(), 1, "event")
 	check_eq([taken[0].points, taken[0].tank_id], [500, tank.id], "points and tank in the event")
@@ -237,7 +400,7 @@ func test_star_and_helmet_on_tank_destroyed_in_same_tick() -> void:
 		aim_at(tank)
 		wait(1)
 		check(not simulation.tanks.has(tank), "the hit comes first")
-		check(simulation.bonus != null, "a destroyed tank takes nothing")
+		check(not simulation.bonuses.is_empty(), "a destroyed tank takes nothing")
 		check_eq([simulation.players[0].score, simulation.players[0].lives], [0, 2], "no points, no life")
 
 
@@ -248,7 +411,7 @@ func test_star_and_hit_in_same_tick() -> void:
 		_put_bonus(Bonus.Type.STAR, PLACE)
 		aim_at(tank)
 		wait(1)
-		check(simulation.tanks.has(tank) and simulation.bonus == null, "survives and takes the bonus")
+		check(simulation.tanks.has(tank) and simulation.bonuses.is_empty(), "survives and takes the bonus")
 		check_eq(tank.stars, stars, "one lost, one gained, %d stars" % stars)
 
 
@@ -281,7 +444,7 @@ func test_grenade() -> void:
 	for event: GameEvent in destroyed:
 		check_eq(event.points, 0, "no points")
 	check_eq(simulation.players[0].score, 500, "only the bonus counts")
-	check(simulation.bonus == null and events_of(GameEvent.Type.BONUS_SPAWNED).is_empty(), "no bonus from the flashing one")
+	check(simulation.bonuses.is_empty() and events_of(GameEvent.Type.BONUS_SPAWNED).is_empty(), "no bonus from the flashing one")
 	check(simulation.players[0].tank != null, "the player is unharmed")
 
 
@@ -421,7 +584,7 @@ func test_bonus_generator_does_not_change_enemies() -> void:
 			simulation.tick(commands.next_commands())
 			if tick == 700:
 				aim_at(_enemies().filter(func(tank: Tank) -> bool: return tank.is_flashing)[0])
-		bonuses.append([simulation.bonus.type, simulation.bonus.position])
+		bonuses.append([simulation.bonuses[0].type, simulation.bonuses[0].position])
 		states.append(_enemies().map(func(tank: Tank) -> Array: return [tank.id, tank.position, tank.direction]))
 	check(bonuses[0] != bonuses[1], "different bonuses")
 	check_eq(states[0], states[1], "the same enemies")
@@ -486,10 +649,10 @@ func test_wall_is_rebuilt_under_bonus() -> void:
 		simulation.steel_wall_left = 1
 		wait(1)
 		check_eq(_wall_cells(), _wall_of("B"), "the wall is complete, bonus at %s" % place)
-		check(simulation.bonus != null and simulation.bonus.position == place, "the bonus stays at %s" % place)
+		check(not simulation.bonuses.is_empty() and simulation.bonuses[0].position == place, "the bonus stays at %s" % place)
 		# From outside, without a shot at the wall.
 		var touching: Array[Vector2i] = Bonus.find_places(simulation.field, [spawn]).filter(
-			func(other: Vector2i) -> bool: return Rect2i(other, Vector2i.ONE * TILE).intersects(simulation.bonus.rect())
+			func(other: Vector2i) -> bool: return Rect2i(other, Vector2i.ONE * TILE).intersects(simulation.bonuses[0].rect())
 		)
 		check(not touching.is_empty(), "it can be reached at %s" % place)
 		if not touching.is_empty():
@@ -597,7 +760,7 @@ func test_pickup_in_the_tick_when_next_flashing_enemy_arrives() -> void:
 	_put_bonus(Bonus.Type.TANK, PLACE)
 	wait(1)
 	check(_enemies()[0].is_flashing, "the flashing enemy is here")
-	check_eq(simulation.players[0].lives, 4, "the bonus was taken before")
+	check_eq(simulation.players[0].lives, 4, "the bonus is taken as usual")
 
 
 func test_new_battle_has_no_bonus_effects() -> void:
@@ -622,6 +785,7 @@ func test_balance_file() -> void:
 		total += weight
 	# 1.25 times one sixth, without rounding.
 	check_eq(data.bonus_weights[Bonus.Type.STAR] * 24, total * 5, "a star comes a quarter more often than one in six")
+	check_eq(data.old_bonus_time, 180, "3 seconds for an old bonus")
 	check_eq([data.bonus_points, data.extra_life_score], [500, 20000], "points")
 	check_eq(data.enemies.map(func(stats: EnemyStats) -> int: return stats.points), [100, 200, 300, 400], "points by type")
 	check(data.clock_time > 0 and data.shovel_time > 0, "times are set")
@@ -650,13 +814,30 @@ func _count_types(generator_seed: int, count: int) -> Array[int]:
 	var result: Array[int] = []
 	result.resize(Bonus.Type.size())
 	for number: int in count:
+		simulation.bonuses.clear()
 		simulation.call("_spawn_bonus")
-		result[simulation.bonus.type] += 1
+		result[simulation.bonuses[0].type] += 1
 	return result
 
 
+## A star at PLACE, and its time has just begun: the first enemy has arrived flashing. Returns the bonus.
+func _start_countdown(generator_seed: int = 1) -> Bonus:
+	balance.enemy_limit = 1
+	balance.enemy_interval = 1
+	if not balance.flashing_enemies.has(1):
+		balance.flashing_enemies = [1]
+	_start_seeded(generator_seed, 1)
+	simulation.players[0].tank.position = Vector2i(0, 20) * HALF
+	_put_bonus(Bonus.Type.STAR, PLACE)
+	var old: Bonus = simulation.bonuses[0]
+	wait(1)
+	check(_enemies()[0].is_flashing and simulation.bonuses.has(old), "a flashing enemy arrives, the bonus stays")
+	return old
+
+
+## The only one on the field.
 func _put_bonus(type: Bonus.Type, position: Vector2i) -> void:
-	simulation.bonus = Bonus.new(1000, type, position)
+	simulation.bonuses = [Bonus.new(1000, type, position)]
 
 
 ## The first player takes a bonus in this tick.

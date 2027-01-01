@@ -136,7 +136,7 @@ func test_event_describes_its_tank() -> void:
 ## The shot was fired before the star was taken.
 func test_event_keeps_stars_of_its_moment() -> void:
 	var player: Tank = start(Vector2i(8, 24) * HALF, Direction.UP)
-	simulation.bonus = Bonus.new(0, Bonus.Type.STAR, player.position)
+	simulation.bonuses = [Bonus.new(0, Bonus.Type.STAR, player.position)]
 	shoot()
 	check_eq(player.stars, 1, "the star is taken")
 	_check_tank(GameEvent.Type.SHOT_FIRED, player.id, Tank.Team.PLAYER, Tank.EnemyType.NONE, 0)

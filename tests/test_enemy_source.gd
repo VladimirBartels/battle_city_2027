@@ -272,17 +272,17 @@ func _play_to_the_end(title: String) -> Array:
 		var before: Dictionary[int, Vector2i] = {}
 		for tank: Tank in simulation.tanks:
 			before[tank.id] = tank.position
-		var bonus: Bonus = simulation.bonus
 		_step()
 		ticks += 1
 		var place: String = "%s, tick %d" % [title, ticks]
 		if not _are_tanks_placed_well():
 			check(false, "a tank is in a wall, off the field or in another tank: " + place)
 			return record
-		if simulation.bonus != null and simulation.bonus != bonus and not simulation.field.is_free(simulation.bonus.position):
-			check(false, "a bonus is in a wall: " + place)
-		if bonus != null and not events_of(GameEvent.Type.BONUS_TAKEN).is_empty():
-			_taken.append(bonus.type)
+		for event: GameEvent in events_of(GameEvent.Type.BONUS_SPAWNED):
+			if not simulation.field.is_free(event.bonus.position):
+				check(false, "a bonus is in a wall: " + place)
+		for event: GameEvent in events_of(GameEvent.Type.BONUS_TAKEN):
+			_taken.append(event.bonus.type)
 		for tank: Tank in simulation.tanks:
 			var stands: bool = before.get(tank.id) == tank.position and not _has_reason_to_stand(tank)
 			stops[tank.id] = stops.get(tank.id, 0) + 1 if stands else 0

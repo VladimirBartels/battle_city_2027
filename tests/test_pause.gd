@@ -9,7 +9,7 @@ func test_pause_changes_nothing() -> void:
 	await _wait_ticks(40)
 	var simulation: Simulation = main.simulation
 	# Something that turns, something that lasts and something that is due later.
-	simulation.bonus = Bonus.new(0, Bonus.Type.HELMET, Vector2i(24, 24) * Field.HALF_TILE)
+	simulation.bonuses = [Bonus.new(0, Bonus.Type.HELMET, Vector2i(24, 24) * Field.HALF_TILE)]
 	simulation.bullets.append(_bullet(simulation.tanks[0]))
 	await _wait_ticks(4)
 	# Taken by an enemy.

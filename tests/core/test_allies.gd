@@ -209,7 +209,7 @@ func test_stop_and_clock() -> void:
 func test_helmet_after_the_stop() -> void:
 	var tank: Tank = _start_two(0)
 	_hit_by_ally(tank)
-	simulation.bonus = Bonus.new(0, Bonus.Type.HELMET, tank.position)
+	simulation.bonuses = [Bonus.new(0, Bonus.Type.HELMET, tank.position)]
 	wait(1)
 	check_eq([tank.protection_left, tank.stopped_left], [balance.helmet_time, balance.ally_stop_time - 1], "taken by touch, but the stop goes on")
 
@@ -290,7 +290,7 @@ func test_grenade_of_an_enemy_and_two_last_lives() -> void:
 			player.lives = 1
 		simulation.players[1].tank.protection_left = 5 if is_protected else 0
 		var enemy: Tank = add_enemy(FAR_PLACE, Direction.UP)
-		simulation.bonus = Bonus.new(0, Bonus.Type.GRENADE, enemy.position)
+		simulation.bonuses = [Bonus.new(0, Bonus.Type.GRENADE, enemy.position)]
 		wait(1)
 		check_eq([simulation.players[0].lives, simulation.players[1].lives], [0, 1 if is_protected else 0], "lives")
 		check_eq(simulation.state, Simulation.State.PLAYING if is_protected else Simulation.State.GAME_OVER, "one goes on alone, protected: %s" % is_protected)
@@ -303,7 +303,7 @@ func test_shared_bonuses() -> void:
 	var second: Tank = simulation.players[1].tank
 	var enemy: Tank = add_enemy(FAR_PLACE, Direction.UP)
 	for type: Bonus.Type in [Bonus.Type.CLOCK, Bonus.Type.SHOVEL, Bonus.Type.GRENADE]:
-		simulation.bonus = Bonus.new(0, type, second.position)
+		simulation.bonuses = [Bonus.new(0, type, second.position)]
 		wait(1)
 	check(simulation.freeze_left > 0 and simulation.steel_wall_left > 0, "clock and shovel")
 	check(not simulation.tanks.has(enemy), "grenade")
@@ -315,7 +315,7 @@ func test_extra_life_for_each() -> void:
 	for index: int in 2:
 		var player: Player = simulation.players[index]
 		player.score = balance.extra_life_score - balance.bonus_points
-		simulation.bonus = Bonus.new(0, Bonus.Type.STAR, player.tank.position)
+		simulation.bonuses = [Bonus.new(0, Bonus.Type.STAR, player.tank.position)]
 		wait(1)
 		check_eq(player.lives, 4, "player %d" % (index + 1))
 	check_eq(simulation.players[0].lives, 4, "once each")

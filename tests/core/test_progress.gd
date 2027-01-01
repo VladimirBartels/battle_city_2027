@@ -23,10 +23,10 @@ func test_everything_is_carried_over() -> void:
 func test_nothing_else_is_carried_over() -> void:
 	put("B", 11, 23, 4, 1)
 	var tank: Tank = start(PLACE, Direction.UP, 1)
-	simulation.bonus = Bonus.new(0, Bonus.Type.SHOVEL, tank.position)
+	simulation.bonuses = [Bonus.new(0, Bonus.Type.SHOVEL, tank.position)]
 	wait(1)
 	simulation.freeze_left = 30
-	simulation.bonus = Bonus.new(1, Bonus.Type.STAR, Vector2i(2, 2) * HALF)
+	simulation.bonuses = [Bonus.new(1, Bonus.Type.STAR, Vector2i(2, 2) * HALF)]
 	add_enemy(Vector2i(20, 10) * HALF, Direction.UP)
 	shoot()
 	var next: Simulation = _next()
@@ -89,7 +89,7 @@ func test_life_and_star_gained_in_the_last_tick() -> void:
 		var tank: Tank = start(PLACE, Direction.UP, 1)
 		simulation.players[0].score = 19500
 		_be_last(add_enemy(Vector2i(20, 10) * HALF, Direction.UP))
-		simulation.bonus = Bonus.new(0, type, tank.position)
+		simulation.bonuses = [Bonus.new(0, type, tank.position)]
 		wait(1)
 		check_eq(simulation.state, Simulation.State.WON, "won")
 		var expected: Array = [4, 20100, 2] if type == Bonus.Type.STAR else [5, 20100, 1]
@@ -149,7 +149,7 @@ func test_player_who_is_out_comes_back() -> void:
 			var tank: Tank = simulation.players[index].tank
 			check(tank != null and tank.position == stage.player_spawns[index] * HALF, "with a tank at once: " + title)
 			# A life for points is not given a second time.
-			simulation.bonus = Bonus.new(0, Bonus.Type.HELMET, tank.position)
+			simulation.bonuses = [Bonus.new(0, Bonus.Type.HELMET, tank.position)]
 			wait(1)
 			check_eq(simulation.players[index].lives, 2, "no life for points: " + title)
 
@@ -189,7 +189,7 @@ func test_fresh_tanks_after_a_lost_base() -> void:
 			check_eq(simulation.tanks.size(), 2, "both have a tank: " + title)
 		check_eq(simulation.base_lives, 1, "two lives of the base")
 		# The life for these points went with them, so it is given again.
-		simulation.bonus = Bonus.new(0, Bonus.Type.HELMET, simulation.players[1].tank.position)
+		simulation.bonuses = [Bonus.new(0, Bonus.Type.HELMET, simulation.players[1].tank.position)]
 		wait(1)
 		check_eq([simulation.players[1].score, simulation.players[1].lives], [20400, start_lives + 1], "a life for points")
 

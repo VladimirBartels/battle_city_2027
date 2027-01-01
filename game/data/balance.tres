@@ -109,6 +109,7 @@ victory_delay = 240
 enemy_behavior = SubResource("behavior")
 flashing_enemies = PackedInt32Array(3, 8, 13, 18)
 bonus_weights = PackedInt32Array(25, 19, 19, 19, 19, 19)
+old_bonus_time = 180
 clock_time = 600
 shovel_time = 1200
 helmet_time = 600

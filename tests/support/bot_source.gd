@@ -1,5 +1,5 @@
 extends CommandSource
-## A simple player for full battles without chance: takes bonuses, otherwise drives to the nearest enemy,
+## A simple player for full battles without chance: takes the nearest bonus it can reach, otherwise drives to the nearest enemy,
 ## shoots at enemies in line and at brick in the way, spares the base and its wall.
 
 const THINK_INTERVAL: int = 8
@@ -35,7 +35,7 @@ func next_command() -> TankCommand:
 	if _left <= 0:
 		_left = THINK_INTERVAL
 		_choose_goal(tank)
-	var place: Vector2i = Vector2i((Vector2(tank.position) / Field.HALF_TILE).round())
+	var place: Vector2i = _place_of(tank.position)
 	var best: int = Direction.NONE
 	var best_steps: int = _steps_from(place)
 	for direction: int in 4:
@@ -49,19 +49,41 @@ func next_command() -> TankCommand:
 
 
 func _choose_goal(tank: Tank) -> void:
+	if wants_bonuses and _choose_bonus(tank):
+		return
+	var nearest: int = FAR
+	_goal = tank.position
+	for other: Tank in _simulation.tanks:
+		var offset: Vector2i = (other.position - tank.position).abs()
+		if other.team == Tank.Team.ENEMY and offset.x + offset.y < nearest:
+			nearest = offset.x + offset.y
+			_goal = other.position
+	_measure(_place_of(_goal))
+
+
+## Returns whether there is one. Behind water it must not keep the bot from the others.
+func _choose_bonus(tank: Tank) -> bool:
 	# By name: the same bot also plays versions of the game without bonuses.
-	var bonus: RefCounted = _simulation.get("bonus") if wants_bonuses else null
-	if bonus != null:
-		_goal = bonus.get("position")
-	else:
-		var nearest: int = FAR
-		_goal = tank.position
-		for other: Tank in _simulation.tanks:
-			var offset: Vector2i = (other.position - tank.position).abs()
-			if other.team == Tank.Team.ENEMY and offset.x + offset.y < nearest:
-				nearest = offset.x + offset.y
-				_goal = other.position
-	_measure(Vector2i((Vector2(_goal) / Field.HALF_TILE).round()))
+	var bonuses: Variant = _simulation.get("bonuses")
+	if bonuses == null:
+		return false
+	# The distance, then the place, so that the order does not depend on the sorting method.
+	var choices: Array[Array] = []
+	for bonus: RefCounted in bonuses:
+		var position: Vector2i = bonus.get("position")
+		var offset: Vector2i = (position - tank.position).abs()
+		choices.append([offset.x + offset.y, position])
+	choices.sort()
+	for choice: Array in choices:
+		_goal = choice[1]
+		_measure(_place_of(_goal))
+		if _steps_from(_place_of(tank.position)) < FAR:
+			return true
+	return false
+
+
+static func _place_of(position: Vector2i) -> Vector2i:
+	return Vector2i((Vector2(position) / Field.HALF_TILE).round())
 
 
 func _measure(goal: Vector2i) -> void:

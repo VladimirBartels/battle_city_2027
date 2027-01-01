@@ -74,9 +74,8 @@ var _sightings: Dictionary[int, Sighting] = {}
 ## By `Bullet.id`: x is the number of ticks since it came into sight, y is 1 if the partner will defend itself.
 var _bullets: Dictionary[int, Vector2i] = {}
 var _my_bullet_count: int = 0
-## The bonus on the field and for how many ticks it has been there.
-var _bonus: Bonus = null
-var _bonus_age: int = 0
+## For how many ticks every bonus has been on the field, by `Bonus.id`.
+var _bonus_ages: Dictionary[int, int] = {}
 ## What it knows of its bullets by star level: the speed of the last one it has seen.
 var _my_bullet_speeds: Array[int] = []
 var _shot_left: int = 0
@@ -222,8 +221,14 @@ func _watch() -> void:
 		if sighting.hidden_for > _behavior.memory_time or not _simulation.tanks.has(sighting.tank):
 			_sightings.erase(id)
 	_watch_bullets()
-	_bonus_age = _bonus_age + 1 if _simulation.bonus == _bonus else 0
-	_bonus = _simulation.bonus
+	_watch_bonuses()
+
+
+func _watch_bonuses() -> void:
+	var present: Dictionary[int, int] = {}
+	for bonus: Bonus in _simulation.bonuses:
+		present[bonus.id] = _bonus_ages.get(bonus.id, -1) + 1
+	_bonus_ages = present
 
 
 func _watch_bullets() -> void:
@@ -398,7 +403,8 @@ func _begin() -> void:
 		# Only the post on the other side: nothing else keeps it above its part.
 		_to_weigh.clear()
 	else:
-		_weigh_bonus()
+		for bonus: Bonus in _simulation.bonuses:
+			_weigh_bonus(bonus)
 	_map.add_goal(_guard_place, LAST_RESORT, GUARD_GOAL)
 
 
@@ -413,12 +419,11 @@ func _highest_row(here: Vector2i) -> int:
 	return maxi(0, row)
 
 
-func _weigh_bonus() -> void:
-	var bonus: Bonus = _simulation.bonus
-	if bonus == null or RouteMap.nearest(bonus.position).y < _first_row:
+func _weigh_bonus(bonus: Bonus) -> void:
+	if RouteMap.nearest(bonus.position).y < _first_row:
 		return
 	var way: int = _half_tiles_between(bonus.position, _tank.position)
-	if _bonus_age < _behavior.bonus_patience and _is_nearer_to_others(bonus.position):
+	if _bonus_ages[bonus.id] < _behavior.bonus_patience and _is_nearer_to_others(bonus.position):
 		_map.add_price(bonus.rect(), TANK_PRICE)
 	elif way <= _behavior.bonus_range:
 		var cost: int = _behavior.bonus_weight + (_behavior.danger_weight if _is_in_danger else 0)
@@ -535,8 +540,9 @@ func _post_cost(post: Vector2i) -> int:
 		cost += STALE_PRICE if _wants_change else -HABIT
 	if _is_icy(post):
 		cost += STALE_PRICE
-	var bonus: Bonus = _simulation.bonus
-	if bonus != null and _half_tiles_between(post * Field.HALF_TILE, bonus.position) < 4:
+	# Once, however many there are.
+	if _simulation.bonuses.any(func(bonus: Bonus) -> bool:
+		return _half_tiles_between(post * Field.HALF_TILE, bonus.position) < 4):
 		cost += CROWD_PRICE
 	for player: Player in _simulation.players:
 		if player.tank == _tank or player.lives == 0:

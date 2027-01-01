@@ -42,7 +42,7 @@ func test_grenade_destroys_those_on_the_field() -> void:
 	_open_battle()
 	_bring(4)
 	wait(balance.enemy_interval)
-	simulation.bonus = Bonus.new(0, Bonus.Type.GRENADE, simulation.players[0].tank.position)
+	simulation.bonuses = [Bonus.new(0, Bonus.Type.GRENADE, simulation.players[0].tank.position)]
 	wait(1)
 	check_eq(simulation.tanks[-1].order_index, 4, "the fifth has arrived")
 	check_eq(_missing(), [0, 1, 2, 3], "only the four are gone")
