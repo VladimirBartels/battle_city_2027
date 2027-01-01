@@ -61,7 +61,7 @@ func test_battle_runs_and_starts_again() -> void:
 	await _wait_ticks(2)
 	await _wait_ticks(60)
 	_check_battle(2, 19, "after a lost life and a destroyed enemy")
-	first.bonus = Bonus.new(0, Bonus.Type.CLOCK, first.players[0].tank.position)
+	first.bonuses = [Bonus.new(0, Bonus.Type.CLOCK, first.players[0].tank.position)]
 	await _wait_ticks(2)
 	check_eq(_scores(), ["500"], "score after a bonus")
 	check(first.freeze_left > 0, "the clock works")
@@ -151,7 +151,7 @@ func test_battle_repeats_from_its_seed() -> void:
 		main.call("_physics_process", 0.0)
 		again.tick(commands.next_commands())
 		if tick == 20:
-			# Not `again.bonus`: it may appear right at the player and be taken in the same tick.
+			# Not `again.bonuses`: it may appear right at the player and be taken in the same tick.
 			check(
 				again.events.any(func(event: GameEvent) -> bool: return event.type == GameEvent.Type.BONUS_SPAWNED),
 				"there is a bonus"

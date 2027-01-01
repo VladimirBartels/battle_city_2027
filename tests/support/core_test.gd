@@ -140,8 +140,9 @@ static func snapshot(source: Simulation) -> Array:
 	result.append([source.freeze_left, source.steel_wall_left, source.players_freeze_left, source.open_wall_left])
 	for list: String in ["_waiting", "_destroyed", "_flashing"]:
 		result.append((source.get(list) as Array).duplicate())
-	if source.bonus != null:
-		result.append([source.bonus.id, source.bonus.type, source.bonus.position])
+	result.append(source.bonuses.size())
+	for bonus: Bonus in source.bonuses:
+		result.append([bonus.id, bonus.type, bonus.position, bonus.time_left])
 	for tank: Tank in source.tanks:
 		result.append([tank.id, tank.position, tank.direction, tank.stars, tank.is_driving, tank.slide_left, tank.is_improved])
 		result.append([tank.team, tank.enemy_type, tank.hits_left, tank.protection_left])
@@ -170,6 +171,7 @@ static func _make_balance() -> Balance:
 	result.extra_life_score = 20000
 	result.flashing_enemies = [4, 11, 18]
 	result.bonus_weights = [1, 1, 1, 1, 1, 1]
+	result.old_bonus_time = 20
 	result.clock_time = 40
 	result.shovel_time = 50
 	result.helmet_time = 30

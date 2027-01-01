@@ -110,8 +110,8 @@ func test_effects_last_for_their_time() -> void:
 		aim_at(enemy)
 		_step()
 		await _check_effect(theme.explosion, theme.explosion_seconds, [enemy.center()])
-		simulation.bonus = Bonus.new(0, Bonus.Type.STAR, simulation.tanks[0].position + Vector2i(0, -100))
-		var center: Vector2i = simulation.bonus.center()
+		simulation.bonuses = [Bonus.new(0, Bonus.Type.STAR, simulation.tanks[0].position + Vector2i(0, -100))]
+		var center: Vector2i = simulation.bonuses[0].center()
 		_step()
 		await _check_effect(theme.bonus_pickup, theme.bonus_pickup_seconds, [center])
 		add_bullet(Tank.Team.PLAYER, Vector2i(24, 10) * HALF, Direction.RIGHT)
@@ -294,18 +294,50 @@ func test_every_bonus_has_own_look() -> void:
 	]
 	var nodes: int = view.get_child_count()
 	for type: int in Bonus.Type.size():
-		simulation.bonus = Bonus.new(type, type as Bonus.Type, Vector2i(10, type) * HALF)
+		simulation.bonuses = [Bonus.new(type, type as Bonus.Type, Vector2i(10, type) * HALF)]
 		view.refresh()
 		await tree.process_frame
-		check_eq(view.get_child_count(), nodes + 1, "only one bonus is shown")
+		check_eq(view.get_child_count(), nodes + 1, "the one before is gone")
 		var shown: Array[Node3D] = _nodes_of(scenes[type])
 		check_eq(shown.size(), 1, "look of bonus %d" % type)
-		check_eq(shown[0].position, GameView.to_world(simulation.bonus.center()), "its place")
-	simulation.bonus = null
+		check_eq(shown[0].position, GameView.to_world(simulation.bonuses[0].center()), "its place")
+	simulation.bonuses.clear()
 	view.refresh()
 	await tree.process_frame
 	check_eq(view.get_child_count(), nodes, "the bonus is gone")
 	await _close()
+
+
+## Two of the same kind among them. Taking one leaves the nodes of the others alone.
+func test_all_bonuses_are_shown() -> void:
+	for path: String in [PLACEHOLDER, DIORAMA]:
+		var tank: Tank = start(Vector2i(0, 24) * HALF, Direction.UP)
+		_open(path)
+		simulation.bonuses = [
+			Bonus.new(0, Bonus.Type.STAR, Vector2i(4, 4) * HALF), Bonus.new(1, Bonus.Type.CLOCK, Vector2i(10, 4) * HALF),
+			Bonus.new(2, Bonus.Type.STAR, Vector2i(16, 4) * HALF), Bonus.new(3, Bonus.Type.TANK, Vector2i(18, 4) * HALF),
+		]
+		_step()
+		await _finish_warm_up()
+		var stars: Array[Node3D] = _nodes_of(view.theme.bonus_star)
+		check_eq(stars.map(func(node: Node3D) -> Vector3: return node.position), [
+			GameView.to_world(Vector2i(5, 5) * HALF), GameView.to_world(Vector2i(17, 5) * HALF),
+		], "both stars: " + path)
+		var others: Array[Node3D] = [_nodes_of(view.theme.bonus_clock)[0], _nodes_of(view.theme.bonus_tank)[0]]
+		tank.position = Vector2i(4, 4) * HALF
+		_step()
+		await tree.process_frame
+		check_eq(_nodes_of(view.theme.bonus_star), [stars[1]] as Array[Node3D], "the other star is the same node: " + path)
+		check_eq([_nodes_of(view.theme.bonus_clock), _nodes_of(view.theme.bonus_tank)], [[others[0]], [others[1]]], "so are the others: " + path)
+		# Two at once: an effect and points for each.
+		tank.position = Vector2i(17, 4) * HALF
+		_step()
+		await tree.process_frame
+		check_eq([_nodes_of(view.theme.bonus_star).size(), _nodes_of(view.theme.bonus_tank).size()], [0, 0], "both are gone: " + path)
+		check_eq(_nodes_of(view.theme.bonus_clock), [others[0]] as Array[Node3D], "only the clock is left: " + path)
+		check_eq(_nodes_of(view.theme.bonus_pickup).size(), 3, "an effect for every one taken: " + path)
+		check_eq(_nodes_of(view.theme.points_popup).size(), 3, "points for every one taken: " + path)
+		await _close()
 
 
 func test_points_are_shown_where_they_are_gained() -> void:
@@ -314,7 +346,7 @@ func test_points_are_shown_where_they_are_gained() -> void:
 	_open()
 	aim_at(enemy)
 	simulation.bullets[0].player = simulation.players[0]
-	simulation.bonus = Bonus.new(0, Bonus.Type.GRENADE, simulation.players[0].tank.position)
+	simulation.bonuses = [Bonus.new(0, Bonus.Type.GRENADE, simulation.players[0].tank.position)]
 	add_enemy(Vector2i(20, 10) * HALF, Direction.UP)
 	wait(1)
 	view.refresh()
@@ -339,7 +371,7 @@ func test_sign_of_a_life() -> void:
 		var enemy: Tank = add_enemy(Vector2i(10, 10) * HALF, Direction.UP, Tank.EnemyType.FAST)
 		aim_at(enemy)
 		simulation.bullets[0].player = player
-		simulation.bonus = Bonus.new(0, Bonus.Type.TANK, player.tank.position)
+		simulation.bonuses = [Bonus.new(0, Bonus.Type.TANK, player.tank.position)]
 		_step()
 		var texts: Array = _nodes_of(view.theme.points_popup).map(func(popup: Label3D) -> Array: return [popup.text, popup.position])
 		var at_enemy: Vector3 = GameView.to_world(enemy.center(), GameView.POPUP_HEIGHT)
@@ -421,7 +453,7 @@ func test_improved_enemy_is_red() -> void:
 			check(not _materials(tank).any(func(material: Material) -> bool: return reds.has(material)), "gray at first: " + path)
 		for case: Array in [[armored, [0, 1, 2, 2]], [rapid, [1, 2, 2]]]:
 			for index: int in case[1]:
-				simulation.bonus = Bonus.new(0, Bonus.Type.STAR, (case[0] as Tank).position)
+				simulation.bonuses = [Bonus.new(0, Bonus.Type.STAR, (case[0] as Tank).position)]
 				_step()
 				for material: Material in _materials(case[0]):
 					check(material == reds[index], "red %d of type %d: %s" % [index + 1, (case[0] as Tank).enemy_type, path])
@@ -430,7 +462,7 @@ func test_improved_enemy_is_red() -> void:
 		for hits: int in [3, 2, 1]:
 			aim_at(armored)
 			_step()
-			simulation.bonus = null
+			simulation.bonuses.clear()
 			check_eq(armored.hits_left, hits, "hit")
 			for material: Material in _materials(armored):
 				check(material == reds[2], "red with %d hits left: %s" % [hits, path])
@@ -447,7 +479,7 @@ func test_bonuses_of_enemies_are_shown() -> void:
 		start(Vector2i(0, 24) * HALF, Direction.UP, 0, 2)
 		var enemy: Tank = add_enemy(Vector2i(10, 10) * HALF, Direction.UP)
 		_open(path)
-		simulation.bonus = Bonus.new(0, Bonus.Type.CLOCK, enemy.position)
+		simulation.bonuses = [Bonus.new(0, Bonus.Type.CLOCK, enemy.position)]
 		_step()
 		check_eq(_nodes_of(view.theme.bonus_pickup).size(), 1, "pickup effect: " + path)
 		check_eq(_nodes_of(view.theme.points_popup).size(), 0, "no points: " + path)
@@ -457,11 +489,11 @@ func test_bonuses_of_enemies_are_shown() -> void:
 		while simulation.players_freeze_left > 0:
 			_step()
 		_check_state(simulation.players[0].tank, null, false, "free again: " + path)
-		simulation.bonus = Bonus.new(1, Bonus.Type.HELMET, enemy.position)
+		simulation.bonuses = [Bonus.new(1, Bonus.Type.HELMET, enemy.position)]
 		_step()
 		check_eq(_nodes_of(view.theme.protection).map(func(node: Node3D) -> Vector3: return node.position), [GameView.to_world(enemy.center())], "helmet: " + path)
 		simulation.players[0].tank.stars = 2
-		simulation.bonus = Bonus.new(2, Bonus.Type.GRENADE, enemy.position)
+		simulation.bonuses = [Bonus.new(2, Bonus.Type.GRENADE, enemy.position)]
 		_step()
 		var boards: Array[Node3D] = (view.get("_player_boards") as PlayerBoards).get("_boards")
 		check_eq(boards.map(func(board: Node3D) -> String: return (board.get_node("Lives") as Label3D).text), ["3", "2"], "lives on the boards: " + path)
@@ -477,7 +509,7 @@ func test_wall_is_gone_and_comes_back() -> void:
 	start(Vector2i(4, 10) * HALF, Direction.UP)
 	var enemy: Tank = add_enemy(Vector2i(10, 4) * HALF, Direction.UP)
 	_open()
-	simulation.bonus = Bonus.new(0, Bonus.Type.SHOVEL, enemy.position)
+	simulation.bonuses = [Bonus.new(0, Bonus.Type.SHOVEL, enemy.position)]
 	_step()
 	_check_terrain("no wall")
 	var bricks: TerrainLayer = view.get("_bricks")
@@ -527,7 +559,7 @@ func test_steel_wall_blinks_and_turns_into_brick() -> void:
 	_check_terrain("broken wall")
 	simulation.field.remove_brick(47 * Field.GRID + 28)
 	view.refresh()
-	simulation.bonus = Bonus.new(0, Bonus.Type.SHOVEL, simulation.players[0].tank.position)
+	simulation.bonuses = [Bonus.new(0, Bonus.Type.SHOVEL, simulation.players[0].tank.position)]
 	wait(1)
 	view.refresh()
 	check_eq(cells(22, 46, 2, 2), PackedStringArray(["SS", "SS"]), "steel wall")
@@ -590,12 +622,12 @@ func test_restart_in_battle_leaves_nothing() -> void:
 	aim_at(basic)
 	wait(1)
 	view.refresh()
-	simulation.bonus = Bonus.new(0, Bonus.Type.SHOVEL, player.position)
+	simulation.bonuses = [Bonus.new(0, Bonus.Type.SHOVEL, player.position)]
 	add_enemy(Vector2i(20, 18) * HALF, Direction.UP).is_flashing = true
 	simulation.freeze_left = 1000
 	wait(1)
 	view.refresh()
-	simulation.bonus = Bonus.new(1, Bonus.Type.STAR, Vector2i(2, 2) * HALF)
+	simulation.bonuses = [Bonus.new(1, Bonus.Type.STAR, Vector2i(2, 2) * HALF)]
 	add_bullet(Tank.Team.ENEMY, Vector2i(14, 25) * HALF, Direction.LEFT)
 	shoot()
 	view.refresh()
@@ -632,7 +664,7 @@ func test_long_battle_leaves_nothing() -> void:
 			# Every type in turn, whatever chance brings.
 			if ticks % 400 == 0 and simulation.players[0].tank != null:
 				var type: Bonus.Type = (ticks / 400 % Bonus.Type.size()) as Bonus.Type
-				simulation.bonus = Bonus.new(1000 + ticks, type, simulation.players[0].tank.position)
+				simulation.bonuses.append(Bonus.new(1000 + ticks, type, simulation.players[0].tank.position))
 			if ticks % 20 == 0:
 				await tree.process_frame
 				for look: String in _looks():
@@ -652,8 +684,8 @@ func test_long_battle_leaves_nothing() -> void:
 				expected.append(theme.frozen.resource_path)
 		for bullet: Bullet in simulation.bullets:
 			expected.append(theme.bullet.resource_path)
-		if simulation.bonus != null:
-			expected.append(theme.bonus(simulation.bonus.type).resource_path)
+		for bonus: Bonus in simulation.bonuses:
+			expected.append(theme.bonus(bonus.type).resource_path)
 		expected.sort()
 		check_eq(_looks(), expected, "only what is in the simulation: " + path)
 		for scene: PackedScene in [theme.explosion, theme.bullet_impact, theme.bonus_pickup, theme.frozen, theme.protection]:

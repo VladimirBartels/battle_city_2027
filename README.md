@@ -41,7 +41,7 @@ Destroy all 20 enemy tanks to win the stage. The next one follows, and you keep 
 - medium gray, two long guns: fires fast bullets
 - dark gray, a broad block: armored, takes 4 hits and loses parts with each one
 
-Enemies number 3, 8, 13 and 18 flash ivory and petrol, a dark blue-green. The first hit on one of them makes a bonus appear somewhere on the field. Drive over it to take it, before the next flashing enemy arrives and it disappears:
+Enemies number 3, 8, 13 and 18 flash ivory and petrol, a dark blue-green. The first hit on one of them makes a bonus appear somewhere on the field. Drive over it to take it. When the next flashing enemy arrives, it stays for 3 more seconds and then disappears:
 
 - star: 1 fast bullets, 2 two bullets at once, 3 bullets pierce steel; every hit by an enemy takes one star
 - grenade: destroys all enemies on the field, without points for them

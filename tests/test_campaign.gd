@@ -464,11 +464,11 @@ func test_next_stage_leaves_nothing_behind() -> void:
 	var simulation: Simulation = main.simulation
 	var audio: GameAudio = main.get_node("Audio")
 	var player: Tank = simulation.players[0].tank
-	simulation.bonus = Bonus.new(0, Bonus.Type.SHOVEL, player.position)
+	simulation.bonuses = [Bonus.new(0, Bonus.Type.SHOVEL, player.position)]
 	await _wait_ticks(2)
-	simulation.bonus = Bonus.new(1, Bonus.Type.CLOCK, player.position)
+	simulation.bonuses = [Bonus.new(1, Bonus.Type.CLOCK, player.position)]
 	await _wait_ticks(2)
-	simulation.bonus = Bonus.new(2, Bonus.Type.STAR, Vector2i(2, 2) * Field.HALF_TILE)
+	simulation.bonuses = [Bonus.new(2, Bonus.Type.STAR, Vector2i(2, 2) * Field.HALF_TILE)]
 	_press(KEY_SPACE)
 	await _wait_ticks(3)
 	_press(KEY_SPACE, false)
@@ -479,7 +479,7 @@ func test_next_stage_leaves_nothing_behind() -> void:
 	check(not (audio.get("_delayed") as Array).is_empty(), "sounds are due")
 	main.call("_start_next_stage")
 	check_eq([main.simulation.freeze_left, main.simulation.steel_wall_left], [0, 0], "no clock, no steel")
-	check(main.simulation.bonus == null and main.simulation.bullets.is_empty(), "no bonus, no bullets")
+	check(main.simulation.bonuses.is_empty() and main.simulation.bullets.is_empty(), "no bonus, no bullets")
 	check_eq(_traces(), expected, "models and sounds")
 	await _close()
 

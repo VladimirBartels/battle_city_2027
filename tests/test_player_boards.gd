@@ -117,5 +117,5 @@ func _step() -> void:
 
 
 func _take(type: Bonus.Type) -> void:
-	simulation.bonus = Bonus.new(0, type, simulation.players[0].tank.position)
+	simulation.bonuses = [Bonus.new(0, type, simulation.players[0].tank.position)]
 	_step()

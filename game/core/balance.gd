@@ -44,6 +44,8 @@ extends Resource
 @export var flashing_enemies: PackedInt32Array
 ## By `Bonus.Type`. The share of a type is its weight out of the sum of all.
 @export var bonus_weights: PackedInt32Array
+## How long a bonus can still be taken after the next flashing enemy has arrived. At least 1.
+@export var old_bonus_time: int
 ## How long the enemies stand still.
 @export var clock_time: int
 ## How long the wall around the base is made of steel.

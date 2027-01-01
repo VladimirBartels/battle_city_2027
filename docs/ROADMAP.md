@@ -86,24 +86,36 @@
   - A fourth level above Hard, and Hard itself gets harder: enemies head for the base more, shoot through brick more often, and an extra life costs more points. On Expert they also arrive and shoot faster
   - The numbers are in the section "Levels of difficulty" of `GAME_DESIGN.md` (decided by the user)
   - If Expert is still too easy: enemies that aim when the base or a player is in the line of fire. This is new behavior, not only numbers
-- [ ] **19. iOS version** (wanted by the user): touch controls, safe areas, icon, export preset
+- [x] **19. iOS version** (wanted by the user): touch controls, safe areas, icon, export preset
   - Steering with a stick or a cross, chosen in the settings, and a fire button (decided by the user). The rules are in the section "Touch controls" of `GAME_DESIGN.md`
   - "2 players" is hidden there (decided by the user)
   - [x] Xcode 27.3 with the iPhone Simulator installed
   - [x] Apple Account added in Xcode (done by the user)
   - [x] iOS export templates of Godot 4.8
   - [x] signing certificate "Apple Development"
-- [ ] **20. Test on an iPhone**: speed, heat and battery, sound, readability on the small screen, touch controls. Needs stage 19. A free Apple account is enough for the user's own device
+- [x] **20. Test on an iPhone** (done by the user): the game runs on an iPhone 17, and a game with a friend over the internet works between an iPhone and a Mac. A free Apple account is enough for the user's own device, the app then has to be installed again after 7 days
+- [ ] **21. New name and App Store for macOS and iOS** (the next stage, decided by the user)
+  - A public name of its own: Battle City is someone else's trademark. Until a release this is a working title
+  - A paid Apple Developer account, signing and sandbox, store texts and pictures, privacy details, and a check of Apple's rules
+  - The license texts of Godot and the parts in it have to be readable in the game, for example in the settings
 - [ ] **Final stage: balance after longer play** (decided by the user)
+  - Balance of the levels, stages and bonuses
+  - On the iPhone, moved here from stage 20 by the user: speed, heat and battery, sound, readability on the small screen, feel of the touch controls
 - [ ] **Later**: visual theme D (realistic)
 
 ## Optional
 Wanted by the user, without a date or a fixed order. Each one is decided separately before it starts.
 
-- [ ] **App Store for macOS and iOS**: needs a paid Apple Developer account, a public name of its own (open question 1), signing and sandbox, store texts and pictures, privacy details, and a check of Apple's rules. For iOS the test on an iPhone comes first
+- [ ] **Playing with a friend nearby**, over Bluetooth or Apple's direct connection between devices (wanted by the user): two devices beside each other play together without the internet. The present way over the internet stays
+  - "With a friend" first looks for devices nearby that can be joined. Only if there are none, the game goes over the internet with a code, as now (decided by the user)
+  - The rules of "Playing with a friend" hold, and only commands are sent, as over the internet. New is how the two devices find and reach each other
+  - Godot has no Bluetooth of its own, so it needs a native part for iOS, and one for macOS if a Mac takes part
+  - To decide: which devices play together (two iPhones, or an iPhone and a Mac as well); Bluetooth alone, or Apple's direct connection between devices, which can also use Wi-Fi without a router and is faster; how long to look before the code is offered, and whether the code can be chosen at once when the friend is far away
+  - To check first, with a small trial: the delay and its variation, because every command has to arrive in time. The system will ask the players for a permission, and the app has none so far
 
 Assets for stages 4 and 5 can be created in parallel with stage 3. The developer connects them to the game as a separate task after stage 3.
 
 ## Open questions
-1. Public name: Battle City is someone else's trademark. A release, especially on the App Store, needs a name of its own; until then this is a working title.
-2. Repository license: there is none yet, so all rights stay with the author.
+1. License of the repository and access to it
+   - License: there is none yet, so all rights stay with the author. The user does not plan to share the code, so none is needed
+   - Access: the repository is public, so everybody can read and download the code. To decide before the release in the App Store: make it private. Copies and forks made before stay with their owners. Then `CLAUDE.md` and the other places that call the repository public have to be changed

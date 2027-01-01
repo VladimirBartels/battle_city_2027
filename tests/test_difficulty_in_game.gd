@@ -155,7 +155,7 @@ func test_points_for_an_extra_life() -> void:
 		# The score after a bonus and the lives gained by then.
 		for step: Array in [[limit / 2, 0], [limit - 100, 0], [limit, 1], [2 * limit - 100, 1], [2 * limit, 2]]:
 			player.score = step[0] - points
-			main.simulation.bonus = Bonus.new(0, Bonus.Type.HELMET, player.tank.position)
+			main.simulation.bonuses = [Bonus.new(0, Bonus.Type.HELMET, player.tank.position)]
 			await _wait_ticks(3)
 			check_eq([player.score, player.lives - lives], step, Difficulty.TITLES[level])
 		await _close()

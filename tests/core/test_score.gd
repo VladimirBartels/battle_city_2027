@@ -87,7 +87,7 @@ func test_extra_life_for_every_limit() -> void:
 	var second: Player = simulation.players[1]
 	check_eq(second.lives, 3, "nothing for the other player")
 	second.score = 19700
-	simulation.bonus = Bonus.new(0, Bonus.Type.TANK, second.tank.position)
+	simulation.bonuses = [Bonus.new(0, Bonus.Type.TANK, second.tank.position)]
 	wait(1)
 	check_eq([second.score, second.lives], [20200, 5], "jumps over the limit with a bonus that is a life itself")
 	check_eq(events_of(GameEvent.Type.LIFE_GAINED).size(), 2, "two events")

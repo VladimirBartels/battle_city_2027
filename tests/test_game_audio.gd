@@ -151,7 +151,7 @@ func test_player_shot_by_stars() -> void:
 func test_shot_in_tick_of_star() -> void:
 	var tank: Tank = start(FAR, Direction.UP)
 	_open()
-	simulation.bonus = Bonus.new(0, Bonus.Type.STAR, tank.position)
+	simulation.bonuses = [Bonus.new(0, Bonus.Type.STAR, tank.position)]
 	_step([0])
 	check_eq(_heard(), ["bonus_star", "bonus_taken", "shot_player"], "a slow bullet was fired")
 	_close()
@@ -229,7 +229,7 @@ func test_bonus_sounds() -> void:
 	for type: Bonus.Type in Bonus.Type.values():
 		var player: Tank = start(FAR, Direction.UP)
 		_open()
-		simulation.bonus = Bonus.new(0, type, player.position)
+		simulation.bonuses = [Bonus.new(0, type, player.position)]
 		_step()
 		check_eq(_heard(), _sorted(["bonus_taken", "bonus_" + (Bonus.Type.find_key(type) as String).to_lower()]), "bonus")
 		for tick: int in 20:
@@ -246,13 +246,13 @@ func test_bonus_taken_by_enemy() -> void:
 		var player: Tank = start(FAR, Direction.UP, 1)
 		var enemy: Tank = add_enemy(Vector2i(10, 10) * HALF, Direction.UP)
 		_open()
-		simulation.bonus = Bonus.new(0, type, enemy.position)
+		simulation.bonuses = [Bonus.new(0, type, enemy.position)]
 		_step()
 		check_eq(_heard(), ["bonus_lost", "hit_armor"] if type == Bonus.Type.GRENADE else ["bonus_lost"], "bonus %d" % type)
 		var voice: AudioStreamPlayer = _find_started("bonus_lost")
 		check_eq([voice.pitch_scale, voice.volume_db], [1.0, 0.0], "as it is in its file")
 		if type == Bonus.Type.GRENADE:
-			simulation.bonus = Bonus.new(1, type, enemy.position)
+			simulation.bonuses = [Bonus.new(1, type, enemy.position)]
 			_step()
 			check_eq(_heard(), ["bonus_lost", "explosion_player"], "the tank is destroyed")
 			check_eq(player.hits_left, 0, "by the second one")
@@ -269,7 +269,7 @@ func test_shot_of_improved_enemy() -> void:
 	_step([enemy.id])
 	check(absf(_find_started("shot_enemy").pitch_scale - 1.0) <= 0.03, "usual")
 	simulation.bullets.clear()
-	simulation.bonus = Bonus.new(0, Bonus.Type.STAR, enemy.position)
+	simulation.bonuses = [Bonus.new(0, Bonus.Type.STAR, enemy.position)]
 	_step()
 	_step([enemy.id])
 	check(_find_started("shot_enemy").pitch_scale > 1.1, "fast bullets sound higher")
@@ -288,7 +288,7 @@ func test_player_stands_still() -> void:
 	_step()
 	check_eq(_heard(), ["ice_slide"], "slides")
 	var voice: AudioStreamPlayer = _find_started("ice_slide")
-	simulation.bonus = Bonus.new(0, Bonus.Type.CLOCK, enemy.position)
+	simulation.bonuses = [Bonus.new(0, Bonus.Type.CLOCK, enemy.position)]
 	_step()
 	_steps(8)
 	check(not voice.playing, "the slide is not heard any more")
@@ -317,11 +317,34 @@ func test_bonus_spawned() -> void:
 	_close()
 
 
+## Every kind is heard, and what sounds the same only once.
+func test_two_bonuses_in_one_tick() -> void:
+	var player: Tank = start(FAR, Direction.UP)
+	for index: int in 2:
+		add_enemy(Vector2i(10 + index * 6, 10) * HALF, Direction.UP)
+	_open()
+	for types: Array in [[Bonus.Type.STAR, Bonus.Type.HELMET], [Bonus.Type.CLOCK, Bonus.Type.CLOCK]]:
+		player.position = FAR
+		simulation.bonuses = [Bonus.new(1000, types[0], FAR + Vector2i(HALF, 0)), Bonus.new(1001, types[1], FAR - Vector2i(HALF, 0))]
+		_step()
+		check(simulation.bonuses.is_empty(), "both are taken")
+		check_eq(_heard(), ["bonus_helmet", "bonus_star", "bonus_taken"] if types[0] == Bonus.Type.STAR else ["bonus_clock", "bonus_taken"], "sounds")
+		_steps(100)
+	# A grenade and a life: both keep their delay.
+	simulation.bonuses = [
+		Bonus.new(1002, Bonus.Type.GRENADE, FAR + Vector2i(HALF, 0)), Bonus.new(1003, Bonus.Type.TANK, FAR - Vector2i(HALF, 0)),
+	]
+	_step()
+	check_eq(_heard(), ["bonus_grenade", "bonus_taken", "bonus_tank", "explosion_enemy"], "grenade and life")
+	check_eq((audio.get("_delayed") as Array).size(), 2, "the second explosion and the life are due later")
+	_close()
+
+
 func test_life_for_points_sounds_at_once() -> void:
 	var player: Tank = start(FAR, Direction.UP)
 	_open()
 	simulation.players[0].score = balance.extra_life_score - balance.bonus_points
-	simulation.bonus = Bonus.new(0, Bonus.Type.HELMET, player.position)
+	simulation.bonuses = [Bonus.new(0, Bonus.Type.HELMET, player.position)]
 	_step()
 	check_eq(_heard(), ["bonus_helmet", "bonus_taken", "life_gained"], "no delay")
 	_close()
@@ -333,7 +356,7 @@ func test_grenade() -> void:
 		for index: int in count:
 			add_enemy(Vector2i(index * 4, 4) * HALF, Direction.UP)
 		_open()
-		simulation.bonus = Bonus.new(0, Bonus.Type.GRENADE, player.position)
+		simulation.bonuses = [Bonus.new(0, Bonus.Type.GRENADE, player.position)]
 		_step()
 		check_eq(_heard(), ["bonus_grenade", "bonus_taken", "explosion_enemy"], "%d enemies" % count)
 		var first: AudioStream = _find_started("explosion_enemy").stream
@@ -405,7 +428,7 @@ func test_no_warning_when_time_starts_anew() -> void:
 		simulation.freeze_left = 30
 		simulation.steel_wall_left = 130
 		_step()
-		simulation.bonus = Bonus.new(0, type, player.position)
+		simulation.bonuses = [Bonus.new(0, type, player.position)]
 		_step()
 		check_eq(_heard(), _sorted(["bonus_taken", "bonus_" + (Bonus.Type.find_key(type) as String).to_lower()]), "taken")
 	_close()
@@ -557,9 +580,9 @@ func test_bonus_of_an_enemy_delays_nothing() -> void:
 		for index: int in 2:
 			aim_at(enemies[index])
 			simulation.bullets.back().player = player
-		simulation.bonus = Bonus.new(0, type, enemies[2].position)
+		simulation.bonuses = [Bonus.new(0, type, enemies[2].position)]
 		_step()
-		check(simulation.bonus == null and player.score == balance.extra_life_score, "taken by the enemy, and a life for points")
+		check(simulation.bonuses.is_empty() and player.score == balance.extra_life_score, "taken by the enemy, and a life for points")
 		check_eq(_heard(), ["bonus_lost", "explosion_enemy", "explosion_enemy", "life_gained"], "all at once, bonus %d" % type)
 		check_eq((audio.get("_delayed") as Array).size(), 0, "nothing is due later, bonus %d" % type)
 		_close()
@@ -648,9 +671,9 @@ func test_restart_stops_everything() -> void:
 	_open()
 	_steps(8)
 	# The second explosion, the life and the defeat are still to come.
-	simulation.bonus = Bonus.new(0, Bonus.Type.GRENADE, player.position)
+	simulation.bonuses = [Bonus.new(0, Bonus.Type.GRENADE, player.position)]
 	_step()
-	simulation.bonus = Bonus.new(1, Bonus.Type.TANK, player.position)
+	simulation.bonuses = [Bonus.new(1, Bonus.Type.TANK, player.position)]
 	simulation.field.base_alive = false
 	_step()
 	check_eq((audio.get("_delayed") as Array).size(), 3, "delayed sounds")

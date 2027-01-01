@@ -114,11 +114,11 @@ func test_takes_a_bonus_nearer_to_it_and_leaves_the_other_to_the_human() -> void
 	behavior.bonus_range = 14
 	for is_near: bool in [true, false]:
 		_open(Vector2i(4, 20), Vector2i(20, 20))
-		simulation.bonus = Bonus.new(0, Bonus.Type.TANK, Vector2i(14 if is_near else 10, 20) * HALF)
+		simulation.bonuses = [Bonus.new(0, Bonus.Type.TANK, Vector2i(14 if is_near else 10, 20) * HALF)]
 		_post(Vector2i(20, 20))
 		for tick: int in 400:
 			_step()
-		check_eq(simulation.bonus == null, is_near, "bonus taken, nearer to the partner: %s" % is_near)
+		check_eq(simulation.bonuses.is_empty(), is_near, "bonus taken, nearer to the partner: %s" % is_near)
 
 
 ## The human had enough time. A new bonus starts the time anew.
@@ -129,37 +129,114 @@ func test_takes_a_bonus_the_human_leaves() -> void:
 	_open(Vector2i(4, 20), Vector2i(20, 20))
 	_post(Vector2i(20, 20))
 	for id: int in 2:
-		simulation.bonus = Bonus.new(id, Bonus.Type.TANK, Vector2i(10, 20) * HALF)
+		simulation.bonuses = [Bonus.new(id, Bonus.Type.TANK, Vector2i(10, 20) * HALF)]
 		for tick: int in behavior.bonus_patience - 5:
 			_step()
 		check_eq(RouteMap.nearest(partner.position), Vector2i(20, 20), "bonus %d is left to the human" % id)
 	for tick: int in 200:
 		_step()
-	check(simulation.bonus == null and simulation.players[1].score == balance.bonus_points, "then the partner takes it")
+	check(simulation.bonuses.is_empty() and simulation.players[1].score == balance.bonus_points, "then the partner takes it")
+
+
+## One of two belongs to the human, and neither of them hides the other, whatever their order.
+func test_goes_for_the_right_one_of_two_bonuses() -> void:
+	behavior.bonus_range = 14
+	for swapped: bool in [false, true]:
+		_open(Vector2i(4, 20), Vector2i(20, 20))
+		simulation.bonuses = [
+			Bonus.new(0, Bonus.Type.TANK, Vector2i(10, 20) * HALF), Bonus.new(1, Bonus.Type.TANK, Vector2i(20, 12) * HALF),
+		]
+		var left: Bonus = simulation.bonuses[0]
+		if swapped:
+			simulation.bonuses.reverse()
+		_post(Vector2i(20, 20))
+		for tick: int in 400:
+			_step()
+		check_eq(simulation.bonuses, [left] as Array[Bonus], "only the one for the human is left, swapped %s" % swapped)
+		check_eq(simulation.players[1].score, balance.bonus_points, "the partner has the other, swapped %s" % swapped)
+
+
+func test_takes_the_nearer_of_two_bonuses_first() -> void:
+	behavior.bonus_range = 14
+	for swapped: bool in [false, true]:
+		_open(Vector2i(0, 0), Vector2i(20, 20))
+		var near: Bonus = Bonus.new(int(swapped), Bonus.Type.TANK, Vector2i(20, 14) * HALF)
+		simulation.bonuses = [near, Bonus.new(int(not swapped), Bonus.Type.TANK, Vector2i(10, 20) * HALF)]
+		if swapped:
+			simulation.bonuses.reverse()
+		_post(Vector2i(20, 20))
+		var taken: Array[Bonus] = []
+		for tick: int in 600:
+			_step()
+			for event: GameEvent in events_of(GameEvent.Type.BONUS_TAKEN):
+				taken.append(event.bonus)
+		check(taken.size() == 2 and taken[0] == near, "the nearer one, then the other, swapped %s" % swapped)
+
+
+## The time of a bonus goes on when another one comes or goes.
+func test_every_bonus_has_its_own_patience() -> void:
+	behavior.bonus_range = 14
+	behavior.bonus_patience = 200
+	_open(Vector2i(4, 20), Vector2i(20, 20))
+	_post(Vector2i(20, 20))
+	var old: Bonus = Bonus.new(0, Bonus.Type.TANK, Vector2i(10, 20) * HALF)
+	var fresh: Bonus = Bonus.new(1, Bonus.Type.TANK, Vector2i(10, 16) * HALF)
+	simulation.bonuses = [old, Bonus.new(2, Bonus.Type.TANK, Vector2i(0, 4) * HALF)]
+	for tick: int in 150:
+		_step()
+	# In front of the old one, in place of one that is gone.
+	simulation.bonuses = [fresh, old]
+	var times: Dictionary[int, int] = {}
+	for tick: int in range(150, 700):
+		_step()
+		for event: GameEvent in events_of(GameEvent.Type.BONUS_TAKEN):
+			times[event.bonus.id] = tick
+	check(times.has(0) and times.has(1), "the partner takes both")
+	if times.size() == 2:
+		check(times[0] > 200 and times[0] < 350, "the old one after its own time, tick %d" % times[0])
+		check(times[1] > 350, "the new one not before its time, tick %d" % times[1])
+	check_eq((source.get("_bonus_ages") as Dictionary).size(), 0, "nothing is remembered of those that are gone")
+
+
+## Every one of them makes the posts around it worse, not only the first.
+func test_posts_keep_away_from_all_bonuses() -> void:
+	_open(Vector2i(0, 0), Vector2i(20, 20))
+	var posts: Array[Vector2i] = [Vector2i(4, 20), Vector2i(20, 20), Vector2i(12, 14)]
+	var prices: Array[Array] = []
+	for with_bonuses: bool in [false, true]:
+		if with_bonuses:
+			simulation.bonuses = [
+				Bonus.new(0, Bonus.Type.TANK, posts[0] * HALF), Bonus.new(1, Bonus.Type.TANK, posts[1] * HALF),
+				Bonus.new(2, Bonus.Type.TANK, (posts[1] + Vector2i(2, 0)) * HALF),
+			]
+		source.set("_generator", make_generator())
+		prices.append(posts.map(func(post: Vector2i) -> int: return source.call("_post_cost", post)))
+	var added: Array = range(3).map(func(index: int) -> int: return prices[1][index] - prices[0][index])
+	check_eq(added, [PartnerSource.CROWD_PRICE, PartnerSource.CROWD_PRICE, 0], "once for each post near a bonus")
 
 
 func test_takes_a_bonus_when_the_human_is_out() -> void:
 	behavior.bonus_range = 14
 	_open(Vector2i(4, 20), Vector2i(14, 20))
 	_remove_human()
-	simulation.bonus = Bonus.new(0, Bonus.Type.TANK, Vector2i(4, 20) * HALF)
+	simulation.bonuses = [Bonus.new(0, Bonus.Type.TANK, Vector2i(4, 20) * HALF)]
 	for tick: int in 400:
 		_step()
-	check(simulation.bonus == null, "nobody else is there to take it")
+	check(simulation.bonuses.is_empty(), "nobody else is there to take it")
 
 
 func test_danger_for_the_base_comes_first() -> void:
 	_open(Vector2i(0, 0), Vector2i(20, 12))
 	var far: Tank = add_enemy(Vector2i(24, 4) * HALF, Direction.UP, Tank.EnemyType.ARMORED)
 	var near_base: Tank = add_enemy(Vector2i(9, 20) * HALF, Direction.UP)
-	simulation.bonus = Bonus.new(0, Bonus.Type.TANK, Vector2i(24, 12) * HALF)
+	simulation.bonuses = [Bonus.new(0, Bonus.Type.TANK, Vector2i(24, 12) * HALF)]
 	for tick: int in 600:
 		_step()
 		if near_base.hits_left == 0:
 			break
 	check(near_base.hits_left == 0, "the enemy at the base is destroyed")
 	check_eq(far.hits_left, 4, "the other one has to wait")
-	check(simulation.bonus != null, "and so does a bonus nearby")
+	check(not simulation.bonuses.is_empty(), "and so does a bonus nearby")
 
 
 ## A shot towards the base or its wall is allowed only when the enemy cannot get out of its way in time.
@@ -483,10 +560,10 @@ func test_leaves_bonuses_above_its_part() -> void:
 	for row: int in [behavior.home_row - 4, behavior.home_row + 2]:
 		behavior.bonus_patience = 0
 		_open_defender(Vector2i(4, 24), Vector2i(16, behavior.home_row))
-		simulation.bonus = Bonus.new(0, Bonus.Type.TANK, Vector2i(18, row) * HALF)
+		simulation.bonuses = [Bonus.new(0, Bonus.Type.TANK, Vector2i(18, row) * HALF)]
 		for tick: int in 600:
 			_step()
-		check_eq(simulation.bonus == null, row > behavior.home_row, "bonus in row %d" % row)
+		check_eq(simulation.bonuses.is_empty(), row > behavior.home_row, "bonus in row %d" % row)
 
 
 ## Without anything to do it changes its post now and then and stands in between.

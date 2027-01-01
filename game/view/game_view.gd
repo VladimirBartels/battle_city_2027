@@ -24,7 +24,7 @@ var _protections: Dictionary[int, Node3D] = {}
 var _ice: Dictionary[int, Node3D] = {}
 ## Around tanks stopped by an ally, by `Tank.id`.
 var _stops: Dictionary[int, Node3D] = {}
-## At most one, by `Bonus.id`.
+## By `Bonus.id`.
 var _bonuses: Dictionary[int, Node3D] = {}
 ## Ticks left for every effect on screen.
 var _effects: Dictionary[Node3D, int] = {}
@@ -135,9 +135,8 @@ func refresh() -> void:
 		bullet_ids.append(bullet.id)
 		_place(_bullets, bullet.id, theme.bullet, to_world(bullet.position, BULLET_HEIGHT), bullet.direction)
 	_remove_missing(_bullets, bullet_ids)
-	var bonus: Bonus = _simulation.bonus
 	var bonus_ids: Array[int] = []
-	if bonus != null:
+	for bonus: Bonus in _simulation.bonuses:
 		bonus_ids.append(bonus.id)
 		_place(_bonuses, bonus.id, theme.bonus(bonus.type), to_world(bonus.center()), Direction.UP)
 	_remove_missing(_bonuses, bonus_ids)

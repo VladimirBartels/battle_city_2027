@@ -7,6 +7,8 @@ enum Type { STAR, GRENADE, CLOCK, SHOVEL, TANK, HELMET }
 var id: int
 var type: Type
 var position: Vector2i
+## For how many more ticks it can be taken. 0 for no limit, as long as no flashing enemy has arrived after it.
+var time_left: int = 0
 
 
 func _init(p_id: int, p_type: Type, p_position: Vector2i) -> void:
@@ -58,4 +60,4 @@ static func find_places(field: Field, starts: Array[Vector2i]) -> Array[Vector2i
 
 
 func state_numbers() -> PackedInt64Array:
-	return [id, type, position.x, position.y]
+	return [id, type, position.x, position.y, time_left]
