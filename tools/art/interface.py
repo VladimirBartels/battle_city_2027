@@ -133,7 +133,6 @@ def pause():
     return svg(32, 32, rect(5, 3, 8, 26, 3, "#FFFFFF"), rect(19, 3, 8, 26, 3, "#FFFFFF"))
 
 
-# Center lines of the letters: capital height 96, small letters 60, baseline at 0. Path and width.
 def life():
     """Heart for a life that was earned, on a golden burst with a light and a dark edge: it stands out from any ground."""
     shape = "M48 86C20 64 8 50 8 32C8 18 18 9 30 9C38 9 45 13 48 20C51 13 58 9 66 9C78 9 88 18 88 32C88 50 76 64 48 86Z"
@@ -203,62 +202,69 @@ def tank(middle, light, dark):
     return svg(width, height, *parts)
 
 
+# Center lines of the letters: capital height 96, small letters 60, baseline at 0. Path and width.
+# The T counts as narrower than it is, so that the next letter moves under its arm.
+# The e is a little taller and has its bar as a third value, thinner and less deep than the other strokes. Otherwise
+# the strokes and the side under them fill its eye and its mouth.
 LETTERS = {
-    "B": ("M0 0V-96H26a23 23 0 0 1 0 46H0M26-50H30a25 25 0 0 1 0 50H0", 55),
+    "D": ("M0 0V-96H20a48 48 0 0 1 0 96Z", 68),
+    "T": ("M0-96H64M32-96V0", 56),
     "a": ("M60-30a30 30 0 1 0-60 0a30 30 0 1 0 60 0M60-60V0", 60),
-    "t": ("M12-86V-18a18 18 0 0 0 18 18H34M-4-58H34", 34),
-    "l": ("M0-96V0", 0),
-    "e": ("M3-31H57A29 29 0 1 0 50-9", 58),
-    "C": ("M76-80A46 48 0 1 0 76-16", 76),
-    "i": ("M0-58V0M0-93V-92.5", 0),
-    "y": ("M0-60V-28a28 28 0 0 0 56 0V-60M56-28V4a26 26 0 0 1-26 26H12", 56),
-    "2": ("M0-70A28 28 0 1 1 50-52L3 0H57", 57),
-    "0": ("M0-66a28 30 0 0 1 56 0V-30a28 30 0 0 1-56 0Z", 56),
-    "7": ("M0-96H56L20 0", 56),
+    "e": ("M64-32C63-52 51-65 33-65C13-65 0-50 0-31C0-11 13 2 33 2C40 2 46 1 51-1", 64, "M4-27H65"),
+    "k": ("M0-96V0M42-60L2-24M17-37L46 0", 46),
+    "n": ("M0-60V0M0-32a28 28 0 0 1 56 0V0", 56),
+    "s": ("M47-50C42-57 34-60 25-60C11-60 3-54 3-45C3-34 14-32 25-30C37-28 49-26 49-15C49-5 39 0 25 0C15 0 6-3 0-11", 49),
 }
 STROKE = 21
+BAR_THINNER, BAR_DEPTH = 8, 5
 
 
 def lettering(text, x, y, scale, spacing, space=0, tilt=()):
-    """Places of the letters: pairs of a path and its transform. Returns them with the end of the line."""
+    """Places of the letters: a path, its transform and the thin bar, if any. Returns them with the end of the line."""
     places = []
     for index, letter in enumerate(text):
         if letter == " ":
             x += space
             continue
-        path, width = LETTERS[letter]
+        path, width, *bar = LETTERS[letter]
         angle = tilt[index % len(tilt)] if tilt else 0
-        places.append((path, (x, y, angle, scale)))
+        places.append((path, (x, y, angle, scale), bar))
         x += (width + STROKE) * scale + spacing
     return places, x
 
 
-def strokes(places, color, width, dx=0, dy=0):
+def strokes(places, color, width, dx=0, dy=0, bar_width=None, bar_dy=None):
+    """All letters in one color. A thin bar can have its own width and shift."""
+    line = '<path transform="translate(%g %g) rotate(%g) scale(%g)"%s d="%s"/>'
     lines = ['<g fill="none" stroke="%s" stroke-width="%g" stroke-linecap="round" stroke-linejoin="round">' % (color, width)]
-    for path, (x, y, angle, scale) in places:
-        lines.append('<path transform="translate(%g %g) rotate(%g) scale(%g)" d="%s"/>' % (x + dx, y + dy, angle, scale, path))
+    for path, (x, y, angle, scale), bar in places:
+        for thin in bar:
+            thin_width = ' stroke-width="%g"' % (width - BAR_THINNER if bar_width is None else bar_width)
+            lines.append(line % (x + dx, y + (dy if bar_dy is None else bar_dy), angle, scale, thin_width, thin))
+        lines.append(line % (x + dx, y + dy, angle, scale, "", path))
     return "\n".join(lines + ["</g>"])
 
 
 def title():
-    """Rounded wooden letters with a thick side, and the year on the swallowtail flag of our base."""
-    name, end = lettering("Battle City", 28, 130, 1.0, 10, 30, (-2, 1.5, -1, 2, 0, -1.5, 0, 1.5, -1, 1, -1.5))
+    """Rounded wooden letters with a thick side, and the swallowtail flag of our base with its diamond."""
+    name, end = lettering("Desk Tanks", 28, 124, 1.0, 10, 34, (-2, 1.5, -1, 1.5, 0, 1, -1.5, 1, -1, 2))
     depth = 9
     parts = [strokes(name, INK, STROKE + 15, dy=dy) for dy in (0, depth / 2, depth)]
-    parts += [strokes(name, AMBER_SIDE, STROKE, dy=dy) for dy in range(depth, 0, -2)]
-    parts += [strokes(name, AMBER, STROKE), strokes(name, AMBER_LIGHT, 6, -2, -4)]
-    pole, top, wide, high = end + 12, 26, 208, 84
-    flag = "M%g %gH%gL%g %gL%g %gH%gZ" % (pole, top, pole + wide, pole + wide - 26, top + high / 2, pole + wide, top + high, pole)
+    parts += [strokes(name, AMBER_SIDE, STROKE, dy=dy, bar_dy=min(dy, BAR_DEPTH)) for dy in range(depth, 0, -2)]
+    parts += [strokes(name, AMBER, STROKE), strokes(name, AMBER_LIGHT, 6, -2, -4, bar_width=5)]
+    pole, top, wide, high = end + 12, 22, 138, 84
+    flag = "M%g %gH%gL%g %gL%g %gH%gZ" % (pole, top, pole + wide, pole + wide - 28, top + high / 2, pole + wide, top + high, pole)
+    diamond = lambda size: "M%g %gl%g %gl%g %gl%g %gZ" % (pole + 60, top + high / 2 - size, size, size, -size, size, -size, -size)
     outline = ' stroke="%s" stroke-width="%g" stroke-linejoin="round"'
-    parts += [rect(pole - 11, 9, 22, 146, 11, INK),
+    parts += [rect(pole - 11, 5, 22, 146, 11, INK),
               '<path d="%s" transform="translate(0 6)" fill="%s"%s/>' % (flag, INK, outline % (INK, 15)),
               '<path d="%s" fill="%s"%s/>' % (flag, INK, outline % (INK, 15)),
               '<path d="%s" transform="translate(0 6)" fill="%s"%s/>' % (flag, FLAG_SIDE, outline % (FLAG_SIDE, 4)),
               '<path d="%s" fill="%s"%s/>' % (flag, FLAG, outline % (FLAG, 4)),
-              rect(pole - 5, 15, 10, 134, 5, BLOCK), circle(pole, 15, 11, INK), circle(pole, 15, 6, AMBER)]
-    year, _end = lettering("2027", pole + 24, top + 66, 0.5, 3)
-    parts.append(strokes(year, CARD, STROKE))
-    return svg(round(pole + wide + 12), 184, *parts)
+              '<path d="%s" fill="%s"%s/>' % (diamond(27), AMBER_LIGHT, outline % (AMBER_LIGHT, 4)),
+              '<path d="%s" fill="%s"%s/>' % (diamond(14), CARD, outline % (CARD, 4)),
+              rect(pole - 5, 11, 10, 134, 5, BLOCK), circle(pole, 14, 11, INK), circle(pole, 14, 6, AMBER)]
+    return svg(round(pole + wide + 12), 156, *parts)
 
 
 # --- Touch controls ---

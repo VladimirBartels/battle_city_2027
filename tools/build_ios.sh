@@ -6,14 +6,14 @@ tools=$(cd "$(dirname "$0")" && pwd)
 root=$(dirname "$tools")
 out="$root/build/ios"
 team_file="$tools/ios/team_id"
-name=battle_city_2027
+name=desk_tanks
 work=
 
 usage() {
 	cat <<'END'
 Usage:
-  tools/build_ios.sh --simulator   makes build/ios/simulator/battle_city_2027.app, without a signature
-  tools/build_ios.sh --device      makes build/ios/device/battle_city_2027.app, signs it and installs it on the
+  tools/build_ios.sh --simulator   makes build/ios/simulator/desk_tanks.app, without a signature
+  tools/build_ios.sh --device      makes build/ios/device/desk_tanks.app, signs it and installs it on the
                                    iPhone or iPad connected to this Mac, if there is one
   tools/build_ios.sh --device --allow-provisioning-updates
                                    the same, but Xcode may change your Apple account: register the bundle identifier

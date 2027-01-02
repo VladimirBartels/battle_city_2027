@@ -1,6 +1,6 @@
 # Relay for a game with a friend
 
-Two copies of Battle City 2027 on two computers cannot reach each other directly. This small program on the internet brings them together by a code of four characters and passes their messages on. It knows nothing about the game. It is a [Cloudflare Worker](https://developers.cloudflare.com/workers/) with [Durable Objects](https://developers.cloudflare.com/durable-objects/), in plain JavaScript without packages and without a build step.
+Two copies of Desk Tanks on two computers cannot reach each other directly. This small program on the internet brings them together by a code of four characters and passes their messages on. It knows nothing about the game. It is a [Cloudflare Worker](https://developers.cloudflare.com/workers/) with [Durable Objects](https://developers.cloudflare.com/durable-objects/), in plain JavaScript without packages and without a build step.
 
 The protocol is described in `docs/ARCHITECTURE.md`. `tools/relay.sh` starts a relay with the same behavior on one computer.
 
@@ -19,7 +19,7 @@ Nothing has to be installed. The folder has to be in the branch `main` first.
 
    | Field | Value |
    |---|---|
-   | Name | `battle2027-relay`, exactly as `name` in `wrangler.jsonc`, otherwise the build fails |
+   | Name | `desktanks-relay`, exactly as `name` in `wrangler.jsonc`, otherwise the build fails |
    | Production branch | `main` |
    | Build command | empty |
    | Deploy command | `npx wrangler deploy` (the default) |

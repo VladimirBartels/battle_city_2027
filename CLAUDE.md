@@ -1,6 +1,6 @@
-# Battle City 2027
+# Desk Tanks
 
-A 3D game with classic Battle City mechanics: Godot 4, GDScript. macOS first, an iOS port may follow.
+A 3D game with the mechanics of the classic Battle City: Godot 4, GDScript. For macOS and iOS.
 
 ## Language
 Everything in the project is in English: documentation, agent definitions, goals and tasks, briefs to subagents and their reports, code comments, in-game text, commits and all GitHub messages. The only exception is the conversation between the main session and the user, which is in Russian.

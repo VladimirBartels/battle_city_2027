@@ -6,7 +6,7 @@ extends FriendLink
 const CREATE_PATH: String = "/create"
 const JOIN_PATH: String = "/join/"
 ## Some servers turn away whoever does not say what it is. Always the same, so it says nothing about the player.
-const HEADERS: PackedStringArray = ["User-Agent: Battle2027"]
+const HEADERS: PackedStringArray = ["User-Agent: DeskTanks"]
 const CONNECT_MSEC: int = 6000
 ## The socket itself then asks whether the relay is still there. This is no message that the relay counts.
 const HEARTBEAT_SECONDS: float = 5.0

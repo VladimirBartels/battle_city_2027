@@ -71,7 +71,7 @@ func _check_exit(body: String, expected_code: int, expected_text: String, header
 
 ## Files are created in a temporary directory. If project.godot is among them, the directory runs as a separate project.
 func _check_files(files: Dictionary[String, String], expected_code: int, expected_text: String) -> void:
-	var directory: DirAccess = DirAccess.create_temp("battle_city_tests")
+	var directory: DirAccess = DirAccess.create_temp("desk_tanks_tests")
 	var root: String = directory.get_current_dir()
 	for path: String in ["tests/", "game/"] + files.keys():
 		directory.make_dir_recursive(path.get_base_dir())

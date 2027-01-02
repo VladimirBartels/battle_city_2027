@@ -1,7 +1,7 @@
 // Settings of the relay on Cloudflare. See README.md.
 {
 	// Has to be the same as the name of the Worker in the dashboard, otherwise the build fails.
-	"name": "battle2027-relay",
+	"name": "desktanks-relay",
 	"main": "src/index.js",
 	// The runtime behaves as on this day. From 2026-04-07 on it answers the end of a connection itself: read the list of
 	// the compatibility flags in the Cloudflare documentation before raising it.
