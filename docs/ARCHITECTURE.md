@@ -1,7 +1,7 @@
 # Architecture
 
 ## Technology
-Godot 4.8 stable, the standard build without Mono, and typed GDScript. The Mobile renderer is designed for mobile GPUs and is the same on macOS and iOS (not tested on iOS yet). It is sufficient for a single light with a shadow. 3D is drawn with 4x MSAA.
+Godot 4.8 stable, the standard build without Mono, and typed GDScript. The Mobile renderer is designed for mobile GPUs and is the same on macOS and iOS (tried on an iPhone 17; speed, heat and battery are not measured yet). It is sufficient for a single light with a shadow. 3D is drawn with 4x MSAA.
 
 ## Layers
 ```
@@ -179,7 +179,7 @@ The relay on the internet is a Cloudflare Worker in `server/relay/`. Its README 
 
 `tools/check_relay.sh <address>` checks a running relay, `server/relay/test.sh` tests the Worker without Cloudflare.
 
-The address is the project setting `battle_city/friend/relay_address`, one line in `project.godot`. The app and a normal start use it. It is the relay on the internet, `wss://battle2027-relay.vladimirbartels.workers.dev`. `-- --relay=<address>` on the command line and `relay_address` of the main scene replace it: `tools/two_players.sh`, `tools/test_two_copies.sh` and the tests name their relay themselves and never use the setting. With `wss://` the certificate is checked. Every copy sends the same header `User-Agent: Battle2027`, and no other data about itself.
+The address is the project setting `desk_tanks/friend/relay_address`, one line in `project.godot`. The app and a normal start use it. It is the relay on the internet, `wss://desktanks-relay.vladimirbartels.workers.dev`. `-- --relay=<address>` on the command line and `relay_address` of the main scene replace it: `tools/two_players.sh`, `tools/test_two_copies.sh` and the tests name their relay themselves and never use the setting. With `wss://` the certificate is checked. Every copy sends the same header `User-Agent: DeskTanks`, and no other data about itself.
 
 The local relay is `tools/relay.sh`. It listens only on 127.0.0.1 and is not part of the app. `--delay` and `--jitter` imitate a slow connection, `--stats` counts the messages.
 
@@ -223,13 +223,13 @@ It imports changes and runs `tests/run_tests.gd` in four processes, each with a 
 - `project.godot` holds the default size at scale 2, so that the window does not change its size at startup on a Mac with a Retina display.
 
 ## macOS build
-`tools/build_macos.sh` imports the assets, exports the preset `macOS` from `export_presets.cfg` and checks the result: signature, bundle identifier, version, no entitlements, no texts for permissions, and a start without a window. An error in Godot's output stops the build even if Godot exits with 0. Then it packs the app into a `.zip` and checks the signature in it. Both have the version in the name: `Battle City 2027 v<version> preview`, or with `--release` `Battle City 2027 v<version>`. A preview replaces only the last preview of the same version, and only when it has passed. A release never replaces anything: if there is one of this version, the build stops. Inside, a preview is the same as a release, the menu shows the same number.
+`tools/build_macos.sh` imports the assets, exports the preset `macOS` from `export_presets.cfg` and checks the result: signature, bundle identifier, version, no entitlements, no texts for permissions, and a start without a window. An error in Godot's output stops the build even if Godot exits with 0. Then it packs the app into a `.zip` and checks the signature in it. Both have the version in the name: `Desk Tanks v<version> preview`, or with `--release` `Desk Tanks v<version>`. A preview replaces only the last preview of the same version, and only when it has passed. A release never replaces anything: if there is one of this version, the build stops. Inside, a preview is the same as a release, the menu shows the same number.
 
 - The version is set only in `project.godot` (`application/config/version`), the icon as well (`application/config/icon`). The fields in the preset stay empty and take them from there.
 - The app is universal (arm64 and x86_64). Godot then requires `import_etc2_astc`. No texture is compressed for the graphics card, so the setting changes nothing in the picture.
 - Everything in the project is in the build except what `exclude_filter` names: tests, the iOS icon and the placeholder theme without `points_popup.tscn`, which the diorama theme uses. `tests/test_export.gd` checks that the filter leaves out none of these: scripts in `game/`, the main scene, the campaign with all its stages, the icon, `default_bus_layout.tres`, and files that a resource in the build refers to. Other files loaded only by a path in code are not checked there. A new file in the placeholder folder has to be added to the filter.
 - The signature is ad hoc and there is no notarization, sandbox or entitlement.
-- `user://` is the same folder as in runs from source: `~/Library/Application Support/Godot/app_userdata/Battle City 2027`. It depends on `application/config/name`.
+- `user://` is the same folder as in runs from source: `~/Library/Application Support/Godot/app_userdata/Desk Tanks`. It depends on `application/config/name`.
 - The app accepts `--audio-driver`, `--headless` and `--quit-after`, but refuses `--path`, `--scene` and `--main-pack`.
 
 ## iOS build

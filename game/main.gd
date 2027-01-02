@@ -20,7 +20,7 @@ const EXIT_DELAY_MSEC: int = 100
 ## How long the name of a stage is shown before its battle.
 const OPENING_SECONDS: float = 2.0
 ## Where the friend is found, unless the command line says `-- --relay=<address>`.
-const RELAY_SETTING: String = "battle_city/friend/relay_address"
+const RELAY_SETTING: String = "desk_tanks/friend/relay_address"
 ## For `-- --half=left`: two copies side by side on one computer.
 const WINDOW_HALVES: Dictionary[String, WindowLayout.Half] = {
 	"left": WindowLayout.Half.LEFT, "right": WindowLayout.Half.RIGHT,

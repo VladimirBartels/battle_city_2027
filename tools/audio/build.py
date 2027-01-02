@@ -16,6 +16,7 @@ import effects
 import music
 from synth import finish, write_wav
 
+# The old name of the game on purpose: another seed would change the sounds.
 SEED = "battle-city-2027"
 AUDIO = pathlib.Path(__file__).resolve().parents[2] / "game" / "assets" / "audio"
 PEAK = -1.5

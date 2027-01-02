@@ -19,7 +19,7 @@ func _open(stage_paths: Array[String] = [PLAIN, PLAIN], peaceful: bool = true) -
 	tree.physics_frame.connect(relay.poll)
 	for index: int in 2:
 		var main: Main = (load("res://game/main.tscn") as PackedScene).instantiate()
-		main.settings_path = OS.get_temp_dir().path_join("battle_city_2027_friend_%d_%d.cfg" % [OS.get_process_id(), index])
+		main.settings_path = OS.get_temp_dir().path_join("desk_tanks_friend_%d_%d.cfg" % [OS.get_process_id(), index])
 		main.exit_delay_msec = 0
 		main.relay_address = "ws://127.0.0.1:%d" % relay.port()
 		main.campaign = Campaign.new()

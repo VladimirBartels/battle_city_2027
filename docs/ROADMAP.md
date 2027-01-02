@@ -95,7 +95,11 @@
   - [x] signing certificate "Apple Development"
 - [x] **20. Test on an iPhone** (done by the user): the game runs on an iPhone 17, and a game with a friend over the internet works between an iPhone and a Mac. A free Apple account is enough for the user's own device, the app then has to be installed again after 7 days
 - [ ] **21. New name and App Store for macOS and iOS** (the next stage, decided by the user)
-  - A public name of its own: Battle City is someone else's trademark. Until a release this is a working title
+  - The public name is **Desk Tanks** (decided by the user on 2027-01-01). Battle City is someone else's trademark and disappears from everything a player sees
+    - On the day of the decision no published game with this name was found in the App Store (USA and Germany), on Google Play and on Steam, and no similar trademark for games in the register of the USA and in TMview, which covers the EU. This is no legal advice
+    - Brick City Tanks was the first choice and was dropped because of "BRICK CITY GAMING, INC.", US application 99876374 for online co-op video games. Toy Tank City is the reserve
+    - The name belongs to us in the App Store only when there is a record of the app in App Store Connect, which needs the paid account. A trademark of our own is not needed for a release
+  - [ ] The new name in the game, the builds and the documents, with a new title picture, the bundle identifier `io.github.vladimirbartels.desktanks` and a relay of its own, `desktanks-relay`. The identifier cannot change any more once a build is in App Store Connect. The settings of players start anew, on purpose
   - A paid Apple Developer account, signing and sandbox, store texts and pictures, privacy details, and a check of Apple's rules
   - The license texts of Godot and the parts in it have to be readable in the game, for example in the settings
 - [ ] **Final stage: balance after longer play** (decided by the user)

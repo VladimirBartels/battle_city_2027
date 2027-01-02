@@ -1,6 +1,6 @@
 extends "res://tests/support/base_test.gd"
 
-var path: String = OS.get_temp_dir().path_join("battle_city_2027_settings_%d.cfg" % OS.get_process_id())
+var path: String = OS.get_temp_dir().path_join("desk_tanks_settings_%d.cfg" % OS.get_process_id())
 
 
 func test_values_are_remembered() -> void:

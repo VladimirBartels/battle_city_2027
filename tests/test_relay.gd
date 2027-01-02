@@ -203,7 +203,7 @@ func test_slow_connection_keeps_the_order() -> void:
 func test_only_this_computer() -> void:
 	check_eq(RelayServer.ADDRESS, "127.0.0.1", "address")
 	# On the internet only with encryption.
-	var address: String = ProjectSettings.get_setting("battle_city/friend/relay_address")
+	var address: String = ProjectSettings.get_setting("desk_tanks/friend/relay_address")
 	check(address.begins_with("ws://127.0.0.1:") or address.begins_with("wss://"), "the address in the project settings: " + address)
 	for script: String in ["two_players", "test_two_copies"]:
 		check(FileAccess.get_file_as_string("res://tools/%s.sh" % script).contains('"--relay='), script + " names its relay")
@@ -232,7 +232,7 @@ func test_request_says_nothing_about_the_player() -> void:
 	var names: Array = Array(lines.slice(1)).map(func(line: String) -> String: return line.get_slice(":", 0).to_lower())
 	names.sort()
 	check_eq(names, ["connection", "host", "sec-websocket-key", "sec-websocket-version", "upgrade", "user-agent"], "headers")
-	check(lines.has("User-Agent: Battle2027"), "a generic name: " + request)
+	check(lines.has("User-Agent: DeskTanks"), "a generic name: " + request)
 	link.close()
 
 

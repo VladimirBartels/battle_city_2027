@@ -1,8 +1,8 @@
 #!/bin/sh
 # Builds the app and a .zip of it in build/macos and checks them. Works from any folder and deletes nothing outside
 # build/macos.
-#   tools/build_macos.sh            "Battle City 2027 v<version> preview", replaces the last preview of this version
-#   tools/build_macos.sh --release  "Battle City 2027 v<version>", never replaces anything
+#   tools/build_macos.sh            "Desk Tanks v<version> preview", replaces the last preview of this version
+#   tools/build_macos.sh --release  "Desk Tanks v<version>", never replaces anything
 # A preview is replaced only when the new one has passed all checks.
 set -eu
 tools=$(cd "$(dirname "$0")" && pwd)
@@ -68,7 +68,7 @@ esac
 [ "$(uname)" = Darwin ] || fail "this script needs macOS"
 version=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' "$root/project.godot")
 [ -n "$version" ] || fail "project.godot has no version"
-name="Battle City 2027 v$version$suffix"
+name="Desk Tanks v$version$suffix"
 if [ -z "$suffix" ]; then
 	for file in "$out/$name.app" "$out/$name.zip"; do
 		[ ! -e "$file" ] || fail "there is a release $version already: $file

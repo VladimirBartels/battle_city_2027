@@ -8,7 +8,7 @@ extends SceneTree
 
 const SCENARIOS_PATH: String = "res://server/relay/test/scenarios.txt"
 ## The same as in game/net/relay_link.gd. Cloudflare may refuse whoever does not say what it is.
-const USER_AGENT: String = "User-Agent: Battle2027"
+const USER_AGENT: String = "User-Agent: DeskTanks"
 const CODE_PATTERN: String = "^room ([A-HJ-NP-Z2-9]{4})$"
 ## For anything that has to happen.
 const PATIENCE_MSEC: int = 10000

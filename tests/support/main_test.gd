@@ -5,7 +5,7 @@ const Main: GDScript = preload("res://game/main.gd")
 
 var main: Main
 ## Never the settings of the user.
-var settings_path: String = OS.get_temp_dir().path_join("battle_city_2027_test_%d.cfg" % OS.get_process_id())
+var settings_path: String = OS.get_temp_dir().path_join("desk_tanks_test_%d.cfg" % OS.get_process_id())
 
 
 ## Starts a battle right away, without its opening, unless `in_menu` is set. The settings are the default ones unless `keep_settings` is set.
